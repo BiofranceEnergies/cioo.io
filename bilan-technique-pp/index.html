@@ -23,6 +23,7 @@
       <a href="#sec-energie">6. Chauffage &amp; Solaire</a>
       <a href="#sec-urbanisme">7. Urbanisme &amp; DDT</a>
       <a href="#sec-suivi">8. Consignes &amp; Notes</a>
+      <a href="#sec-journal">9. Suivi Gmail &amp; Agenda</a>
     </nav>
     <div class="toolbar-actions">
       <button type="button" id="btn-toggle-readonly" class="btn btn-secondary" title="Basculer entre édition et présentation écran">👁️ Mode Lecture</button>
@@ -844,7 +845,7 @@
       </div>
     </section>
 
-    <!-- SECTION 8 : DÉLAIS, CONSIGNES DE VISITE & RGPD -->
+    <!-- SECTION 8 : DÉLAIS, CONSIGNES DE VISITE & NOTES -->
     <section class="card page-break" id="sec-suivi">
       <div class="section-header">
         <h2>8. Délais, consignes de visite &amp; notes</h2>
@@ -864,6 +865,56 @@
           <label>Consignes de visite &amp; observations complémentaires</label>
           <textarea name="visite_consignes" rows="3"></textarea>
         </div>
+      </div>
+    </section>
+
+    <!-- SECTION 9 : SUIVI CHRONOLOGIQUE GMAIL & GOOGLE AGENDA -->
+    <section class="card page-break" id="sec-journal">
+      <div class="section-header">
+        <h2>9. Journal de suivi dossier (E-mails Gmail &amp; Rendez-vous Agenda)</h2>
+        <div class="section-controls no-print">
+          <button type="button" class="btn btn-primary" id="btn-sync-suivi">🔄 Synchroniser Gmail &amp; Agenda</button>
+          <button type="button" class="btn-mini" id="btn-add-suivi">+ Note manuelle</button>
+        </div>
+      </div>
+
+      <div class="sub-block">
+        <div class="grid-3">
+          <div class="field">
+            <label>Libellé Gmail du dossier</label>
+            <input type="text" name="suivi_gmail_label" id="input-suivi-label" placeholder="Ex. : proprietes-privees-momboeuf-apolonia">
+          </div>
+          <div class="field">
+            <label>Mot-clé recherche Google Agenda</label>
+            <input type="text" name="suivi_agenda_keyword" id="input-suivi-keyword" placeholder="Ex. : MOMBOEUF">
+          </div>
+          <div class="field">
+            <label>Dernière synchronisation</label>
+            <input type="text" name="suivi_last_sync" id="input-suivi-lastsync" readonly placeholder="Jamais synchronisé">
+          </div>
+        </div>
+        <p id="suivi-sync-status" class="sync-status-msg no-print"></p>
+
+        <table class="data-table mt-1" id="table-suivi">
+          <thead>
+            <tr>
+              <th style="width: 14%;">Date &amp; Heure</th>
+              <th style="width: 8%;">Type</th>
+              <th style="width: 20%;">Intervenant / Contact</th>
+              <th style="width: 22%;">Titre / Objet</th>
+              <th>Détails / Extrait</th>
+              <th style="width: 8%;">Lien</th>
+              <th class="no-print" style="width: 4%;"></th>
+            </tr>
+          </thead>
+          <tbody id="suivi-tbody">
+            <tr class="empty-suivi-row">
+              <td colspan="7" style="text-align:center; color:var(--pp-gray); font-style:italic; padding:10px;">
+                Renseignez le libellé Gmail et/ou le mot-clé Agenda ci-dessus, puis cliquez sur « Synchroniser Gmail &amp; Agenda ».
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <footer class="rgpd-footer">
