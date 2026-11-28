@@ -1,5 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   const STORAGE_KEY = 'bilan_technique_pp_autosave_v1';
+  const APPS_SCRIPT_BRIDGE_URL =
+    'https://script.google.com/macros/s/AKfycbyH03ez7L8D57xRh02YoJdo60Y9U7aLCXxDKJstW1p54HMN4yy-8zCbMkq08VUYRxwc/exec';
 
   const formContainer = document.getElementById('form-container');
   const vendeursList = document.getElementById('vendeurs-list');
@@ -33,15 +35,26 @@ document.addEventListener('DOMContentLoaded', () => {
   const inputLienAnnonce = document.getElementById('input-lien-annonce');
   const linkAnnonceView = document.getElementById('link-annonce-view');
 
+  // Éléments Section 9 : Journal de suivi Gmail & Agenda
+  const btnSyncSuivi = document.getElementById('btn-sync-suivi');
+  const btnAddSuivi = document.getElementById('btn-add-suivi');
+  const inputSuiviLabel = document.getElementById('input-suivi-label');
+  const inputSuiviKeyword = document.getElementById('input-suivi-keyword');
+  const inputSuiviLastSync = document.getElementById('input-suivi-lastsync');
+  const suiviSyncStatus = document.getElementById('suivi-sync-status');
+  const suiviTbody = document.getElementById('suivi-tbody');
+
   let photoDataUrl = '';
   let vendeurCount = 1;
   let isRestoring = false;
+  let suiviItems = [];
 
   // --- MODE LECTURE ÉCRAN ---
   function setReadOnlyMode(enabled) {
     document.body.classList.toggle('readonly-mode', enabled);
 
     formContainer.querySelectorAll('input, select, textarea').forEach((el) => {
+      if (el.id === 'input-suivi-lastsync') return;
       if (enabled) {
         el.setAttribute('readonly', 'readonly');
         if (el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'date') {
@@ -70,9 +83,8 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const resp = await fetch('style.css');
       if (resp.ok) cssText = await resp.text();
-    } catch (e) {
-      // Fallback via feuilles de style chargées
-    }
+    } catch (e) {}
+
     if (!cssText) {
       Array.from(document.styleSheets).forEach((sheet) => {
         try {
@@ -83,7 +95,6 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    // Clone du formulaire avec toutes les valeurs figurées dans les attributs HTML
     const clone = formContainer.cloneNode(true);
     const origInputs = formContainer.querySelectorAll('input, select, textarea');
     const cloneInputs = clone.querySelectorAll('input, select, textarea');
@@ -110,7 +121,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    // Supprime tous les éléments d'édition (.no-print) du clone
     clone.querySelectorAll('.no-print').forEach((el) => el.remove());
 
     const nomVendeur = (document.querySelector('[name="contact_nom"]').value || 'client')
@@ -153,7 +163,8 @@ document.addEventListener('DOMContentLoaded', () => {
       agences: [],
       parcelles: [],
       pieces: [],
-      mobilier: []
+      mobilier: [],
+      suivi: suiviItems
     };
 
     formContainer.querySelectorAll('input, select, textarea').forEach((el) => {
@@ -274,10 +285,159 @@ document.addEventListener('DOMContentLoaded', () => {
         data.mobilier.forEach((m) => addMobilierRow(m));
         recalculateMobilier();
       }
+
+      suiviItems = Array.isArray(data.suivi) ? data.suivi : [];
+      renderSuiviTable();
     } finally {
       isRestoring = false;
     }
   }
+
+  // --- SECTION 9 : JOURNAL DE SUIVI GMAIL & AGENDA ---
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderSuiviTable() {
+    suiviTbody.innerHTML = '';
+    if (!suiviItems || suiviItems.length === 0) {
+      suiviTbody.innerHTML = `
+        <tr class="empty-suivi-row">
+          <td colspan="7" style="text-align:center; color:var(--pp-gray); font-style:italic; padding:10px;">
+            Aucun échange enregistré. Renseignez le libellé Gmail et/ou le mot-clé Agenda ci-dessus, puis cliquez sur « Synchroniser Gmail &amp; Agenda ».
+          </td>
+        </tr>`;
+      return;
+    }
+
+    suiviItems.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+    suiviItems.forEach((item, index) => {
+      const tr = document.createElement('tr');
+      const typeUpper = (item.type || 'NOTE').toUpperCase();
+      const badgeClass =
+        typeUpper === 'EMAIL' ? 'badge-email' : typeUpper === 'RDV' ? 'badge-rdv' : 'badge-note';
+
+      const lienHtml = item.lien
+        ? `<a href="${escapeHtml(item.lien)}" target="_blank" rel="noopener" class="suivi-link">Ouvrir ↗</a>`
+        : '—';
+
+      tr.innerHTML = `
+        <td>${escapeHtml(item.date)}</td>
+        <td><span class="badge-type ${badgeClass}">${escapeHtml(typeUpper)}</span></td>
+        <td>${escapeHtml(item.contact)}</td>
+        <td><strong>${escapeHtml(item.titre)}</strong></td>
+        <td>${escapeHtml(item.details)}</td>
+        <td>${lienHtml}</td>
+        <td class="no-print"><button type="button" class="btn-del-row" data-suivi-idx="${index}" title="Supprimer cette ligne">×</button></td>
+      `;
+      suiviTbody.appendChild(tr);
+    });
+  }
+
+  suiviTbody.addEventListener('click', (e) => {
+    if (e.target.classList.contains('btn-del-row') && e.target.dataset.suiviIdx !== undefined) {
+      const idx = parseInt(e.target.dataset.suiviIdx, 10);
+      if (!isNaN(idx)) {
+        suiviItems.splice(idx, 1);
+        renderSuiviTable();
+        saveAutoDraft();
+      }
+    }
+  });
+
+  btnAddSuivi.addEventListener('click', () => {
+    const maintenant = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const dateDefaut = `${pad(maintenant.getDate())}/${pad(maintenant.getMonth() + 1)}/${maintenant.getFullYear()} ${pad(maintenant.getHours())}:${pad(maintenant.getMinutes())}`;
+
+    const titre = prompt('Objet de la note / appel téléphonique :');
+    if (!titre) return;
+    const contact = prompt('Interlocuteur (Vendeur, Notaire, Diagnostiqueur...) :', 'Vendeur') || 'Vendeur';
+    const details = prompt('Détails / Compte-rendu rapide :') || '';
+
+    suiviItems.unshift({
+      id: 'NOTE_' + Date.now(),
+      timestamp: Date.now(),
+      date: dateDefaut,
+      type: 'NOTE',
+      contact: contact,
+      titre: titre,
+      details: details,
+      lien: ''
+    });
+
+    renderSuiviTable();
+    saveAutoDraft();
+  });
+
+  btnSyncSuivi.addEventListener('click', async () => {
+    const label = (inputSuiviLabel.value || '').trim();
+    const keyword = (inputSuiviKeyword.value || '').trim();
+
+    if (!label && !keyword) {
+      alert('Saisissez au moins un libellé Gmail ou un mot-clé Agenda avant de synchroniser.');
+      return;
+    }
+
+    btnSyncSuivi.disabled = true;
+    btnSyncSuivi.textContent = '⏳ Synchronisation...';
+    suiviSyncStatus.className = 'sync-status-msg';
+    suiviSyncStatus.textContent = 'Interrogation de Gmail et Google Agenda en cours...';
+
+    try {
+      const url = `${APPS_SCRIPT_BRIDGE_URL}?label=${encodeURIComponent(label)}&keyword=${encodeURIComponent(keyword)}`;
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Erreur HTTP ${response.status}`);
+      }
+      const payload = await response.json();
+      if (!payload.ok) {
+        throw new Error(payload.error || 'Réponse invalide du script Google.');
+      }
+
+      const incoming = Array.isArray(payload.items) ? payload.items : [];
+      const existingMap = new Map();
+      suiviItems.forEach((it) => existingMap.set(it.id, it));
+
+      let nbAjouts = 0;
+      let nbMaj = 0;
+
+      incoming.forEach((it) => {
+        if (existingMap.has(it.id)) {
+          const prev = existingMap.get(it.id);
+          if (prev.titre !== it.titre || prev.details !== it.details || prev.contact !== it.contact) {
+            existingMap.set(it.id, it);
+            nbMaj++;
+          }
+        } else {
+          existingMap.set(it.id, it);
+          nbAjouts++;
+        }
+      });
+
+      suiviItems = Array.from(existingMap.values());
+      renderSuiviTable();
+
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      inputSuiviLastSync.value = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} à ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+      suiviSyncStatus.className = 'sync-status-msg ok';
+      suiviSyncStatus.textContent = `✅ Synchronisation réussie : ${nbAjouts} nouveau(x), ${nbMaj} mis à jour (${suiviItems.length} élément(s) au total). Pensez à cliquer sur « 💾 Sauvegarder » pour archiver dans le .json.`;
+      saveAutoDraft();
+    } catch (err) {
+      suiviSyncStatus.className = 'sync-status-msg err';
+      suiviSyncStatus.textContent = `❌ Échec de synchronisation : ${err.message}`;
+    } finally {
+      btnSyncSuivi.disabled = false;
+      btnSyncSuivi.textContent = '🔄 Synchroniser Gmail & Agenda';
+    }
+  });
 
   // 0. Gestion de la vignette photo & des liens
   function setPhoto(dataUrl) {
@@ -584,7 +744,7 @@ document.addEventListener('DOMContentLoaded', () => {
   formContainer.addEventListener('input', saveAutoDraft);
   formContainer.addEventListener('change', saveAutoDraft);
 
-  // 8. Sauvegarde & Chargement JSON manuel (pour archiver/reprendre un dossier sur Drive)
+  // 8. Sauvegarde & Chargement JSON manuel
   document.getElementById('btn-save-json').addEventListener('click', () => {
     const data = collectFormData();
     const nomVendeur = (data.fields.contact_nom || 'client').trim().replace(/\s+/g, '_');
@@ -627,6 +787,9 @@ document.addEventListener('DOMContentLoaded', () => {
         else if (el.name !== 'sci_type') el.value = '';
       });
       setPhoto('');
+      suiviItems = [];
+      renderSuiviTable();
+      suiviSyncStatus.textContent = '';
       syncQuickLink(inputLienNotaires, linkNotairesView, 'Ouvrir Dossier Notaires');
       syncQuickLink(inputLienYoutube, linkYoutubeView, 'Voir Vidéo YouTube');
       syncQuickLink(inputLienAnnonce, linkAnnonceView, "Voir l'annonce en ligne");
@@ -640,7 +803,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.print();
   });
 
-  // 10. Restauration automatique au chargement de la page s'il existe un brouillon en cours
+  // 10. Restauration automatique au chargement de la page si un brouillon existe
   try {
     const savedDraft = localStorage.getItem(STORAGE_KEY);
     if (savedDraft) {
