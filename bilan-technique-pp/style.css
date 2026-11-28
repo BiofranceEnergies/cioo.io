@@ -99,6 +99,11 @@ body {
   color: #fff;
 }
 
+.btn-primary:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
 .btn-secondary {
   background: #374151;
   color: #fff;
@@ -495,10 +500,12 @@ textarea:focus {
 .data-table td {
   border: 1px solid var(--pp-border);
   padding: 4px 6px;
+  vertical-align: top;
 }
 
 .data-table td input,
-.data-table td select {
+.data-table td select,
+.data-table td textarea {
   border: none;
   padding: 3px 4px;
   background: transparent;
@@ -516,6 +523,59 @@ textarea:focus {
   font-weight: bold;
   font-size: 15px;
   cursor: pointer;
+}
+
+/* Badges Journal de suivi (Email / RDV / Note) */
+.badge-type {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.badge-email {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.badge-rdv {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.badge-note {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.suivi-link {
+  color: var(--pp-primary);
+  font-weight: 600;
+  text-decoration: none;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.suivi-link:hover {
+  text-decoration: underline;
+}
+
+.sync-status-msg {
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 6px;
+  color: var(--pp-gray);
+}
+
+.sync-status-msg.ok {
+  color: #059669;
+}
+
+.sync-status-msg.err {
+  color: var(--pp-primary);
 }
 
 /* Mémos juridiques */
@@ -583,7 +643,8 @@ body.readonly-mode textarea {
 }
 
 body.readonly-mode .data-table td input,
-body.readonly-mode .data-table td select {
+body.readonly-mode .data-table td select,
+body.readonly-mode .data-table td textarea {
   border-bottom: none;
   background: transparent;
 }
@@ -753,7 +814,8 @@ body.standalone-export #main-toolbar {
   }
 
   .data-table td input,
-  .data-table td select {
+  .data-table td select,
+  .data-table td textarea {
     border-bottom: none;
   }
 
