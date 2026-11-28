@@ -824,3 +824,20 @@ body.standalone-export #main-toolbar {
     padding: 5px 7px;
   }
 }
+/* Décalage du défilement pour les ancres (évite que la barre fixe masque le haut des sections) */
+html {
+  scroll-padding-top: 90px;
+}
+
+/* Équilibrage des colonnes du journal de suivi (Section 9) */
+#table-suivi th:nth-child(1) { width: 11%; } /* Date & Heure */
+#table-suivi th:nth-child(2) { width: 7%; }  /* Type */
+#table-suivi th:nth-child(3) { width: 18%; } /* Intervenant / Contact */
+#table-suivi th:nth-child(4) { width: 26%; } /* Titre / Objet */
+/* Colonne 5 (Détails / Extrait) prend automatiquement le reste */
+#table-suivi th:nth-child(6) { width: 7%; }  /* Lien */
+#table-suivi th:nth-child(7) { width: 3%; }  /* Supprimer */
+
+#table-suivi td {
+  word-break: break-word;
+}
