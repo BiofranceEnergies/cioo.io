@@ -1,6 +1,6 @@
 /**
- * OBSERVATOIRE IMMOBILIER & DVF
- * Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
+- OBSERVATOIRE IMMOBILIER & DVF
+- Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
  */
 
 const GOOGLE_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbzN6ClYq7pAmRDkDZq3IIBbYcSFcDvepkT-X-G4145lmlvr36KzGpnoYZMdu87VqGB54g/exec";
@@ -29,6 +29,11 @@ document.addEventListener("DOMContentLoaded", () => {
     initFilters();
     renderDvfTable();
     loadPropertiesFromSheets();
+
+    const exportBtn = document.getElementById("btn-export-html");
+    if (exportBtn) {
+        exportBtn.addEventListener("click", exportSnapshotHtml);
+    }
 });
 
 async function loadPropertiesFromSheets() {
@@ -278,7 +283,7 @@ function renderTargetBenchmark(filteredList = null) {
 }
 
 /**
- * GÉNÉRATION DU RÉSUMÉ & CLASSEMENT CONCURRENTIEL SOUS LE TABLEAU DVF
+- GÉNÉRATION DU RÉSUMÉ & CLASSEMENT CONCURRENTIEL SOUS LE TABLEAU DVF
  */
 function renderCompetitiveSummary(target, filtered) {
     const container = document.getElementById("competitive-summary");
@@ -299,7 +304,6 @@ function renderCompetitiveSummary(target, filtered) {
     const total = pool.length;
     const compCount = competitors.length;
 
-    // 1. Calcul des rangs du bien analysé (votre bien inclus dans le classement)
     const priceAsc = [...pool].sort((a, b) => a.price - b.price);
     const rankPrice = priceAsc.findIndex(p => p.ref === target.ref) + 1;
 
@@ -314,7 +318,6 @@ function renderCompetitiveSummary(target, filtered) {
 
     const formatRank = (r) => (r === 1 ? "1er" : `${r}e`);
 
-    // 2. Analyse comparative : ce que les concurrents offrent en plus
     const dpeOrder = { "A": 1, "B": 2, "C": 3, "D": 4, "E": 5, "F": 6, "G": 7 };
     const targetDpeScore = dpeOrder[(target.dpe || "G").charAt(0)] || 7;
 
@@ -389,7 +392,6 @@ function renderCompetitiveSummary(target, filtered) {
 
     const bulletsHtml = advantageBullets.map(item => `<li>${item}</li>`).join("");
 
-    // 3. Top des concurrents résidentiels les plus compétitifs (jusqu'à 3)
     const residentialCompetitors = competitors.filter(c => {
         const t = (c.type || "").toLowerCase();
         return !t.includes("commercial") && !t.includes("tertiaire") && !t.includes("terrain") && !t.includes("immeuble de rapport");
@@ -622,4 +624,74 @@ function formatCurrency(val) {
 
 function formatNumber(val) {
     return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(val);
+}
+
+/**
+ * EXPORT AUTONOME EN FICHIER HTML STATIQUE (POUR ANALYSE IA / ARCHIVE)
+ */
+async function exportSnapshotHtml() {
+    const target = propertiesData.find(p => p.ref === appState.selectedTargetRef);
+    const communeSlug = (target ? target.commune : "Secteur-Nontron")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const refSlug = target ? target.ref : "ECM";
+
+    let inlineCss = "";
+    try {
+        const cssResp = await fetch("style.css");
+        if (cssResp.ok) inlineCss = await cssResp.text();
+    } catch (e) {
+        console.warn("Impossible de charger style.css en ligne :", e);
+    }
+
+    const clone = document.documentElement.cloneNode(true);
+
+    const origInputs = document.querySelectorAll("input, select");
+    const cloneInputs = clone.querySelectorAll("input, select");
+    origInputs.forEach((orig, idx) => {
+        const cl = cloneInputs[idx];
+        if (!cl) return;
+        if (orig.type === "checkbox") {
+            orig.checked ? cl.setAttribute("checked", "checked") : cl.removeAttribute("checked");
+        } else if (orig.tagName === "SELECT") {
+            Array.from(cl.options).forEach((opt, oIdx) => {
+                oIdx === orig.selectedIndex ? opt.setAttribute("selected", "selected") : opt.removeAttribute("selected");
+            });
+        } else {
+            cl.setAttribute("value", orig.value);
+        }
+    });
+
+    if (inlineCss) {
+        const linkCss = clone.querySelector('link[href="style.css"]');
+        const styleTag = document.createElement("style");
+        styleTag.textContent = inlineCss;
+        if (linkCss) {
+            linkCss.replaceWith(styleTag);
+        } else {
+            clone.querySelector("head").appendChild(styleTag);
+        }
+    }
+
+    clone.querySelectorAll("script").forEach(s => s.remove());
+    const exportBtnClone = clone.querySelector("#btn-export-html");
+    if (exportBtnClone) exportBtnClone.remove();
+
+    const syncStatusClone = clone.querySelector("#sync-status");
+    if (syncStatusClone) {
+        const today = new Date().toLocaleDateString("fr-FR");
+        syncStatusClone.textContent = `Archive étude du ${today}`;
+    }
+
+    const htmlContent = "<!DOCTYPE html>\n" + clone.outerHTML;
+    const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Observatoire_DVF_${communeSlug}_Ref-${refSlug}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 }
