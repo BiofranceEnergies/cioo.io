@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   const STORAGE_KEY = 'bilan_technique_pp_autosave_v1';
   const APPS_SCRIPT_BRIDGE_URL =
-    '[https://script.google.com/macros/s/AKfycbyH03ez7L8D57xRh02YoJdo60Y9U7aLCXxDKJstW1p54HMN4yy-8zCbMkq08VUYRxwc/exec](https://script.google.com/macros/s/AKfycbyH03ez7L8D57xRh02YoJdo60Y9U7aLCXxDKJstW1p54HMN4yy-8zCbMkq08VUYRxwc/exec)';
+    'https://script.google.com/macros/s/AKfycbyH03ez7L8D57xRh02YoJdo60Y9U7aLCXxDKJstW1p54HMN4yy-8zCbMkq08VUYRxwc/exec';
 
   const formContainer = document.getElementById('form-container');
   const vendeursList = document.getElementById('vendeurs-list');
@@ -46,12 +46,21 @@ document.addEventListener('DOMContentLoaded', () => {
   const suiviSyncStatus = document.getElementById('suivi-sync-status');
   const suiviTbody = document.getElementById('suivi-tbody');
 
+  // Éléments Section 10 : Contacts
+  const secContacts = document.getElementById('sec-contacts');
+  const toggleExportContacts = document.getElementById('toggle-export-contacts');
+  const btnToggleContacts = document.getElementById('btn-toggle-contacts');
+  const btnAddContact = document.getElementById('btn-add-contact');
+  const contactsBody = document.getElementById('contacts-body');
+  const contactsList = document.getElementById('contacts-list');
+
   let photoDataUrl = '';
   let vendeurCount = 1;
   let isRestoring = false;
   let suiviItems = [];
+  let contactsHidden = false;
 
-  // --- VISIBILITÉ SECTION 9 À L'EXPORT HTML & IMPRESSION PDF ---
+  // --- VISIBILITÉ SECTION 9 & 10 À L'EXPORT HTML & IMPRESSION PDF ---
   function syncSuiviPrintVisibility() {
     if (!secJournal || !toggleExportSuivi) return;
     secJournal.classList.toggle('no-print', !toggleExportSuivi.checked);
@@ -65,12 +74,101 @@ document.addEventListener('DOMContentLoaded', () => {
     syncSuiviPrintVisibility();
   }
 
+  function syncContactsPrintVisibility() {
+    if (!secContacts || !toggleExportContacts) return;
+    secContacts.classList.toggle('no-print', !toggleExportContacts.checked);
+  }
+
+  if (toggleExportContacts) {
+    toggleExportContacts.addEventListener('change', () => {
+      syncContactsPrintVisibility();
+      saveAutoDraft();
+    });
+    syncContactsPrintVisibility();
+  }
+
+  // --- SECTION 10 : CONTACTS (ZONES LIBRES REDIMENSIONNABLES) ---
+  function setContactsCollapsed(hidden) {
+    contactsHidden = !!hidden;
+    if (contactsBody) {
+      contactsBody.classList.toggle('hidden-block', contactsHidden);
+    }
+    if (btnToggleContacts) {
+      btnToggleContacts.textContent = contactsHidden ? '👁️ Afficher' : '👁️ Masquer';
+    }
+  }
+
+  function addContactEntry(text = '') {
+    if (!contactsList) return;
+    const div = document.createElement('div');
+    div.className = 'contact-entry';
+
+    const textarea = document.createElement('textarea');
+    textarea.name = 'contact_note[]';
+    textarea.className = 'contact-textarea';
+    textarea.rows = 3;
+    textarea.value = text || '';
+    if (document.body.classList.contains('readonly-mode')) {
+      textarea.setAttribute('readonly', 'readonly');
+    }
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn-del-row no-print';
+    delBtn.title = 'Supprimer ce contact';
+    delBtn.textContent = '×';
+
+    div.appendChild(textarea);
+    div.appendChild(delBtn);
+    contactsList.appendChild(div);
+    return textarea;
+  }
+
+  if (btnToggleContacts) {
+    btnToggleContacts.addEventListener('click', () => {
+      setContactsCollapsed(!contactsHidden);
+      saveAutoDraft();
+    });
+  }
+
+  if (btnAddContact) {
+    btnAddContact.addEventListener('click', () => {
+      if (contactsHidden) {
+        setContactsCollapsed(false);
+      }
+      const ta = addContactEntry('');
+      if (ta) ta.focus();
+      saveAutoDraft();
+    });
+  }
+
+  if (contactsList) {
+    contactsList.addEventListener('click', (e) => {
+      if (e.target.classList.contains('btn-del-row')) {
+        const entries = contactsList.querySelectorAll('.contact-entry');
+        if (entries.length > 1) {
+          e.target.closest('.contact-entry').remove();
+        } else {
+          const ta = entries[0].querySelector('textarea');
+          if (ta) ta.value = '';
+        }
+        saveAutoDraft();
+      }
+    });
+  }
+
   // --- MODE LECTURE ÉCRAN ---
   function setReadOnlyMode(enabled) {
     document.body.classList.toggle('readonly-mode', enabled);
 
     formContainer.querySelectorAll('input, select, textarea').forEach((el) => {
-      if (el.id === 'input-suivi-lastsync' || el.id === 'toggle-export-suivi') return;
+      if (
+        el.id === 'input-suivi-lastsync' ||
+        el.id === 'toggle-export-suivi' ||
+        el.id === 'toggle-export-contacts'
+      ) {
+        return;
+      }
       if (enabled) {
         el.setAttribute('readonly', 'readonly');
         if (el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'date') {
@@ -143,6 +241,15 @@ document.addEventListener('DOMContentLoaded', () => {
       if (clonedJournal) clonedJournal.remove();
     }
 
+    // Supprime la section 10 si la case "Inclure à l'export HTML/PDF" n'est pas cochée
+    if (toggleExportContacts && !toggleExportContacts.checked) {
+      const clonedContacts = clone.querySelector('#sec-contacts');
+      if (clonedContacts) clonedContacts.remove();
+    } else {
+      const clonedContactsBody = clone.querySelector('#contacts-body');
+      if (clonedContactsBody) clonedContactsBody.classList.remove('hidden-block');
+    }
+
     clone.querySelectorAll('.no-print').forEach((el) => el.remove());
 
     const nomVendeur = (document.querySelector('[name="contact_nom"]').value || 'client')
@@ -180,6 +287,8 @@ document.addEventListener('DOMContentLoaded', () => {
         hasSci: toggleSci.checked,
         hasPiscine: togglePiscine.checked,
         includeSuiviInExport: toggleExportSuivi ? toggleExportSuivi.checked : false,
+        includeContactsInExport: toggleExportContacts ? toggleExportContacts.checked : false,
+        contactsHidden: contactsHidden,
         photoDataUrl: photoDataUrl
       },
       fields: {},
@@ -187,7 +296,8 @@ document.addEventListener('DOMContentLoaded', () => {
       parcelles: [],
       pieces: [],
       mobilier: [],
-      suivi: suiviItems
+      suivi: suiviItems,
+      contacts: []
     };
 
     formContainer.querySelectorAll('input, select, textarea').forEach((el) => {
@@ -238,6 +348,12 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
 
+    if (contactsList) {
+      contactsList.querySelectorAll('[name="contact_note[]"]').forEach((ta) => {
+        data.contacts.push(ta.value);
+      });
+    }
+
     return data;
   }
 
@@ -273,6 +389,12 @@ document.addEventListener('DOMContentLoaded', () => {
         toggleExportSuivi.checked = !!(data.meta && data.meta.includeSuiviInExport);
         syncSuiviPrintVisibility();
       }
+
+      if (toggleExportContacts) {
+        toggleExportContacts.checked = !!(data.meta && data.meta.includeContactsInExport);
+        syncContactsPrintVisibility();
+      }
+      setContactsCollapsed(!!(data.meta && data.meta.contactsHidden));
 
       setPhoto((data.meta && data.meta.photoDataUrl) || '');
 
@@ -313,6 +435,15 @@ document.addEventListener('DOMContentLoaded', () => {
         mobilierTbody.innerHTML = '';
         data.mobilier.forEach((m) => addMobilierRow(m));
         recalculateMobilier();
+      }
+
+      if (contactsList) {
+        contactsList.innerHTML = '';
+        if (Array.isArray(data.contacts) && data.contacts.length > 0) {
+          data.contacts.forEach((txt) => addContactEntry(txt));
+        } else {
+          addContactEntry('');
+        }
       }
 
       suiviItems = Array.isArray(data.suivi) ? data.suivi : [];
@@ -822,6 +953,15 @@ document.addEventListener('DOMContentLoaded', () => {
       if (toggleExportSuivi) {
         toggleExportSuivi.checked = false;
         syncSuiviPrintVisibility();
+      }
+      if (toggleExportContacts) {
+        toggleExportContacts.checked = false;
+        syncContactsPrintVisibility();
+      }
+      setContactsCollapsed(false);
+      if (contactsList) {
+        contactsList.innerHTML = '';
+        addContactEntry('');
       }
       syncQuickLink(inputLienNotaires, linkNotairesView, 'Ouvrir Dossier Notaires');
       syncQuickLink(inputLienYoutube, linkYoutubeView, 'Voir Vidéo YouTube');
