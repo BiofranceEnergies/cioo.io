@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bon de Visite - Propriétés-Privées.com</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ==================== BARRE D'OUTILS ==================== -->
+<div class="toolbar no-print">
+  <div class="toolbar-title">
+    <span class="toolbar-badge">Propriétés-Privées</span>
+    <span>Bon de Visite (PP 2026.1)</span>
+  </div>
+  <div class="toolbar-actions">
+    <button type="button" class="btn btn-secondary" id="btnReadOnly" onclick="toggleReadOnly()">👁️ Mode Lecture</button>
+    <button type="button" class="btn btn-success" onclick="exportJSON()">💾 Sauvegarder JSON</button>
+    <button type="button" class="btn btn-secondary" onclick="document.getElementById('jsonFileInput').click()">📂 Charger JSON</button>
+    <input type="file" id="jsonFileInput" accept=".json" style="display:none" onchange="importJSON(event)">
+    <button type="button" class="btn btn-warning" onclick="exportStandaloneHTML()">📄 Exporter HTML</button>
+    <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Imprimer / PDF</button>
+    <button type="button" class="btn btn-danger" onclick="resetForm()">🗑️ Vierge</button>
+  </div>
+</div>
+
+<form id="bonVisiteForm" autocomplete="off">
+
+<!-- ===================================================================== -->
+<!--                         PAGE UNIQUE A4 PORTRAIT                       -->
+<!-- ===================================================================== -->
+<div class="page" id="page1">
+  <!-- Mention verticale droite PP 2026.1 -->
+  <div class="vertical-ref">BON DE VISITE &nbsp;&nbsp; PP 2026.1</div>
+
+  <div class="page-content">
+    <!-- EN-TÊTE -->
+    <div class="header-bv">
+      <div class="pp-logo-box">
+        <img src="https://raw.githubusercontent.com/BiofranceEnergies/cioo.io/aa50cd4ecf240ba5d1eb389e4962e219c55f797b/reseau-proprietes-privees-smat/pp_logo_quadri_seul.png" alt="Logo Propriétés-Privées.com" class="pp-logo-img">
+      </div>
+      <div class="doc-title-box">
+        <h1>BON DE VISITE</h1>
+      </div>
+      <div class="fnaim-box">
+        <span class="fnaim-badge">FNAIM</span>
+      </div>
+    </div>
+
+    <!-- MENTIONS LÉGALES AGENCE -->
+    <div class="agency-legal">
+      SAS PROPRIETES-PRIVEES, au capital de 44 920 €, Zac le Chêne Ferré 44 allée des Cinq Continents 44120 VERTOU ; SIRET 487624777 RCS Nantes. Carte professionnelle Transactions sur immeubles et fonds de commerce (T) et Gestion immobilière (G) n° CPI 4401 2016 000 010 388 délivrée par la CCI Nantes – Saint-Nazaire. Compte séquestre n° 30932508467 BPA St Sébastien (44230) ; Garantie par GALIAN-SMABTP - 89 rue La Boétie, 75008 Paris - n°28137 J pour 2 000 000€ pour T et 120 000€ pour G. Assurance responsabilité civile professionnelle par GALIAN-SMABTP sous le numéro de police RCP_01_28137J.
+    </div>
+
+    <!-- BLOC NÉGOCIATEUR -->
+    <div class="block-text">
+      <div class="line-row">
+        <span>Représentée par : Nom du Négociateur :</span>
+        <input type="text" name="negociateur_nom" class="w-flex" value="Sylvain MATIGNON">
+        <span>Tél. :</span>
+        <input type="text" name="negociateur_tel" class="w-md" value="06 48 89 34 80">
+      </div>
+      <div class="line-row">
+        <span>Ayant le statut de</span>
+        <label class="cb-label"><input type="checkbox" name="statut_agent_commercial" checked> Agent commercial – RSAC n°</label>
+        <input type="text" name="rsac_numero" class="w-md" placeholder="N° RSAC">
+        <span>ou</span>
+        <label class="cb-label"><input type="checkbox" name="statut_portage"> Consultant en portage salarial ;</label>
+        <span>Titulaire d'une assurance</span>
+      </div>
+      <div class="line-row">
+        <span>responsabilité civile auprès de</span>
+        <input type="text" name="rc_assureur" class="w-lg" value="MMA Entreprise">
+        <span>sous le numéro de police n°</span>
+        <input type="text" name="rc_police" class="w-md" value="120.137.405">
+        <span>; agissant pour le compte de</span>
+      </div>
+      <div class="line-row">
+        <span>l'établissement ci-dessus désigné.</span>
+      </div>
+    </div>
+
+    <!-- BLOC VISITEUR (JE SOUSSIGNÉ) -->
+    <div class="block-text">
+      <div class="line-row">
+        <span>Je soussigné :</span>
+        <input type="text" name="visiteur_nom" class="w-flex" placeholder="Nom et Prénom(s) du visiteur">
+      </div>
+      <div class="line-row">
+        <span>Demeurant :</span>
+        <input type="text" name="visiteur_adresse" class="w-flex" placeholder="Adresse complète, Code postal, Ville">
+      </div>
+      <div class="line-row">
+        <span>Tél :</span>
+        <input type="tel" name="visiteur_tel" class="w-lg" placeholder="06...">
+        <span>e-mail :</span>
+        <input type="email" name="visiteur_email" class="w-flex" placeholder="email@exemple.fr">,
+      </div>
+      <div class="line-row" style="margin-top:4px;">
+        <span>justificatif d'identité visé, agissant tant en mon nom personnel que pour le compte de</span>
+        <input type="text" name="visiteur_pour_compte" class="w-flex" placeholder="Conjoint(e), SCI, co-acquéreur...">
+      </div>
+      <div class="paragraph-justify">
+        ou toute autre personne physique ou morale que je jugerai bon de me substituer et pour laquelle je me porte fort en tant que de besoin.
+      </div>
+    </div>
+
+    <!-- ENGAGEMENTS DU VISITEUR -->
+    <div class="block-text">
+      <div class="paragraph-justify">
+        Je reconnais avoir visité et reçu de l'agence ou de son négociateur les renseignements, adresses et conditions de vente des biens ci-dessous désignés, précisé notamment dans le mandat de vente, ainsi que l'Etat des Risques et Pollution.
+      </div>
+
+      <div class="audit-row">
+        <label class="cb-label">
+          <input type="checkbox" name="dpe_efg_audit">
+          <span>Le Bien vendu est classé en catégorie E, F ou en G : je reconnais avoir reçu de l'agence ou de son négociateur la copie de l'audit énergétique.</span>
+        </label>
+      </div>
+
+      <div class="paragraph-justify">
+        Je sais que ces indications ont été fournies selon les dires des vendeurs et qu'elles sont confidentielles. Je m'engage à ne les communiquer à quiconque et à ne pas me présenter chez les vendeurs sans être accompagné(e) d'un représentant de l'agence ou, à défaut, sans communiquer audit vendeur un exemplaire ou une copie du présent bon de visite.
+      </div>
+
+      <div class="paragraph-justify">
+        Je m'engage, en outre, à informer toute personne ou agence qui me présenterait les mêmes biens que ceux-ci m'ont déjà été présentés. Ces biens dont je n'avais aucune connaissance auparavant m'ont été présentés pour la première fois et uniquement par l'agence ci-dessus désignée.
+      </div>
+    </div>
+
+    <!-- AFFAIRE(S) SIGNALÉE(S) -->
+    <div class="affaires-box">
+      <div class="affaires-title">AFFAIRE (S) SIGNALÉE(S) :</div>
+      <div class="affaire-line">
+        <span class="bullet">-</span>
+        <span class="lbl">Numéros de mandat :</span>
+        <input type="text" name="mandat_numeros" class="w-flex" placeholder="Ex : 472429">
+      </div>
+      <div class="affaire-line">
+        <span class="bullet">-</span>
+        <span class="lbl">Adresse :</span>
+        <input type="text" name="bien_adresse_1" class="w-flex" placeholder="Adresse du bien visité">
+      </div>
+      <div class="affaire-line indent-line">
+        <input type="text" name="bien_adresse_2" class="w-full" placeholder="Code postal et Commune">
+      </div>
+      <div class="affaire-line">
+        <span class="bullet">-</span>
+        <span class="lbl">Précisions :</span>
+        <input type="text" name="bien_precisions_1" class="w-flex" placeholder="Désignation sommaire, prix affiché, particularités...">
+      </div>
+      <div class="affaire-line indent-line">
+        <input type="text" name="bien_precisions_2" class="w-full">
+      </div>
+    </div>
+
+    <!-- MENTIONS RGPD -->
+    <div class="rgpd-text">
+      Vos données personnelles collectées dans ce document font l'objet d'un traitement nécessaire pour faire droit à votre demande de visite et en exécution du mandat par lequel notre agence intervient. Elles sont susceptibles d'être utilisées dans le cadre de l'application de réglementations comme celle relative à la lutte contre le blanchiment des capitaux et le financement du terrorisme. Vos données personnelles sont conservées pendant toute la durée de l'exécution du mandat de notre agence ayant permis la visite du bien, augmentée des délais légaux de prescription applicable. Elles sont destinées à l'agence PROPRIETES PRIVEES qui porte la responsabilité du traitement des données personnelles. Conformément à la loi informatique et libertés, vous bénéficiez d'un droit d'accès, de rectification, de suppression, d'opposition et de portabilité de vos données en vous adressant à l'agence aux coordonnées ci-dessus. Vous pouvez porter toute réclamation devant la Cnil (www.cnil.fr). Dans le cas où des coordonnées téléphoniques ont été recueillies, vous êtes informé(e)(s) de la faculté de vous inscrire sur la liste d'opposition au démarchage téléphonique prévue en faveur des consommateurs (article L. 223-1 du code de la consommation).
+    </div>
+
+    <!-- CONSENTEMENT PROSPECTION -->
+    <div class="consent-block">
+      <div>Si vous y consentez, en cochant la case ci-dessous, notre agence peut vous contacter pour vous proposer la visite d'autres biens correspondant à votre recherche et vous envoyer régulièrement des informations en lien avec nos activités :</div>
+      <div class="consent-choices">
+        <label class="cb-label"><input type="checkbox" name="consent_oui"> Oui</label>
+        <label class="cb-label"><input type="checkbox" name="consent_non"> Non</label>
+        <span class="consent-note">(Vous pouvez retirer votre consentement à tout moment en vous adressant à l'agence PROPRIETES PRIVEES)</span>
+      </div>
+    </div>
+
+    <!-- LIEU, DATE ET SIGNATURES -->
+    <div class="date-lieu-row">
+      <span>A</span>
+      <input type="text" name="fait_a" class="w-lg" placeholder="Commune de la visite">
+      <span>, le</span>
+      <input type="text" name="fait_le" class="w-md" placeholder="JJ/MM/AAAA">
+    </div>
+
+    <div class="signatures-grid">
+      <div class="sig-col">
+        <div class="sig-header">POUR L'AGENCE</div>
+        <div class="sig-sub">En la présence de :</div>
+        <input type="text" name="presence_de" class="w-full sig-input" value="Sylvain MATIGNON">
+        <div class="sig-caption">(Signature)</div>
+        <div class="sig-pad"></div>
+      </div>
+
+      <div class="sig-col">
+        <div class="sig-header">LE CLIENT ayant visité le bien.</div>
+        <div class="sig-sub">Signature précédée de la mention :<br>« Lu et approuvé »</div>
+        <div class="sig-pad"></div>
+      </div>
+
+      <div class="sig-col">
+        <div class="sig-header">LE VENDEUR</div>
+        <div class="sig-sub">Signature du vendeur présent lors de<br>la visite</div>
+        <div class="sig-pad"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</form>
+
+<script src="app.js"></script>
+</body>
+</html>
