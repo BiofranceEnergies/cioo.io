@@ -885,12 +885,13 @@
           <label class="toggle-chip" title="Si décoché, cette section est retirée de la fiche HTML exportée et de l'impression PDF">
             <input type="checkbox" id="toggle-export-suivi"> Inclure à l'export HTML/PDF
           </label>
+          <button type="button" class="btn-mini" id="btn-toggle-suivi">👁️ Masquer</button>
           <button type="button" class="btn btn-primary" id="btn-sync-suivi">🔄 Synchroniser Gmail &amp; Agenda</button>
           <button type="button" class="btn-mini" id="btn-add-suivi">+ Note manuelle</button>
         </div>
       </div>
 
-      <div class="sub-block">
+      <div class="sub-block" id="suivi-body">
         <div class="grid-3">
           <div class="field">
             <label>Libellé Gmail du dossier</label>
