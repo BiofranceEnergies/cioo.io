@@ -117,33 +117,14 @@ body {
 .pp-logo-box {
   display: flex;
   align-items: center;
-  gap: 8px;
   flex-shrink: 0;
 }
 
-.pp-logo-text {
-  font-family: 'Segoe UI', Arial, sans-serif;
-  line-height: 1.05;
-}
-
-.pp-logo-text .brand-top {
-  font-size: 18pt;
-  font-weight: 800;
-  color: var(--pp-red);
-  letter-spacing: -0.5px;
-}
-
-.pp-logo-text .brand-sub {
-  font-size: 15pt;
-  font-weight: 700;
-  color: #58595b;
-  letter-spacing: -0.3px;
-}
-
-.pp-logo-text .brand-url {
-  font-size: 7.5pt;
-  color: #58595b;
-  margin-top: 2px;
+.pp-logo-img {
+  max-height: 58px;
+  width: auto;
+  display: block;
+  object-fit: contain;
 }
 
 .doc-title-box {
