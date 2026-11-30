@@ -578,10 +578,37 @@ textarea:focus {
   color: var(--pp-primary);
 }
 
-/* Indication visuelle à l'écran lorsque le journal est exclu de l'export */
-#sec-journal.no-print {
+/* Indication visuelle à l'écran lorsque la section 9 ou 10 est exclue de l'export */
+#sec-journal.no-print,
+#sec-contacts.no-print {
   border-top-style: dashed;
   opacity: 0.94;
+}
+
+/* Section 10 : Contacts (zones libres redimensionnables) */
+.contacts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.contact-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.contact-textarea {
+  flex: 1;
+  min-height: 62px;
+  resize: vertical;
+  line-height: 1.45;
+  padding: 7px 9px;
+}
+
+.contact-entry .btn-del-row {
+  padding-top: 4px;
+  flex-shrink: 0;
 }
 
 /* Mémos juridiques */
