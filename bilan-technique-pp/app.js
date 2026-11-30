@@ -38,6 +38,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Éléments Section 9 : Journal de suivi Gmail & Agenda
   const secJournal = document.getElementById('sec-journal');
   const toggleExportSuivi = document.getElementById('toggle-export-suivi');
+  const btnToggleSuivi = document.getElementById('btn-toggle-suivi');
+  const suiviBody = document.getElementById('suivi-body');
   const btnSyncSuivi = document.getElementById('btn-sync-suivi');
   const btnAddSuivi = document.getElementById('btn-add-suivi');
   const inputSuiviLabel = document.getElementById('input-suivi-label');
@@ -58,6 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let vendeurCount = 1;
   let isRestoring = false;
   let suiviItems = [];
+  let suiviHidden = false;
   let contactsHidden = false;
 
   // --- VISIBILITÉ SECTION 9 & 10 À L'EXPORT HTML & IMPRESSION PDF ---
@@ -72,6 +75,23 @@ document.addEventListener('DOMContentLoaded', () => {
       saveAutoDraft();
     });
     syncSuiviPrintVisibility();
+  }
+
+  function setSuiviCollapsed(hidden) {
+    suiviHidden = !!hidden;
+    if (suiviBody) {
+      suiviBody.classList.toggle('hidden-block', suiviHidden);
+    }
+    if (btnToggleSuivi) {
+      btnToggleSuivi.textContent = suiviHidden ? '👁️ Afficher' : '👁️ Masquer';
+    }
+  }
+
+  if (btnToggleSuivi) {
+    btnToggleSuivi.addEventListener('click', () => {
+      setSuiviCollapsed(!suiviHidden);
+      saveAutoDraft();
+    });
   }
 
   function syncContactsPrintVisibility() {
@@ -239,6 +259,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (toggleExportSuivi && !toggleExportSuivi.checked) {
       const clonedJournal = clone.querySelector('#sec-journal');
       if (clonedJournal) clonedJournal.remove();
+    } else {
+      const clonedSuiviBody = clone.querySelector('#suivi-body');
+      if (clonedSuiviBody) clonedSuiviBody.classList.remove('hidden-block');
     }
 
     // Supprime la section 10 si la case "Inclure à l'export HTML/PDF" n'est pas cochée
@@ -287,6 +310,7 @@ document.addEventListener('DOMContentLoaded', () => {
         hasSci: toggleSci.checked,
         hasPiscine: togglePiscine.checked,
         includeSuiviInExport: toggleExportSuivi ? toggleExportSuivi.checked : false,
+        suiviHidden: suiviHidden,
         includeContactsInExport: toggleExportContacts ? toggleExportContacts.checked : false,
         contactsHidden: contactsHidden,
         photoDataUrl: photoDataUrl
@@ -389,6 +413,7 @@ document.addEventListener('DOMContentLoaded', () => {
         toggleExportSuivi.checked = !!(data.meta && data.meta.includeSuiviInExport);
         syncSuiviPrintVisibility();
       }
+      setSuiviCollapsed(!!(data.meta && data.meta.suiviHidden));
 
       if (toggleExportContacts) {
         toggleExportContacts.checked = !!(data.meta && data.meta.includeContactsInExport);
@@ -954,6 +979,7 @@ document.addEventListener('DOMContentLoaded', () => {
         toggleExportSuivi.checked = false;
         syncSuiviPrintVisibility();
       }
+      setSuiviCollapsed(false);
       if (toggleExportContacts) {
         toggleExportContacts.checked = false;
         syncContactsPrintVisibility();
