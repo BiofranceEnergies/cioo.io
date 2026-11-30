@@ -869,10 +869,13 @@
     </section>
 
     <!-- SECTION 9 : SUIVI CHRONOLOGIQUE GMAIL & GOOGLE AGENDA -->
-    <section class="card page-break" id="sec-journal">
+    <section class="card page-break no-print" id="sec-journal">
       <div class="section-header">
         <h2>9. Journal de suivi dossier (E-mails Gmail &amp; Rendez-vous Agenda)</h2>
         <div class="section-controls no-print">
+          <label class="toggle-chip" title="Si décoché, cette section est retirée de la fiche HTML exportée et de l'impression PDF">
+            <input type="checkbox" id="toggle-export-suivi"> Inclure à l'export HTML/PDF
+          </label>
           <button type="button" class="btn btn-primary" id="btn-sync-suivi">🔄 Synchroniser Gmail &amp; Agenda</button>
           <button type="button" class="btn-mini" id="btn-add-suivi">+ Note manuelle</button>
         </div>
@@ -916,11 +919,11 @@
           </tbody>
         </table>
       </div>
-
-      <footer class="rgpd-footer">
-        <p><strong>Protection des données personnelles (RGPD) :</strong> Les informations recueillies sur ce formulaire sont enregistrées par <strong>Sylvain MATIGNON (EI)</strong>, mandataire indépendant agissant pour le compte du réseau <strong>PROPRIÉTÉS-PRIVÉES.COM</strong> (SAS Propriétés-Privées — 44 allée des Cinq Continents, ZAC Le Chêne Ferré, 44120 Vertou), afin d'assurer l'estimation, la commercialisation et le suivi juridique de votre projet immobilier conformément à la loi n° 70-9 du 2 janvier 1970 (loi Hoguet). Conformément au Règlement (UE) 2016/679, vous disposez d'un droit d'accès, de rectification, d'effacement et d'opposition en écrivant à <em>dpo@proprietes-privees.com</em> ou à <em>s.matignon@proprietes-privees.com</em>.</p>
-      </footer>
     </section>
+
+    <footer class="rgpd-footer">
+      <p><strong>Protection des données personnelles (RGPD) :</strong> Les informations recueillies sur ce formulaire sont enregistrées par <strong>Sylvain MATIGNON (EI)</strong>, mandataire indépendant agissant pour le compte du réseau <strong>PROPRIÉTÉS-PRIVÉES.COM</strong> (SAS Propriétés-Privées — 44 allée des Cinq Continents, ZAC Le Chêne Ferré, 44120 Vertou), afin d'assurer l'estimation, la commercialisation et le suivi juridique de votre projet immobilier conformément à la loi n° 70-9 du 2 janvier 1970 (loi Hoguet). Conformément au Règlement (UE) 2016/679, vous disposez d'un droit d'accès, de rectification, d'effacement et d'opposition en écrivant à <em>dpo@proprietes-privees.com</em> ou à <em>s.matignon@proprietes-privees.com</em>.</p>
+    </footer>
 
   </main>
 
