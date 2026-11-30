@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   const STORAGE_KEY = 'bilan_technique_pp_autosave_v1';
   const APPS_SCRIPT_BRIDGE_URL =
-    'https://script.google.com/macros/s/AKfycbyH03ez7L8D57xRh02YoJdo60Y9U7aLCXxDKJstW1p54HMN4yy-8zCbMkq08VUYRxwc/exec';
+    '[https://script.google.com/macros/s/AKfycbyH03ez7L8D57xRh02YoJdo60Y9U7aLCXxDKJstW1p54HMN4yy-8zCbMkq08VUYRxwc/exec](https://script.google.com/macros/s/AKfycbyH03ez7L8D57xRh02YoJdo60Y9U7aLCXxDKJstW1p54HMN4yy-8zCbMkq08VUYRxwc/exec)';
 
   const formContainer = document.getElementById('form-container');
   const vendeursList = document.getElementById('vendeurs-list');
@@ -36,6 +36,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const linkAnnonceView = document.getElementById('link-annonce-view');
 
   // Éléments Section 9 : Journal de suivi Gmail & Agenda
+  const secJournal = document.getElementById('sec-journal');
+  const toggleExportSuivi = document.getElementById('toggle-export-suivi');
   const btnSyncSuivi = document.getElementById('btn-sync-suivi');
   const btnAddSuivi = document.getElementById('btn-add-suivi');
   const inputSuiviLabel = document.getElementById('input-suivi-label');
@@ -49,12 +51,26 @@ document.addEventListener('DOMContentLoaded', () => {
   let isRestoring = false;
   let suiviItems = [];
 
+  // --- VISIBILITÉ SECTION 9 À L'EXPORT HTML & IMPRESSION PDF ---
+  function syncSuiviPrintVisibility() {
+    if (!secJournal || !toggleExportSuivi) return;
+    secJournal.classList.toggle('no-print', !toggleExportSuivi.checked);
+  }
+
+  if (toggleExportSuivi) {
+    toggleExportSuivi.addEventListener('change', () => {
+      syncSuiviPrintVisibility();
+      saveAutoDraft();
+    });
+    syncSuiviPrintVisibility();
+  }
+
   // --- MODE LECTURE ÉCRAN ---
   function setReadOnlyMode(enabled) {
     document.body.classList.toggle('readonly-mode', enabled);
 
     formContainer.querySelectorAll('input, select, textarea').forEach((el) => {
-      if (el.id === 'input-suivi-lastsync') return;
+      if (el.id === 'input-suivi-lastsync' || el.id === 'toggle-export-suivi') return;
       if (enabled) {
         el.setAttribute('readonly', 'readonly');
         if (el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'date') {
@@ -121,6 +137,12 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
+    // Supprime la section 9 si la case "Inclure à l'export HTML/PDF" n'est pas cochée
+    if (toggleExportSuivi && !toggleExportSuivi.checked) {
+      const clonedJournal = clone.querySelector('#sec-journal');
+      if (clonedJournal) clonedJournal.remove();
+    }
+
     clone.querySelectorAll('.no-print').forEach((el) => el.remove());
 
     const nomVendeur = (document.querySelector('[name="contact_nom"]').value || 'client')
@@ -157,6 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
         vendeursCount: document.querySelectorAll('.vendeur-block').length,
         hasSci: toggleSci.checked,
         hasPiscine: togglePiscine.checked,
+        includeSuiviInExport: toggleExportSuivi ? toggleExportSuivi.checked : false,
         photoDataUrl: photoDataUrl
       },
       fields: {},
@@ -245,6 +268,12 @@ document.addEventListener('DOMContentLoaded', () => {
       blockSci.classList.toggle('hidden-block', !toggleSci.checked);
       togglePiscine.checked = !!(data.meta && data.meta.hasPiscine);
       blockPiscine.classList.toggle('hidden-block', !togglePiscine.checked);
+
+      if (toggleExportSuivi) {
+        toggleExportSuivi.checked = !!(data.meta && data.meta.includeSuiviInExport);
+        syncSuiviPrintVisibility();
+      }
+
       setPhoto((data.meta && data.meta.photoDataUrl) || '');
 
       if (data.fields) {
@@ -790,6 +819,10 @@ document.addEventListener('DOMContentLoaded', () => {
       suiviItems = [];
       renderSuiviTable();
       suiviSyncStatus.textContent = '';
+      if (toggleExportSuivi) {
+        toggleExportSuivi.checked = false;
+        syncSuiviPrintVisibility();
+      }
       syncQuickLink(inputLienNotaires, linkNotairesView, 'Ouvrir Dossier Notaires');
       syncQuickLink(inputLienYoutube, linkYoutubeView, 'Voir Vidéo YouTube');
       syncQuickLink(inputLienAnnonce, linkAnnonceView, "Voir l'annonce en ligne");
