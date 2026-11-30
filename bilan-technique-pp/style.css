@@ -578,6 +578,12 @@ textarea:focus {
   color: var(--pp-primary);
 }
 
+/* Indication visuelle à l'écran lorsque le journal est exclu de l'export */
+#sec-journal.no-print {
+  border-top-style: dashed;
+  opacity: 0.94;
+}
+
 /* Mémos juridiques */
 .memo-grid {
   display: grid;
@@ -824,6 +830,7 @@ body.standalone-export #main-toolbar {
     padding: 5px 7px;
   }
 }
+
 /* Décalage du défilement pour les ancres (évite que la barre fixe masque le haut des sections) */
 html {
   scroll-padding-top: 90px;
