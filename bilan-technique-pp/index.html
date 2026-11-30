@@ -24,6 +24,7 @@
       <a href="#sec-urbanisme">7. Urbanisme &amp; DDT</a>
       <a href="#sec-suivi">8. Consignes &amp; Notes</a>
       <a href="#sec-journal">9. Suivi Gmail &amp; Agenda</a>
+      <a href="#sec-contacts">10. Contacts</a>
     </nav>
     <div class="toolbar-actions">
       <button type="button" id="btn-toggle-readonly" class="btn btn-secondary" title="Basculer entre édition et présentation écran">👁️ Mode Lecture</button>
@@ -832,7 +833,7 @@
               <td><input type="date" name="ddt_ter_dt"></td>
               <td><input type="text" name="ddt_ter_res"></td>
             </tr>
-           <tr>
+            <tr>
               <td><strong>ENSA (Bruit aérien)</strong></td>
               <td>Plan d'exposition au bruit (PEB)</td>
               <td>Informatif</td>
@@ -926,6 +927,29 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <!-- SECTION 10 : CONTACTS & APPELS REÇUS -->
+    <section class="card page-break no-print" id="sec-contacts">
+      <div class="section-header">
+        <h2>10. Contacts</h2>
+        <div class="section-controls no-print">
+          <label class="toggle-chip" title="Si décoché, cette section est retirée de la fiche HTML exportée et de l'impression PDF">
+            <input type="checkbox" id="toggle-export-contacts"> Inclure à l'export HTML/PDF
+          </label>
+          <button type="button" class="btn-mini" id="btn-toggle-contacts">👁️ Masquer</button>
+          <button type="button" class="btn btn-primary" id="btn-add-contact">+ Ajouter un contact</button>
+        </div>
+      </div>
+
+      <div class="sub-block" id="contacts-body">
+        <div id="contacts-list" class="contacts-list">
+          <div class="contact-entry">
+            <textarea name="contact_note[]" class="contact-textarea" rows="3" placeholder=""></textarea>
+            <button type="button" class="btn-del-row no-print" title="Supprimer ce contact">×</button>
+          </div>
+        </div>
       </div>
     </section>
 
