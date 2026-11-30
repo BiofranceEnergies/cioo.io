@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fiche de Renseignements des Acquéreurs (TRACFIN) - Propriétés-Privées</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ==================== BARRE D'OUTILS ==================== -->
+<div class="toolbar no-print">
+  <div class="toolbar-title">
+    <span class="toolbar-badge">Propriétés-Privées</span>
+    <span>Fiche Acquéreur TRACFIN (2026)</span>
+  </div>
+  <div class="toolbar-actions">
+    <button type="button" class="btn btn-secondary" onclick="toggleAgentStrip()" title="Afficher/Masquer le bandeau Conseiller">👤 Conseiller</button>
+    <button type="button" class="btn btn-secondary" id="btnReadOnly" onclick="toggleReadOnly()">👁️ Mode Lecture</button>
+    <button type="button" class="btn btn-success" onclick="exportJSON()">💾 Sauvegarder JSON</button>
+    <button type="button" class="btn btn-secondary" onclick="document.getElementById('jsonFileInput').click()">📂 Charger JSON</button>
+    <input type="file" id="jsonFileInput" accept=".json" style="display:none" onchange="importJSON(event)">
+    <button type="button" class="btn btn-warning" onclick="exportStandaloneHTML()">📄 Exporter HTML</button>
+    <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Imprimer / PDF</button>
+    <button type="button" class="btn btn-danger" onclick="resetForm()">🗑️ Vierge</button>
+  </div>
+</div>
+
+<form id="ficheAcquereurForm" autocomplete="off">
+
+<!-- ===================================================================== -->
+<!--                                PAGE 1                                 -->
+<!-- ===================================================================== -->
+<div class="page" id="page1">
+  <div>
+    <!-- EN-TÊTE -->
+    <div class="header-p1">
+      <div class="pp-logo-box">
+        <img src="https://raw.githubusercontent.com/BiofranceEnergies/cioo.io/aa50cd4ecf240ba5d1eb389e4962e219c55f797b/reseau-proprietes-privees-smat/pp_logo_quadri_seul.png" alt="Logo Propriétés-Privées.com" class="pp-logo-img">
+      </div>
+
+      <div class="doc-title-box">
+        <h1>FICHE DE RENSEIGNEMENTS DES ACQUÉREURS</h1>
+        <div class="subtitle">(Conforme à la règlementation TRACFIN)</div>
+      </div>
+    </div>
+
+    <!-- BANDEAU CONSEILLER / RÉFÉRENCE DOSSIER (OPTIONNEL) -->
+    <div class="agent-strip" id="agentStrip">
+      <strong>Dossier / Conseiller :</strong>
+      <span>Réf. bien : <input type="text" name="ref_bien" class="w-sm" placeholder="Ex: 472429"></span>
+      <span>Conseiller : <input type="text" name="conseiller_nom" class="w-md" value="Sylvain MATIGNON"></span>
+      <span>Tél : <input type="text" name="conseiller_tel" class="w-sm" value="06 48 89 34 80"></span>
+      <span>Email : <input type="text" name="conseiller_email" class="w-lg" value="s.matignon@proprietes-privees.com"></span>
+    </div>
+
+    <!-- 1/ IDENTIFICATION DU CLIENT -->
+    <div class="section-title">1/ IDENTIFICATION DU CLIENT</div>
+
+    <div class="inline-row">
+      <label class="bold-lbl">Date d'entrée en relation :</label>
+      <input type="date" name="date_entree_relation" class="w-md">
+    </div>
+
+    <table class="grid-table">
+      <colgroup>
+        <col style="width: 34%;">
+        <col style="width: 34%;">
+        <col style="width: 32%;">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Acquéreur n°1</th>
+          <th>Acquéreur n°2</th>
+          <th>Personne Morale</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Ligne 1 : Nom / Dénomination -->
+        <tr>
+          <td>
+            <div class="field-line"><span class="lbl">Mr/Mme</span><input type="text" name="acq1_nom" class="w-flex" placeholder="NOM Prénom"></div>
+            <div class="field-line"><input type="text" name="acq1_nom_suite" class="w-full" placeholder="Nom de naissance / suite"></div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">Mr/Mme</span><input type="text" name="acq2_nom" class="w-flex" placeholder="NOM Prénom"></div>
+            <div class="field-line"><input type="text" name="acq2_nom_suite" class="w-full" placeholder="Nom de naissance / suite"></div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">Dénomination sociale :</span></div>
+            <div class="field-line"><input type="text" name="pm_denomination" class="w-full"></div>
+          </td>
+        </tr>
+
+        <!-- Ligne 2 : Naissance / Représentant -->
+        <tr>
+          <td>
+            <div class="field-line"><span class="lbl">Né(e) le</span><input type="text" name="acq1_ne_le" class="w-flex" placeholder="JJ/MM/AAAA"></div>
+            <div class="field-line"><span class="lbl">A</span><input type="text" name="acq1_ne_a" class="w-flex" placeholder="Lieu de naissance"></div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">Né(e) le</span><input type="text" name="acq2_ne_le" class="w-flex" placeholder="JJ/MM/AAAA"></div>
+            <div class="field-line"><span class="lbl">A</span><input type="text" name="acq2_ne_a" class="w-flex" placeholder="Lieu de naissance"></div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">Représentée par :</span></div>
+            <div class="field-line"><input type="text" name="pm_representant" class="w-full"></div>
+          </td>
+        </tr>
+
+        <!-- Ligne 3 : Nationalité / En qualité de -->
+        <tr>
+          <td>
+            <div class="field-line">
+              <label class="cb-label"><input type="checkbox" name="acq1_nat_fr"> Français(e)</label>
+              <label class="cb-label"><input type="checkbox" name="acq1_nat_autre_cb"> Autre :</label>
+              <input type="text" name="acq1_nat_autre" class="w-flex">
+            </div>
+          </td>
+          <td>
+            <div class="field-line">
+              <label class="cb-label"><input type="checkbox" name="acq2_nat_fr"> Français(e)</label>
+              <label class="cb-label"><input type="checkbox" name="acq2_nat_autre_cb"> Autre :</label>
+              <input type="text" name="acq2_nat_autre" class="w-flex">
+            </div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">En qualité de :</span><input type="text" name="pm_qualite" class="w-flex" placeholder="Gérant, Président..."></div>
+          </td>
+        </tr>
+
+        <!-- Ligne 4 : Situation matrimoniale / Activité entreprise -->
+        <tr>
+          <td>
+            <div class="two-col-checks">
+              <label class="cb-label"><input type="checkbox" name="acq1_sit_celib"> Célibataire</label>
+              <label class="cb-label"><input type="checkbox" name="acq1_sit_pacs"> PACS</label>
+              <label class="cb-label"><input type="checkbox" name="acq1_sit_marie"> Marié(e)</label>
+              <label class="cb-label"><input type="checkbox" name="acq1_sit_veuf"> Veuf(ve)</label>
+              <label class="cb-label"><input type="checkbox" name="acq1_sit_div"> Divorcé(e)</label>
+              <label class="cb-label"><input type="checkbox" name="acq1_sit_inst"> En instance de divorce</label>
+            </div>
+          </td>
+          <td>
+            <div class="two-col-checks">
+              <label class="cb-label"><input type="checkbox" name="acq2_sit_celib"> Célibataire</label>
+              <label class="cb-label"><input type="checkbox" name="acq2_sit_pacs"> PACS</label>
+              <label class="cb-label"><input type="checkbox" name="acq2_sit_marie"> Marié(e)</label>
+              <label class="cb-label"><input type="checkbox" name="acq2_sit_veuf"> Veuf(ve)</label>
+              <label class="cb-label"><input type="checkbox" name="acq2_sit_div"> Divorcé(e)</label>
+              <label class="cb-label"><input type="checkbox" name="acq2_sit_inst"> En instance de divorce</label>
+            </div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">Activité de l'entreprise :</span></div>
+            <textarea name="pm_activite" rows="3"></textarea>
+          </td>
+        </tr>
+
+        <!-- Ligne 5 : Avec/de / Numéro d'immatriculation -->
+        <tr>
+          <td>
+            <div class="field-line"><span class="lbl">Avec/de :</span><input type="text" name="acq1_avec" class="w-flex"></div>
+            <div class="field-line"><span class="lbl">A</span><input type="text" name="acq1_union_a" class="w-flex"><span class="lbl">le</span><input type="text" name="acq1_union_le" style="width:68px"></div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">Avec/de :</span><input type="text" name="acq2_avec" class="w-flex"></div>
+            <div class="field-line"><span class="lbl">A</span><input type="text" name="acq2_union_a" class="w-flex"><span class="lbl">le</span><input type="text" name="acq2_union_le" style="width:68px"></div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">Numéro d'immatriculation :</span></div>
+            <div class="field-line"><input type="text" name="pm_immat" class="w-full" placeholder="RCS / SIREN"></div>
+          </td>
+        </tr>
+
+        <!-- Ligne 6 : Régime matrimonial / Adresse siège social -->
+        <tr>
+          <td>
+            <div class="stack-checks">
+              <label class="cb-label"><input type="checkbox" name="acq1_reg_comm"> Communauté légale (sans contrat)</label>
+              <label class="cb-label"><input type="checkbox" name="acq1_reg_sep"> Séparation de biens</label>
+              <label class="cb-label"><input type="checkbox" name="acq1_reg_part"> Participation aux acquêts</label>
+              <label class="cb-label"><input type="checkbox" name="acq1_reg_univ"> Communauté universelle</label>
+            </div>
+          </td>
+          <td>
+            <div class="stack-checks">
+              <label class="cb-label"><input type="checkbox" name="acq2_reg_comm"> Communauté légale (sans contrat)</label>
+              <label class="cb-label"><input type="checkbox" name="acq2_reg_sep"> Séparation de biens</label>
+              <label class="cb-label"><input type="checkbox" name="acq2_reg_part"> Participation aux acquêts</label>
+              <label class="cb-label"><input type="checkbox" name="acq2_reg_univ"> Communauté universelle</label>
+            </div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">Adresse du siège social de la société :</span></div>
+            <textarea name="pm_adresse_siege" rows="3"></textarea>
+          </td>
+        </tr>
+
+        <!-- Ligne 7 : Adresse / Adresse personnelle du représentant -->
+        <tr>
+          <td>
+            <div class="field-line"><span class="lbl">Adresse :</span><input type="text" name="acq1_adresse_1" class="w-flex"></div>
+            <div class="field-line"><input type="text" name="acq1_adresse_2" class="w-full" placeholder="Code postal & Ville"></div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">Adresse :</span><input type="text" name="acq2_adresse_1" class="w-flex"></div>
+            <div class="field-line"><input type="text" name="acq2_adresse_2" class="w-full" placeholder="Code postal & Ville"></div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">Adresse personnelle du représentant :</span></div>
+            <div class="field-line"><input type="text" name="pm_adresse_rep" class="w-full"></div>
+          </td>
+        </tr>
+
+        <!-- Ligne 8 : Profession -->
+        <tr>
+          <td>
+            <div class="field-line"><span class="lbl">Profession :</span><input type="text" name="acq1_profession" class="w-flex"></div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">Profession :</span><input type="text" name="acq2_profession" class="w-flex"></div>
+          </td>
+          <td></td>
+        </tr>
+
+        <!-- Ligne 9 : Téléphone -->
+        <tr>
+          <td>
+            <div class="field-line"><span class="lbl">📞</span><input type="tel" name="acq1_tel" class="w-flex" placeholder="Téléphone"></div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">📞</span><input type="tel" name="acq2_tel" class="w-flex" placeholder="Téléphone"></div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">📞</span><input type="tel" name="pm_tel" class="w-flex" placeholder="Téléphone"></div>
+          </td>
+        </tr>
+
+        <!-- Ligne 10 : Email -->
+        <tr>
+          <td>
+            <div class="field-line"><span class="lbl">✉️</span><input type="email" name="acq1_email" class="w-flex" placeholder="Adresse email"></div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">✉️</span><input type="email" name="acq2_email" class="w-flex" placeholder="Adresse email"></div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">✉️</span><input type="email" name="pm_email" class="w-flex" placeholder="Adresse email"></div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- PIECES OBLIGATOIRES (IDENTITÉ) -->
+    <div class="pieces-banner">
+      <span class="underline-red">PIECES OBLIGATOIRES</span> <small>(à joindre impérativement à la présente fiche)</small>
+    </div>
+
+    <table class="pieces-table">
+      <colgroup>
+        <col style="width: 34%;">
+        <col style="width: 34%;">
+        <col style="width: 32%;">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Acquéreur n°1</th>
+          <th>Acquéreur n°2</th>
+          <th>Personne morale</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div class="stack-checks">
+              <label class="cb-label"><input type="checkbox" name="acq1_rencontre"> Client rencontré en personne</label>
+              <label class="cb-label"><input type="checkbox" name="acq1_distance"> Client contacté à distance</label>
+            </div>
+          </td>
+          <td>
+            <div class="stack-checks">
+              <label class="cb-label"><input type="checkbox" name="acq2_rencontre"> Client rencontré en personne</label>
+              <label class="cb-label"><input type="checkbox" name="acq2_distance"> Client contacté à distance</label>
+            </div>
+          </td>
+          <td>
+            <div class="stack-checks">
+              <label class="cb-label"><input type="checkbox" name="pm_rencontre"> Client rencontré en personne</label>
+              <label class="cb-label"><input type="checkbox" name="pm_distance"> Client contacté à distance</label>
+            </div>
+          </td>
+        </tr>
+        <tr class="sub-banner">
+          <td colspan="3">Justificatif d'identité fourni (copie ou photo recto verso)</td>
+        </tr>
+        <tr>
+          <td>
+            <div class="stack-checks">
+              <label class="cb-label"><input type="checkbox" name="acq1_id_cni"> Carte nationale d'identité</label>
+              <label class="cb-label"><input type="checkbox" name="acq1_id_pass"> Passeport</label>
+              <label class="cb-label"><input type="checkbox" name="acq1_id_sejour"> Carte de séjour</label>
+              <label class="cb-label"><input type="checkbox" name="acq1_id_permis"> Permis de conduire</label>
+              <label class="cb-label"><input type="checkbox" name="acq1_id_dom"> Justif. domicile de moins de 3 mois</label>
+            </div>
+          </td>
+          <td>
+            <div class="stack-checks">
+              <label class="cb-label"><input type="checkbox" name="acq2_id_cni"> Carte nationale d'identité</label>
+              <label class="cb-label"><input type="checkbox" name="acq2_id_pass"> Passeport</label>
+              <label class="cb-label"><input type="checkbox" name="acq2_id_sejour"> Carte de séjour</label>
+              <label class="cb-label"><input type="checkbox" name="acq2_id_permis"> Permis de conduire</label>
+              <label class="cb-label"><input type="checkbox" name="acq2_id_dom"> Justif. domicile de moins de 3 mois</label>
+            </div>
+          </td>
+          <td>
+            <div class="stack-checks">
+              <label class="cb-label"><input type="checkbox" name="pm_id_kbis"> Kbis de moins de 3 mois</label>
+              <label class="cb-label"><input type="checkbox" name="pm_id_statuts"> Statuts</label>
+              <label class="cb-label"><input type="checkbox" name="pm_id_dirigeant"> Pièce d'identité du dirigeant</label>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- 2/ PRIX D'ACHAT -->
+    <div class="section-title">2/ PRIX D'ACHAT</div>
+
+    <table class="prix-table">
+      <tbody>
+        <tr>
+          <td class="label-cell">Prix de vente</td>
+          <td class="val-cell"><input type="text" id="prix_vente" name="prix_vente" oninput="calculerTotal()" placeholder="0"> €</td>
+        </tr>
+        <tr>
+          <td class="label-cell">Honoraires d'agence TTC (si charge acquéreur)</td>
+          <td class="val-cell"><input type="text" id="honoraires_ttc" name="honoraires_ttc" oninput="calculerTotal()" placeholder="0"> €</td>
+        </tr>
+        <tr>
+          <td class="label-cell">Provision sur frais de notaire (estimatif)</td>
+          <td class="val-cell"><input type="text" id="frais_notaire" name="frais_notaire" oninput="calculerTotal()" placeholder="0"> €</td>
+        </tr>
+        <tr class="total-row">
+          <td class="label-cell">TOTAL A FINANCER</td>
+          <td class="val-cell"><input type="text" id="total_a_financer" name="total_a_financer" placeholder="0"> €</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===================================================================== -->
+<!--                                PAGE 2                                 -->
+<!-- ===================================================================== -->
+<div class="page" id="page2">
+  <div>
+    <!-- 3/ VOTRE NOTAIRE -->
+    <div class="section-title" style="margin-top:0;">3/ VOTRE NOTAIRE</div>
+    <div class="inline-row" style="margin-top: 6px;">
+      <span class="lbl">Maître</span>
+      <input type="text" name="notaire_nom" class="w-lg" placeholder="Nom du Notaire">
+      <span class="lbl">Adresse :</span>
+      <input type="text" name="notaire_adresse_1" class="w-flex" placeholder="Adresse de l'étude notariale">
+    </div>
+    <div class="inline-row" style="margin-bottom: 10px;">
+      <input type="text" name="notaire_adresse_2" class="w-full" placeholder="Complément d'adresse / Code postal / Ville / Téléphone / Email">
+    </div>
+
+    <!-- 4/ SITUATION FINANCIERE -->
+    <div class="section-title">4/ SITUATION FINANCIERE</div>
+
+    <table class="grid-table" style="margin-top: 6px;">
+      <colgroup>
+        <col style="width: 34%;">
+        <col style="width: 34%;">
+        <col style="width: 32%;">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Acquéreur n°1</th>
+          <th>Acquéreur n°2</th>
+          <th>Personne morale</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div class="field-line"><span class="lbl">Salaires :</span><input type="text" name="acq1_salaires" class="w-flex" style="text-align:right"><span class="lbl">€ / mois</span></div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">Salaires :</span><input type="text" name="acq2_salaires" class="w-flex" style="text-align:right"><span class="lbl">€ / mois</span></div>
+          </td>
+          <td rowspan="3" style="vertical-align: middle;">
+            <div class="field-line"><span class="lbl">Chiffre d'affaires annuel :</span></div>
+            <div class="field-line" style="margin-top:4px;"><input type="text" name="pm_ca_annuel" class="w-flex" style="text-align:right"><span class="lbl">€</span></div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <div class="field-line"><span class="lbl">Autres revenus :</span><input type="text" name="acq1_autres_rev" class="w-flex" style="text-align:right"><span class="lbl">€ / mois</span></div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">Autres revenus :</span><input type="text" name="acq2_autres_rev" class="w-flex" style="text-align:right"><span class="lbl">€ / mois</span></div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <div class="field-line"><span class="lbl">Emprunt en cours :</span><input type="text" name="acq1_emprunt" class="w-flex" style="text-align:right"><span class="lbl">€ / mois</span></div>
+          </td>
+          <td>
+            <div class="field-line"><span class="lbl">Emprunt en cours :</span><input type="text" name="acq2_emprunt" class="w-flex" style="text-align:right"><span class="lbl">€ / mois</span></div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- PIECES OBLIGATOIRES (FINANCIER) -->
+    <div class="pieces-banner">
+      <span class="underline-red">PIECES OBLIGATOIRES</span> <small>(à joindre impérativement à la présente fiche)</small>
+    </div>
+
+    <table class="pieces-table">
+      <colgroup>
+        <col style="width: 34%;">
+        <col style="width: 34%;">
+        <col style="width: 32%;">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Acquéreur n°1</th>
+          <th>Acquéreur n°2</th>
+          <th>Personne morale</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="sub-banner">
+          <td colspan="3">Justificatif fourni (copie ou photo recto verso)</td>
+        </tr>
+        <tr>
+          <td>
+            <label class="cb-label"><input type="checkbox" name="acq1_avis_impot"> Derniers avis d'imposition</label>
+          </td>
+          <td>
+            <label class="cb-label"><input type="checkbox" name="acq2_avis_impot"> Dernier avis d'imposition</label>
+          </td>
+          <td>
+            <label class="cb-label"><input type="checkbox" name="pm_compte_annuel"> Compte annuel dernier exercice</label>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- 5/ FINANCEMENT DE L'ACQUISITION -->
+    <div class="section-title">5/ FINANCEMENT DE L'ACQUISITION</div>
+
+    <!-- Option A : Sans recours à un prêt -->
+    <div class="fin-block">
+      <label class="cb-label" style="font-weight:700;"><input type="checkbox" name="fin_sans_pret"> Sans recours à un prêt</label>
+      <div class="fin-sub">
+        <div class="inline-row" style="margin-bottom:0;">
+          <span class="arrow-prefix">&gt;&gt; Origine :</span>
+          <label class="cb-label"><input type="checkbox" name="fin_sp_vente"> Vente d'un bien</label>
+          <label class="cb-label"><input type="checkbox" name="fin_sp_epargne"> Épargne</label>
+          <label class="cb-label"><input type="checkbox" name="fin_sp_succ"> Succession/donation</label>
+          <label class="cb-label"><input type="checkbox" name="fin_sp_autre_cb"> Autre</label>
+          <input type="text" name="fin_sp_autre" class="w-flex">
+        </div>
+      </div>
+    </div>
+
+    <!-- Option B : Avec recours à un prêt -->
+    <div class="fin-block">
+      <label class="cb-label" style="font-weight:700;"><input type="checkbox" name="fin_avec_pret"> Avec recours à un prêt</label>
+      <div class="fin-grid-2">
+        <div class="field-line"><span class="lbl">Montant emprunté :</span><input type="text" name="fin_montant_emprunt" class="w-flex" style="text-align:right"><span class="lbl">€</span></div>
+        <div class="field-line"><span class="lbl">Taux (Hors assurance)</span><input type="text" name="fin_taux" class="w-flex" style="text-align:right"><span class="lbl">%</span></div>
+        <div class="field-line"><span class="lbl">Durée envisagée</span><input type="text" name="fin_duree" class="w-flex" style="text-align:right"><span class="lbl">ans</span></div>
+        <div class="field-line"><span class="lbl">Apport personnel :</span><input type="text" name="fin_apport" class="w-flex" style="text-align:right"><span class="lbl">€</span></div>
+      </div>
+      <div class="fin-sub">
+        <div class="inline-row" style="margin-bottom:0;">
+          <span class="arrow-prefix">&gt;&gt; Origine :</span>
+          <label class="cb-label"><input type="checkbox" name="fin_ap_vente"> Vente d'un bien</label>
+          <label class="cb-label"><input type="checkbox" name="fin_ap_epargne"> Épargne</label>
+          <label class="cb-label"><input type="checkbox" name="fin_ap_succ"> Succession/donation</label>
+          <label class="cb-label"><input type="checkbox" name="fin_ap_autre_cb"> Autre</label>
+          <input type="text" name="fin_ap_autre" class="w-flex">
+        </div>
+      </div>
+    </div>
+
+    <!-- Option C : Vente d'un bien immobilier en cours -->
+    <div class="fin-block">
+      <label class="cb-label" style="font-weight:700;"><input type="checkbox" name="fin_vente_cours"> Vente d'un bien immobilier en cours</label>
+      <div class="fin-sub">
+        <div class="inline-row" style="margin-bottom:2px;">
+          <span class="arrow-prefix">&gt;&gt; Compromis signé le</span>
+          <input type="text" name="fin_compromis_le" class="w-md" placeholder="JJ/MM/AAAA">
+        </div>
+        <div class="inline-row" style="margin-bottom:0;">
+          <span class="arrow-prefix">&gt;&gt; Acte authentique devant intervenir au plus tard le</span>
+          <input type="text" name="fin_acte_le" class="w-md" placeholder="JJ/MM/AAAA">
+        </div>
+      </div>
+    </div>
+
+    <!-- Banque -->
+    <div class="inline-row" style="margin-top: 6px;">
+      <span class="lbl">Banque (si connue) : Nom et adresse</span>
+      <input type="text" name="banque_1" class="w-flex">
+    </div>
+    <div class="inline-row">
+      <input type="text" name="banque_2" class="w-full">
+    </div>
+
+    <!-- 6/ PROJET -->
+    <div class="section-title">6/ PROJET</div>
+    <div class="projet-grid">
+      <label class="cb-label"><input type="checkbox" name="proj_rp"> Acquisition résidence principale</label>
+      <label class="cb-label"><input type="checkbox" name="proj_rs"> Acquisition résidence secondaire</label>
+      <label class="cb-label"><input type="checkbox" name="proj_loc"> Investissement locatif</label>
+      <label class="cb-label"><input type="checkbox" name="proj_pro"> Acquisition locaux professionnels</label>
+      <div class="projet-autre">
+        <label class="cb-label"><input type="checkbox" name="proj_autre_cb"> Autre :</label>
+        <input type="text" name="proj_autre" class="w-flex">
+      </div>
+    </div>
+
+    <!-- MENTIONS RGPD / TRACFIN -->
+    <div class="rgpd-text">
+      Vos données personnelles collectées dans le cadre du présent document font l'objet d'un traitement nécessaire à son exécution. Elles sont susceptibles d'être utilisées dans le cadre de l'application de réglementations comme celle relative à la lutte contre le blanchiment des capitaux et le financement du terrorisme. Vos données personnelles sont conservées pendant toute la durée de l'exécution du présent document, augmentée des délais légaux de prescription applicable. Elles sont destinées à l'agence PROPRIETES PRIVEES qui porte la responsabilité du traitement des données personnelles. Conformément à la loi informatique et libertés, vous bénéficiez d'un droit d'accès, de rectification, de suppression, d'opposition et de portabilité de vos données en vous adressant à l'agence aux coordonnées ci-dessus. Vous pouvez porter toute réclamation devant la Cnil (www.cnil.fr). Dans le cas où des coordonnées téléphoniques ont été recueillies, vous êtes informé(e)(s) de la faculté de vous inscrire sur la liste d'opposition au démarchage téléphonique prévue en faveur des consommateurs (article L. 223-1 du code de la consommation).
+    </div>
+
+    <!-- ATTESTATION & SIGNATURES -->
+    <div class="signature-zone">
+      <p class="certif">Les acquéreurs reconnaissent sincères et véritables les informations communiquées ci-dessus.</p>
+      <div class="inline-row">
+        <span>Fait à</span>
+        <input type="text" name="fait_a" class="w-lg" placeholder="Ville">
+        <span>le</span>
+        <input type="text" name="fait_le" class="w-md" placeholder="JJ/MM/AAAA">
+      </div>
+      <div style="font-weight:700; margin-top:4px;">Signature des acquéreurs :</div>
+      <div class="sig-boxes">
+        <div class="sig-box">Acquéreur n°1 (ou Représentant légal) :</div>
+        <div class="sig-box">Acquéreur n°2 :</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIED DE PAGE LÉGAL -->
+  <div class="legal-footer">
+    Proprietes-privees.com, réseau national immobilier sur internet / email : contact@proprietes-privees.com<br>
+    SAS PROPRIETES-PRIVEES au capital de 40000 €, Zac le Chêne Ferré - 44 allée des Cinq Continents 44120 VERTOU ; SIREN 487624777 - RCS Nantes, Carte professionnelle « Transaction sur immeubles et fonds de commerce et Gestion » n° CPI 4401 2016 000 010 388 – CCI Nantes-Saint Nazaire. Compte séquestre n° 30932508467 : BPA St Sébastien (44230) ; Garantie GALIAN - 89 rue La Boétie, 75008 Paris - n°28137 J pour 2 000 000€ pour la Transaction et 120 000€ pour la Gestion. Assurance responsabilité civile professionnelle par MMA Entreprise n° de police 120.137.405.
+  </div>
+</div>
+
+</form>
+
+<script src="app.js"></script>
+</body>
+</html>
