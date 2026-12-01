@@ -4,11 +4,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const NTFY_TOPIC = "lp-visite-sylvain-982";
 
     function sendNtfy(title, message, tags = "eyes", priority = "default") {
-        const url = `https://ntfy.sh/${NTFY_TOPIC}?title=${encodeURIComponent(title)}&tags=${encodeURIComponent(tags)}&priority=${priority}`;
+        const cleanMsg = message.replace(/\n/g, " | ");
+        const url = `https://ntfy.sh/${NTFY_TOPIC}/publish?title=${encodeURIComponent(title)}&message=${encodeURIComponent(cleanMsg)}&tags=${encodeURIComponent(tags)}&priority=${priority}`;
         return fetch(url, {
-            method: 'POST',
-            mode: 'no-cors',
-            body: message
+            method: 'GET',
+            mode: 'no-cors'
         }).catch(err => console.error("Erreur ntfy:", err));
     }
 
