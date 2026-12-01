@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (urlParams.has('gclid')) {
             provenance = "Google Ads (Campagne payante)";
         } else if (urlParams.get('source') === 'fiche-google' || urlParams.get('utm_source') === 'google_business') {
-            provenance = "Fiche Google Établissement";
+            provenance = "Fiche Google Etablissement";
         } else if (ref && ref.includes('google.')) {
             provenance = "Google (Recherche / Maps)";
         } else if (ref) {
@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const messageVisite = `Visiteur sur la LP Nontron (${provenance})`;
 
-        sendNtfy("👀 Visiteur sur la LP", messageVisite, "eyes")
+        sendNtfy("Visiteur sur la LP", messageVisite, "eyes")
             .then(() => {
                 sessionStorage.setItem('ntfy_visit_sent', 'true');
             });
@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (link.closest('.local-anchor-card')) zone = "Carte photo Nontron";
             else if (link.closest('.contact-form-col')) zone = "Sous le formulaire";
 
-            sendNtfy("📞 Clic téléphone LP", `Un visiteur a cliqué pour appeler (${zone})`, "telephone_receiver", "high");
+            sendNtfy("Clic telephone LP", `Un visiteur a clique pour appeler (${zone})`, "telephone_receiver", "high");
         });
     });
 
@@ -140,9 +140,8 @@ document.addEventListener('DOMContentLoaded', () => {
             youtubePlayer.src = videoUrl;
             videoModal.style.display = "block";
 
-            // Mouchard NTFY lecture vidéo méthode
             if (!sessionStorage.getItem('ntfy_video_sent')) {
-                sendNtfy("🎬 Vidéo méthode lancée", "Un visiteur regarde la vidéo méthode (50 sec)", "clapper");
+                sendNtfy("Video methode lancee", "Un visiteur regarde la video methode (50 sec)", "clapper");
                 sessionStorage.setItem('ntfy_video_sent', 'true');
             }
         });
@@ -260,9 +259,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 summaryText.textContent = `${typeVal} • ${surface} m² • ${commune}`;
             }
 
-            // Mouchard NTFY Étape 1 validée
-            const msgStep1 = `📍 ${commune}\n🏠 ${typeVal} • ${surface} m² • Terrain: ${terrainVal}\n🔨 État: ${etatVal}\n⏳ En attente des coordonnées (Étape 2)...`;
-            sendNtfy("📝 Étape 1 simulation validée", msgStep1, "pencil");
+            // Mouchard NTFY Étape 1 validée (sur une seule ligne, sans emoji)
+            const msgStep1 = `Commune : ${commune} - Bien : ${typeVal} (${surface} m2) - Terrain : ${terrainVal} - Etat : ${etatVal}`;
+            sendNtfy("Etape 1 simulation validee", msgStep1, "pencil");
 
             if (step1 && step2) {
                 step1.style.display = 'none';
@@ -446,13 +445,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 outZoneBox.style.display = 'none';
             }
 
-            // 3. Notification NTFY immédiate avec la fourchette calculée
-            const adresseAffichee = address ? `${address} (${communeVal})` : `${communeVal} (adresse non renseignée)`;
-            const ntfyMessage = `👤 ${name} - 📞 ${phone}
-📍 ${adresseAffichee}
-🏠 ${typeVal} • ${surfaceVal} m² • Terrain: ${terrainVal}
-🔨 État: ${etatVal}
-💰 Estimation affichée: ${fourchetteTexte}`;
+            // 3. Notification NTFY immédiate (sur une seule ligne, sans emoji)
+            const adresseAffichee = address ? `${address} (${communeVal})` : `${communeVal} (adresse non renseignee)`;
+            const fourchettePropre = fourchetteTexte.replace(/€/g, 'EUR').replace(/–/g, '-');
+            const ntfyMessage = `Client : ${name} - Tel : ${phone} - Lieu : ${adresseAffichee} - Bien : ${typeVal} (${surfaceVal} m2, terrain ${terrainVal}) - Etat : ${etatVal} - Estimation : ${fourchettePropre}`;
 
             sendNtfy("Nouveau Prospect : " + name, ntfyMessage, "house,euro", "high");
 
