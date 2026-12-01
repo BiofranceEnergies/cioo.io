@@ -4,11 +4,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const NTFY_TOPIC = "lp-visite-sylvain-982";
 
     function sendNtfy(title, message, tags = "eyes", priority = "default") {
-        const url = `https://ntfy.sh/${NTFY_TOPIC}?title=${encodeURIComponent(title)}&tags=${encodeURIComponent(tags)}&priority=${priority}`;
+        const url = `https://ntfy.sh/${NTFY_TOPIC}/publish?title=${encodeURIComponent(title)}&message=${encodeURIComponent(message)}&tags=${encodeURIComponent(tags)}&priority=${priority}`;
         return fetch(url, {
-            method: 'POST',
-            mode: 'no-cors',
-            body: message
+            method: 'GET',
+            mode: 'no-cors'
         }).catch(err => console.error("Erreur ntfy:", err));
     }
 
@@ -205,6 +204,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const phoneInputStep2 = document.getElementById('client_phone');
     const summaryText = document.getElementById('summary-text');
 
+    // Passage du champ adresse en facultatif côté interface
+    if (addressInput) {
+        addressInput.removeAttribute('required');
+        addressInput.placeholder = "Ex : Le Bourg, Les Granges, ou rue (facultatif)...";
+        const addressLabel = document.querySelector('label[for="address_input"]');
+        if (addressLabel) {
+            addressLabel.textContent = "Secteur, lieu-dit ou rue (optionnel)";
+        }
+        const addressHint = addressInput.parentElement ? addressInput.parentElement.querySelector('.field-hint') : null;
+        if (addressHint) {
+            addressHint.textContent = "Facultatif — permet d'affiner l'analyse de voisinage. Reste strictement confidentiel.";
+        }
+    }
+
     // 6.1 Gestion des boutons pilules (Pill-buttons)
     function setupPillGroup(groupId, hiddenInputId) {
         const group = document.getElementById(groupId);
@@ -248,13 +261,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             // Mouchard NTFY Étape 1 validée
-            const msgStep1 = `📍 ${commune}\n🏠 ${typeVal} • ${surface} m² • Terrain: ${terrainVal}\n🔨 État: ${etatVal}\n⏳ En attente de l'adresse et du téléphone (Étape 2)...`;
+            const msgStep1 = `📍 ${commune}\n🏠 ${typeVal} • ${surface} m² • Terrain: ${terrainVal}\n🔨 État: ${etatVal}\n⏳ En attente des coordonnées (Étape 2)...`;
             sendNtfy("📝 Étape 1 simulation validée", msgStep1, "pencil");
 
             if (step1 && step2) {
                 step1.style.display = 'none';
                 step2.style.display = 'block';
-                if (addressInput) addressInput.focus();
+                if (nameInput) nameInput.focus();
             }
         });
     }
@@ -342,11 +355,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const name = nameInput ? nameInput.value.trim() : '';
             const phone = phoneInputStep2 ? phoneInputStep2.value.trim() : '';
 
-            if (!address) {
-                addressInput.focus();
-                alert("Merci d'indiquer l'adresse ou le lieu-dit du bien.");
-                return;
-            }
             if (!name) {
                 nameInput.focus();
                 alert("Merci d'indiquer votre prénom ou nom.");
@@ -439,8 +447,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             // 3. Notification NTFY immédiate avec la fourchette calculée
+            const adresseAffichee = address ? `${address} (${communeVal})` : `${communeVal} (adresse non renseignée)`;
             const ntfyMessage = `👤 ${name} - 📞 ${phone}
-📍 ${address} (${communeVal})
+📍 ${adresseAffichee}
 🏠 ${typeVal} • ${surfaceVal} m² • Terrain: ${terrainVal}
 🔨 État: ${etatVal}
 💰 Estimation affichée: ${fourchetteTexte}`;
