@@ -3,6 +3,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- CONFIGURATION COMMUNE NTFY ---
     const NTFY_TOPIC = "lp-visite-sylvain-982";
 
+    function sendNtfy(title, message, tags = "eyes", priority = "default") {
+        const url = `https://ntfy.sh/${NTFY_TOPIC}/publish?title=${encodeURIComponent(title)}&message=${encodeURIComponent(message)}&tags=${encodeURIComponent(tags)}&priority=${priority}`;
+        return fetch(url, {
+            method: 'GET',
+            mode: 'no-cors'
+        }).catch(err => console.error("Erreur ntfy:", err));
+    }
+
 
     // --- 0. NOTIFICATION NTFY DE VISITE (SANS FORMULAIRE) ---
     if (!sessionStorage.getItem('ntfy_visit_sent')) {
@@ -22,15 +30,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const messageVisite = `Visiteur sur la LP Nontron (${provenance})`;
 
-        fetch(`https://ntfy.sh/${NTFY_TOPIC}/publish?title=${encodeURIComponent("👀 Visiteur sur la LP")}&message=${encodeURIComponent(messageVisite)}&tags=eyes`, {
-            method: 'GET',
-            mode: 'no-cors'
-        })
-        .then(() => {
-            sessionStorage.setItem('ntfy_visit_sent', 'true');
-        })
-        .catch(err => console.error("Erreur ntfy visite:", err));
+        sendNtfy("👀 Visiteur sur la LP", messageVisite, "eyes")
+            .then(() => {
+                sessionStorage.setItem('ntfy_visit_sent', 'true');
+            });
     }
+
+
+    // --- 0.1 MOUCHARD NTFY : CLICS SUR LE NUMÉRO DE TÉLÉPHONE ---
+    document.querySelectorAll('a[href^="tel:"]').forEach(link => {
+        link.addEventListener('click', () => {
+            let zone = "Page";
+            if (link.closest('.navbar')) zone = "Barre du haut";
+            else if (link.closest('.mobile-sticky-cta')) zone = "Bouton flottant mobile";
+            else if (link.closest('.local-anchor-card')) zone = "Carte photo Nontron";
+            else if (link.closest('.contact-form-col')) zone = "Sous le formulaire";
+
+            sendNtfy("📞 Clic téléphone LP", `Un visiteur a cliqué pour appeler (${zone})`, "telephone_receiver", "high");
+        });
+    });
 
 
     // --- 1. ANIMATIONS AU SCROLL ---
@@ -121,6 +139,12 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             youtubePlayer.src = videoUrl;
             videoModal.style.display = "block";
+
+            // Mouchard NTFY lecture vidéo méthode
+            if (!sessionStorage.getItem('ntfy_video_sent')) {
+                sendNtfy("🎬 Vidéo méthode lancée", "Un visiteur regarde la vidéo méthode (50 sec)", "clapper");
+                sessionStorage.setItem('ntfy_video_sent', 'true');
+            }
         });
 
         const stopAndCloseVideo = () => {
@@ -214,9 +238,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            if (summaryText && typeHidden) {
-                summaryText.textContent = `${typeHidden.value} • ${surface} m² • ${commune}`;
+            const typeVal = typeHidden ? typeHidden.value : 'Maison';
+            const terrainVal = terrainSelect ? terrainSelect.value : '';
+            const etatVal = etatHidden ? etatHidden.value : '';
+
+            if (summaryText) {
+                summaryText.textContent = `${typeVal} • ${surface} m² • ${commune}`;
             }
+
+            // Mouchard NTFY Étape 1 validée
+            const msgStep1 = `📍 ${commune}\n🏠 ${typeVal} • ${surface} m² • Terrain: ${terrainVal}\n🔨 État: ${etatVal}\n⏳ En attente de l'adresse et du téléphone (Étape 2)...`;
+            sendNtfy("📝 Étape 1 simulation validée", msgStep1, "pencil");
 
             if (step1 && step2) {
                 step1.style.display = 'none';
@@ -254,11 +286,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     const communeBrute = communeInput ? communeInput.value.trim() : '';
                     let apiUrl = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=5`;
 
-                    // Si le champ commune contient un code postal à 5 chiffres, on l'utilise en filtre strict
                     if (/^\d{5}$/.test(communeBrute)) {
                         apiUrl += `&postcode=${communeBrute}`;
                     } else if (communeBrute.length > 0) {
-                        // Si c'est un nom de ville, on l'ajoute dans la recherche globale
                         apiUrl = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query + ' ' + communeBrute)}&limit=5`;
                     }
 
@@ -322,7 +352,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            // Validation stricte du format et filtrage des faux numéros
             const cleanPhone = phone.replace(/\D/g, '');
 
             const fauxNumeros = [
@@ -333,8 +362,8 @@ document.addEventListener('DOMContentLoaded', () => {
             ];
 
             const estMobileValide = /^(06|07)\d{8}$/.test(cleanPhone);
-            const estFixeLocalValide = /^05\d{8}$/.test(cleanPhone); // Fixes Aquitaine / Dordogne
-            const estSuiteIdentique = /^(\d)\1{9}$/.test(cleanPhone); // Ex: 0000000000 ou 1111111111
+            const estFixeLocalValide = /^05\d{8}$/.test(cleanPhone);
+            const estSuiteIdentique = /^(\d)\1{9}$/.test(cleanPhone);
 
             if (!estMobileValide && !estFixeLocalValide) {
                 phoneInputStep2.focus();
@@ -369,7 +398,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 console.error("Erreur interrogation Google Sheets:", err);
             }
 
-            // Éléments d'affichage
             const badgeElem = document.getElementById('result-property-badge');
             const inZoneBox = document.getElementById('result-in-zone');
             const outZoneBox = document.getElementById('result-out-zone');
@@ -377,7 +405,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (badgeElem) badgeElem.textContent = `${typeVal} • ${surfaceVal} m² • ${communeVal}`;
 
             let fourchetteTexte = "";
-            let estimationStatut = "Standard";
 
             // 2. Traitement de la réponse
             if (dataResult && dataResult.success && !dataResult.specificite) {
@@ -389,12 +416,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 inZoneBox.style.display = 'block';
                 outZoneBox.style.display = 'none';
             } else if (dataResult && dataResult.specificite) {
-                estimationStatut = "Spécifique (Étude approfondie requise)";
                 fourchetteTexte = "Non chiffrée en direct (hors base / atypique)";
                 inZoneBox.style.display = 'none';
                 outZoneBox.style.display = 'block';
             } else {
-                // Fallback de sécurité
                 let basePrixM2 = typeVal.includes('Pavillon') ? 1550 : 1380;
                 if (etatVal.includes('rafraîchir')) basePrixM2 *= 0.88;
                 if (etatVal.includes('Rénovation')) basePrixM2 *= 0.60;
@@ -419,13 +444,7 @@ document.addEventListener('DOMContentLoaded', () => {
 🔨 État: ${etatVal}
 💰 Estimation affichée: ${fourchetteTexte}`;
 
-            // Envoi compatible et garanti sans blocage
-            const ntfyPublishUrl = `https://ntfy.sh/${NTFY_TOPIC}/publish?title=${encodeURIComponent("Nouveau Prospect : " + name)}&priority=high&tags=house,euro&message=${encodeURIComponent(ntfyMessage)}`;
-
-            fetch(ntfyPublishUrl, {
-                method: 'GET',
-                mode: 'no-cors'
-            }).catch(err => console.error("Erreur envoi ntfy:", err));
+            sendNtfy("Nouveau Prospect : " + name, ntfyMessage, "house,euro", "high");
 
             // --- CONVERSION GOOGLE ADS (Lead Simulateur Périgord Vert) ---
             if (typeof gtag === 'function') {
@@ -435,7 +454,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     'currency': 'EUR'
                 });
             }
-            // -------------------------------------------------------------
 
             // 4. Transition vers l'écran résultat
             step2.style.display = 'none';
