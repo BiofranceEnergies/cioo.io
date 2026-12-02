@@ -328,10 +328,10 @@ body::before {
     flex: 1 1 50%;
     max-width: 550px;
     width: 100%;
-    background: rgba(10, 17, 40, 0.72);
+    background: rgba(10, 17, 40, 0.75);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    padding: 32px 34px;
+    padding: 30px 32px;
     border-radius: 22px;
     border: 1px solid rgba(56, 189, 248, 0.25);
     box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55), 0 0 40px rgba(56, 189, 248, 0.08);
@@ -341,33 +341,49 @@ body::before {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 9px;
+}
+
+.form-header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
 }
 
 .form-badge {
-    align-self: flex-start;
     background: rgba(16, 185, 129, 0.15);
     color: #34d399;
     border: 1px solid rgba(16, 185, 129, 0.4);
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    padding: 4px 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+}
+
+.step-indicator {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    padding: 3px 10px;
     border-radius: 20px;
 }
 
 .form-wrapper-card h2 {
-    font-size: 1.5rem;
+    font-size: 1.48rem;
     font-weight: 800;
     color: #ffffff;
     margin: 0;
 }
 
 .form-subtext {
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     color: var(--text-gray);
-    margin: 0 0 6px 0;
+    margin: 0 0 4px 0;
     line-height: 1.4;
 }
 
@@ -394,13 +410,19 @@ body::before {
     color: var(--text-gray);
 }
 
+.label-sub {
+    font-weight: 400;
+    font-size: 0.74rem;
+    color: #94a3b8;
+}
+
 .form-group input {
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.18);
     color: #ffffff;
-    padding: 12px 14px;
+    padding: 11px 14px;
     border-radius: 8px;
-    font-size: 0.95rem;
+    font-size: 0.94rem;
     font-family: var(--font-main);
     transition: all 0.25s ease;
     width: 100%;
@@ -415,15 +437,15 @@ body::before {
 
 .btn-glow {
     box-shadow: 0 8px 25px -4px rgba(237, 22, 81, 0.5);
-    font-size: 1rem;
-    padding: 15px 20px;
+    font-size: 0.98rem;
+    padding: 14px 20px;
 }
 
 .booking-guarantee {
     text-align: center;
     font-size: 0.78rem;
     color: #94a3b8;
-    margin-top: 8px;
+    margin-top: 6px;
     padding-top: 10px;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -432,7 +454,7 @@ body::before {
 .pill-group {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 7px;
     margin-top: 2px;
 }
 
@@ -440,15 +462,28 @@ body::before {
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.15);
     color: var(--text-gray);
-    padding: 9px 10px;
+    padding: 9px 8px;
     border-radius: 7px;
-    font-size: 0.8rem;
+    font-size: 0.79rem;
     font-family: var(--font-main);
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s ease;
     text-align: center;
-    flex: 1 1 calc(50% - 8px);
+    flex: 1 1 calc(50% - 7px);
+}
+
+.pill-group-3 .pill-btn {
+    flex: 1 1 calc(33.33% - 7px);
+}
+
+.pill-group-4 .pill-btn {
+    flex: 1 1 calc(25% - 7px);
+}
+
+.pill-group-5 .pill-btn {
+    flex: 1 1 calc(20% - 7px);
+    padding: 9px 4px;
 }
 
 .pill-btn:hover {
@@ -470,9 +505,9 @@ body::before {
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.18);
     color: #ffffff;
-    padding: 12px 14px;
+    padding: 11px 14px;
     border-radius: 8px;
-    font-size: 0.95rem;
+    font-size: 0.94rem;
     font-family: var(--font-main);
     width: 100%;
     outline: none;
@@ -491,9 +526,9 @@ body::before {
     box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
 }
 
-/* Étape 2 & Autocomplétion */
+/* Étapes 2 & 3 + Autocomplétion */
 .step-back-link {
-    margin-bottom: 8px;
+    margin-bottom: 6px;
     text-align: left;
 }
 
@@ -517,7 +552,7 @@ body::before {
     border: 1px solid rgba(56, 189, 248, 0.28);
     border-radius: 8px;
     padding: 8px 12px;
-    font-size: 0.84rem;
+    font-size: 0.82rem;
     color: #38bdf8;
     font-weight: 600;
     text-align: left;
@@ -568,7 +603,7 @@ body::before {
     color: #ffffff;
 }
 
-/* Bloc Résultat (Étape 3) */
+/* Bloc Résultat (Étape 4) */
 .result-header {
     text-align: center;
     margin-bottom: 12px;
@@ -610,13 +645,13 @@ body::before {
     background: linear-gradient(145deg, rgba(237, 22, 81, 0.14) 0%, rgba(10, 17, 40, 0.5) 100%);
     border: 1px solid rgba(237, 22, 81, 0.4);
     border-radius: 12px;
-    padding: 16px;
+    padding: 15px;
     text-align: center;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
 }
 
 .price-label {
-    font-size: 0.76rem;
+    font-size: 0.75rem;
     color: var(--text-gray);
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -631,7 +666,7 @@ body::before {
 }
 
 .price-sub {
-    font-size: 0.74rem;
+    font-size: 0.73rem;
     color: #38bdf8;
     font-weight: 500;
 }
@@ -639,7 +674,7 @@ body::before {
 .market-stats {
     display: flex;
     gap: 10px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
 }
 
 .stat-item {
@@ -647,23 +682,39 @@ body::before {
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 10px;
-    padding: 10px;
+    padding: 9px;
     text-align: center;
     display: flex;
     flex-direction: column;
 }
 
 .stat-item strong {
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     color: #ffffff;
     font-weight: 800;
 }
 
 .stat-item span {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     color: var(--text-gray);
     margin-top: 2px;
     line-height: 1.2;
+}
+
+.result-criteria-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.criteria-tag {
+    font-size: 0.72rem;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    color: #bae6fd;
+    padding: 3px 8px;
+    border-radius: 6px;
 }
 
 .result-warning-box {
@@ -683,7 +734,7 @@ body::before {
 }
 
 .result-warning-box p {
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     color: var(--text-gray);
     line-height: 1.38;
 }
@@ -717,7 +768,7 @@ body::before {
 }
 
 .advisor-direct-card p {
-    font-size: 0.84rem;
+    font-size: 0.83rem;
     color: var(--text-white);
     margin-bottom: 10px;
 }
@@ -1095,7 +1146,6 @@ body::before {
         margin-bottom: 1.1rem;
     }
 
-    /* Sur mobile, on masque la liste détaillée au-dessus du formulaire pour afficher le simulateur immédiatement */
     .hero-key-points {
         display: none;
     }
