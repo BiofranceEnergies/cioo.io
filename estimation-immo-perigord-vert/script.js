@@ -140,6 +140,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnSubmit = document.getElementById('btn-submit-estimation');
 
     const communeInput = document.getElementById('commune');
+    const communeCpHidden = document.getElementById('commune_cp');
+    const communeDropdown = document.getElementById('commune-suggestions');
     const surfaceInput = document.getElementById('surface_hab');
     const terrainSelect = document.getElementById('surface_terrain');
     const typeHidden = document.getElementById('type_bien');
@@ -205,6 +207,71 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
         });
+    }
+
+    // 4.1c Autocomplétion officielle sur le champ Commune / Code postal
+    let communeTimer;
+    if (communeInput && communeDropdown) {
+        communeInput.addEventListener('input', (e) => {
+            clearTimeout(communeTimer);
+            if (communeCpHidden) communeCpHidden.value = '';
+            const query = e.target.value.trim();
+
+            if (query.length < 2) {
+                communeDropdown.style.display = 'none';
+                communeDropdown.innerHTML = '';
+                return;
+            }
+
+            communeTimer = setTimeout(async () => {
+                try {
+                    const apiUrl = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&type=municipality&limit=6`;
+                    const res = await fetch(apiUrl);
+                    const data = await res.json();
+
+                    if (data.features && data.features.length > 0) {
+                        communeDropdown.innerHTML = '';
+                        data.features.forEach(feature => {
+                            const props = feature.properties;
+                            const nomOfficiel = props.city || props.name;
+                            const cpOfficiel = props.postcode || '';
+                            const item = document.createElement('div');
+                            item.className = 'address-item';
+                            item.textContent = `${nomOfficiel} (${cpOfficiel})`;
+                            item.addEventListener('click', () => {
+                                communeInput.value = nomOfficiel;
+                                if (communeCpHidden) communeCpHidden.value = cpOfficiel;
+                                communeDropdown.style.display = 'none';
+                                communeDropdown.innerHTML = '';
+                            });
+                            communeDropdown.appendChild(item);
+                        });
+                        communeDropdown.style.display = 'block';
+                    } else {
+                        communeDropdown.style.display = 'none';
+                    }
+                } catch (err) {
+                    console.error("Erreur API Commune:", err);
+                }
+            }, 200);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!communeInput.contains(e.target) && !communeDropdown.contains(e.target)) {
+                communeDropdown.style.display = 'none';
+            }
+        });
+    }
+
+    // Normalisation du nom de commune pour correspondre à la base ECM (majuscules + tirets)
+    function normaliserCommuneECM(str) {
+        return str
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toUpperCase()
+            .replace(/['’\s]+/g, "-")
+            .replace(/-+/g, "-")
+            .replace(/^-|-$/g, "");
     }
 
     // 4.2 Étape 1 -> Étape 2
@@ -303,9 +370,12 @@ document.addEventListener('DOMContentLoaded', () => {
             debounceTimer = setTimeout(async () => {
                 try {
                     const communeBrute = communeInput ? communeInput.value.trim() : '';
+                    const cpBrut = communeCpHidden ? communeCpHidden.value.trim() : '';
                     let apiUrl = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=5`;
 
-                    if (/^\d{5}$/.test(communeBrute)) {
+                    if (cpBrut) {
+                        apiUrl += `&postcode=${cpBrut}`;
+                    } else if (/^\d{5}$/.test(communeBrute)) {
                         apiUrl += `&postcode=${communeBrute}`;
                     } else if (communeBrute.length > 0) {
                         apiUrl = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query + ' ' + communeBrute)}&limit=5`;
@@ -434,6 +504,8 @@ document.addEventListener('DOMContentLoaded', () => {
             btnSubmit.innerHTML = `<span>Croisement avec la base ECM</span><span class="loading-dots"><span></span><span></span><span></span></span>`;
 
             const communeVal = communeInput ? communeInput.value.trim() : '';
+            const cpVal = communeCpHidden ? communeCpHidden.value.trim() : '';
+            const communeNorm = normaliserCommuneECM(communeVal);
             const surfaceVal = surfaceInput ? parseInt(surfaceInput.value.trim()) : 0;
             const typeVal = typeHidden ? typeHidden.value : 'Maison';
             const terrainVal = terrainSelect ? terrainSelect.value : '';
@@ -451,14 +523,30 @@ document.addEventListener('DOMContentLoaded', () => {
                 assainissement: assainVal
             };
 
-            // 1. Interrogation directe de Google Sheets (Base ECM V2)
+            // 1. Interrogation directe de Google Sheets (Base ECM V2) avec normalisation & repli secteur
             const webAppUrl = "https://script.google.com/macros/s/AKfycbz3-6_6lZvLyKcnYC5P6NiB_qyP9EOIjMguEahlGvk8ZtxMVr7ckXlilD0Mgr468fYW/exec";
-            const paramsUrl = `?action=estimer&commune=${encodeURIComponent(communeVal)}&surface=${surfaceVal}&type=${encodeURIComponent(typeVal)}&etat=${encodeURIComponent(etatVal)}&chambres=${encodeURIComponent(chVal)}&dpe=${encodeURIComponent(dpeVal)}&atouts=${encodeURIComponent(atoutsVal)}&assainissement=${encodeURIComponent(assainVal)}`;
+
+            async function interrogerBaseECM(cibleCommune) {
+                const paramsUrl = `?action=estimer&commune=${encodeURIComponent(cibleCommune)}&surface=${surfaceVal}&type=${encodeURIComponent(typeVal)}&etat=${encodeURIComponent(etatVal)}&chambres=${encodeURIComponent(chVal)}&dpe=${encodeURIComponent(dpeVal)}&atouts=${encodeURIComponent(atoutsVal)}&assainissement=${encodeURIComponent(assainVal)}`;
+                const response = await fetch(webAppUrl + paramsUrl);
+                return await response.json();
+            }
 
             let dataResult = null;
             try {
-                const response = await fetch(webAppUrl + paramsUrl);
-                dataResult = await response.json();
+                dataResult = await interrogerBaseECM(communeNorm);
+
+                // Si la commune exacte n'a pas de match dans ECM, repli sur le code postal puis sur Nontron
+                if (!dataResult || !dataResult.success || dataResult.specificite) {
+                    if (cpVal) {
+                        const resCp = await interrogerBaseECM(cpVal);
+                        if (resCp && resCp.success && !resCp.specificite) dataResult = resCp;
+                    }
+                    if ((!dataResult || !dataResult.success || dataResult.specificite) && communeNorm !== 'NONTRON') {
+                        const resSecteur = await interrogerBaseECM('NONTRON');
+                        if (resSecteur && resSecteur.success && !resSecteur.specificite) dataResult = resSecteur;
+                    }
+                }
             } catch (err) {
                 console.error("Erreur interrogation Google Sheets:", err);
             }
