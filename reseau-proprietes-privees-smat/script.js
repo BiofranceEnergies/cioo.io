@@ -2,7 +2,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- CONFIGURATION COMMUNE NTFY ---
     const NTFY_TOPIC = "lp-visite-sylvain-982";
-    const OBSERVATOIRE_URL = "https://cioo.io/estimation-immo-perigord-vert/";
 
     function sendNtfy(title, message, tags = "eyes", priority = "default") {
         const url = `https://ntfy.sh/${NTFY_TOPIC}?title=${encodeURIComponent(title)}&tags=${encodeURIComponent(tags)}&priority=${priority}`;
@@ -46,7 +45,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (link.closest('.navbar')) zone = "Barre du haut (Carte de visite)";
             else if (link.closest('.mobile-sticky-cta')) zone = "Bouton flottant mobile (Carte de visite)";
             else if (link.closest('.local-anchor-card')) zone = "Carte photo Nontron";
-            else if (link.closest('.contact-form-col')) zone = "Sous la passerelle estimation";
 
             sendNtfy("📞 Clic téléphone Carte de Visite", `Un visiteur a cliqué pour appeler (${zone})`, "telephone_receiver", "high");
         });
@@ -156,34 +154,99 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
 
-    // --- 5. PASSERELLE VERS L'OBSERVATOIRE ESTIMATION EN DIRECT ---
-    const btnLaunch = document.getElementById('btn-launch-observatoire');
-    const bridgeCommune = document.getElementById('bridge_commune');
-    const bridgeSurface = document.getElementById('bridge_surface');
-
-    if (btnLaunch) {
-        btnLaunch.addEventListener('click', () => {
-            const commune = bridgeCommune ? bridgeCommune.value.trim() : '';
-            const surface = bridgeSurface ? bridgeSurface.value.trim() : '';
-
-            const targetUrl = new URL(OBSERVATOIRE_URL);
-            if (commune) targetUrl.searchParams.set('commune', commune);
-            if (surface && parseInt(surface, 10) > 0) targetUrl.searchParams.set('surface', surface);
-
-            // Conservation éventuelle des paramètres Google Ads / UTM
-            const currentParams = new URLSearchParams(window.location.search);
-            ['gclid', 'utm_source', 'utm_medium', 'utm_campaign'].forEach(param => {
-                if (currentParams.has(param)) {
-                    targetUrl.searchParams.set(param, currentParams.get(param));
-                }
+    // --- 5. FORMULAIRE DE RAPPEL DIRECT (NOM + TÉLÉPHONE) ---
+    const projetGroup = document.getElementById('projetGroup');
+    const projetHidden = document.getElementById('projet_client');
+    if (projetGroup && projetHidden) {
+        const buttons = projetGroup.querySelectorAll('.pill-btn');
+        buttons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                buttons.forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                projetHidden.value = btn.dataset.value;
             });
+        });
+    }
 
-            const infoDetail = (commune || surface)
-                ? ` (${commune || 'commune libre'} • ${surface ? surface + ' m²' : 'surface libre'})`
-                : '';
-            sendNtfy("➡️ Passage vers Simulateur ECM", `Un visiteur de ta carte de visite lance le simulateur${infoDetail}`, "rocket");
+    const callbackName = document.getElementById('callback_name');
+    const callbackPhone = document.getElementById('callback_phone');
+    const btnSubmitCallback = document.getElementById('btn-submit-callback');
+    const callbackFormBox = document.getElementById('callback-form-box');
+    const callbackSuccessBox = document.getElementById('callback-success-box');
+    const btnResetCallback = document.getElementById('btn-reset-callback');
 
-            window.location.href = targetUrl.toString();
+    if (callbackPhone) {
+        callbackPhone.addEventListener('input', (e) => {
+            let val = e.target.value.replace(/\D/g, '');
+            if (val.length > 10) val = val.substring(0, 10);
+            e.target.value = val.replace(/(\d{2})(?=\d)/g, '$1 ');
+        });
+    }
+
+    if (btnSubmitCallback) {
+        btnSubmitCallback.addEventListener('click', () => {
+            const name = callbackName ? callbackName.value.trim() : '';
+            const phone = callbackPhone ? callbackPhone.value.trim() : '';
+            const projet = projetHidden ? projetHidden.value : 'Contact';
+
+            if (!name) {
+                callbackName.focus();
+                alert("Merci d'indiquer votre nom ou prénom.");
+                return;
+            }
+
+            const cleanPhone = phone.replace(/\D/g, '');
+            const fauxNumeros = [
+                '0600000000', '0700000000', '0500000000',
+                '0612345678', '0712345678', '0512345678',
+                '0601020304', '0701020304', '0611223344',
+                '0699999999', '0799999999', '0666666666'
+            ];
+            const estValide = /^(06|07|05)\d{8}$/.test(cleanPhone);
+            const estSuiteIdentique = /^(\d)\1{9}$/.test(cleanPhone);
+
+            if (!estValide || fauxNumeros.includes(cleanPhone) || estSuiteIdentique) {
+                callbackPhone.focus();
+                alert("Merci d'indiquer un numéro de téléphone valide (commençant par 06, 07 ou 05).");
+                return;
+            }
+
+            const ntfyMsg = `[Carte de Visite - Demande de rappel]
+👤 ${name}
+📞 ${phone}
+🎯 Objet : ${projet}`;
+
+            sendNtfy("📞 Demande de rappel : " + name, ntfyMsg, "telephone_receiver,star", "high");
+
+            if (typeof gtag === 'function') {
+                gtag('event', 'conversion', {
+                    'send_to': 'AW-11242044118/wMtCCOKQyLgdENb1z_Ap',
+                    'value': 1.0,
+                    'currency': 'EUR'
+                });
+            }
+
+            document.getElementById('callback-confirm-name').textContent = name;
+            document.getElementById('callback-confirm-phone').textContent = phone;
+            callbackFormBox.style.display = 'none';
+            callbackSuccessBox.style.display = 'block';
+        });
+    }
+
+    if (btnResetCallback) {
+        btnResetCallback.addEventListener('click', () => {
+            callbackSuccessBox.style.display = 'none';
+            callbackFormBox.style.display = 'block';
+            if (callbackName) callbackName.value = '';
+            if (callbackPhone) callbackPhone.value = '';
+        });
+    }
+
+    // --- 6. MOUCHARD CLIC VERS L'OUTIL D'ESTIMATION EN LIGNE ---
+    const btnGoObservatoire = document.getElementById('btn-go-observatoire');
+    if (btnGoObservatoire) {
+        btnGoObservatoire.addEventListener('click', () => {
+            sendNtfy("➡️ Clic vers Simulateur ECM", "Un visiteur de ta carte de visite ouvre le simulateur d'estimation en ligne", "rocket");
         });
     }
 
