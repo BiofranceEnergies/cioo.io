@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -96,9 +96,11 @@
 
                     <!-- ÉTAPE 1 : CARACTÉRISTIQUES PRINCIPALES -->
                     <div id="step-1" class="form-step active">
-                        <div class="form-group">
+                        <div class="form-group" style="position: relative;">
                             <label for="commune">Commune ou code postal du bien</label>
-                            <input type="text" id="commune" placeholder="Ex : Nontron, Piégut, Saint-Pardoux, Mareuil..." required>
+                            <input type="text" id="commune" placeholder="Ex : Nontron, Saint-Martin-le-Pin, 24300..." autocomplete="off" required>
+                            <input type="hidden" id="commune_cp" value="">
+                            <div id="commune-suggestions" class="address-dropdown" style="display: none;"></div>
                         </div>
 
                         <div class="form-group">
@@ -431,6 +433,6 @@
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <script src="script.js?v=3"></script>
 </body>
 </html>
