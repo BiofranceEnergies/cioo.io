@@ -1,697 +1,704 @@
-/**
-- OBSERVATOIRE IMMOBILIER & DVF
-- Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
- */
+document.addEventListener('DOMContentLoaded', () => {
 
-const GOOGLE_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbzN6ClYq7pAmRDkDZq3IIBbYcSFcDvepkT-X-G4145lmlvr36KzGpnoYZMdu87VqGB54g/exec";
+    // --- CONFIGURATION COMMUNE NTFY & API BASE ECM V2 ---
+    const NTFY_TOPIC = "lp-visite-sylvain-982";
+    const GOOGLE_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbzN6ClYq7pAmRDkDZq3IIBbYcSFcDvepkT-X-G4145lmlvr36KzGpnoYZMdu87VqGB54g/exec";
 
-const DVF_BASSIN_DATA = {
-    years: ["2021", "2022", "2023", "2024", "2025", "2026"],
-    median_sqm: { "2021": 1278, "2022": 1235, "2023": 1368, "2024": 1323, "2025": 1341, "2026": 1029 },
-    avg_sqm: { "2021": 1572, "2022": 1470, "2023": 1731, "2024": 1453, "2025": 1470, "2026": 1242 },
-    volumes: { "2021": 262, "2022": 220, "2023": 183, "2024": 162, "2025": 149, "2026": 67 }
-};
+    let ecmPropertiesCache = [];
 
-let propertiesData = [];
-const brokenImageRefs = new Set();
-
-let appState = {
-    minPrice: null,
-    maxPrice: null,
-    minRooms: 0,
-    dpeMax: "ALL",
-    onlyWithPhoto: true,
-    sortBy: "price-asc",
-    selectedTargetRef: null
-};
-
-document.addEventListener("DOMContentLoaded", () => {
-    initFilters();
-    renderDvfTable();
-    loadPropertiesFromSheets();
-
-    const exportBtn = document.getElementById("btn-export-html");
-    if (exportBtn) {
-        exportBtn.addEventListener("click", exportSnapshotHtml);
+    function sendNtfy(title, message, tags = "eyes", priority = "default") {
+        const url = `https://ntfy.sh/${NTFY_TOPIC}?title=${encodeURIComponent(title)}&tags=${encodeURIComponent(tags)}&priority=${priority}`;
+        return fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: message
+        }).catch(err => console.error("Erreur ntfy:", err));
     }
-});
 
-async function loadPropertiesFromSheets() {
-    const statusEl = document.getElementById("sync-status");
-    if (statusEl) statusEl.textContent = "Synchronisation Google Sheets...";
-
-    try {
-        const response = await fetch(GOOGLE_SHEETS_API_URL);
-        const data = await response.json();
-
-        if (data && data.properties && data.properties.length > 0) {
-            propertiesData = data.properties;
-            
-            const defaultTarget = propertiesData.find(p => p.ref === "2112309") || propertiesData[0];
-            appState.selectedTargetRef = defaultTarget.ref;
-
-            populateTargetDropdown();
-            renderAll();
-
-            if (statusEl) statusEl.textContent = `Base connectée (${propertiesData.length} biens)`;
-        } else {
-            throw new Error("Format de données invalide");
+    // Préchargement silencieux des biens de la Base ECM V2
+    async function chargerBaseECM() {
+        if (ecmPropertiesCache.length > 0) return ecmPropertiesCache;
+        try {
+            const response = await fetch(GOOGLE_SHEETS_API_URL);
+            const data = await response.json();
+            if (data && Array.isArray(data.properties)) {
+                ecmPropertiesCache = data.properties.filter(p => {
+                    if (!p.price || !p.surface || p.surface < 20) return false;
+                    if (/\bdoublon\b/i.test(p.desc || "")) return false;
+                    const t = (p.type || "").toLowerCase();
+                    if (t.includes("commercial") || t.includes("tertiaire") || t.includes("terrain") || t.includes("immeuble de rapport")) return false;
+                    return true;
+                });
+            }
+        } catch (err) {
+            console.error("Erreur chargement Base ECM V2:", err);
         }
-    } catch (err) {
-        console.error("Erreur de connexion Sheets :", err);
-        if (statusEl) statusEl.textContent = "Erreur connexion (Vérifier URL)";
+        return ecmPropertiesCache;
     }
-}
+    chargerBaseECM();
 
-function initFilters() {
-    const minInput = document.getElementById("min-price");
-    const maxInput = document.getElementById("max-price");
-    const dpeSelect = document.getElementById("dpe-max");
-    const roomButtons = document.querySelectorAll("#room-filters .seg-btn");
-    const targetSelect = document.getElementById("target-select");
-    const onlyPhotoCheckbox = document.getElementById("only-with-photo");
-    const sortSelect = document.getElementById("sort-select");
 
-    minInput.addEventListener("input", (e) => {
-        appState.minPrice = e.target.value ? parseFloat(e.target.value) : null;
-        updateBudgetLabel();
-        renderAll();
-    });
+    // --- 0. NOTIFICATION NTFY DE VISITE (SPÉCIFIQUE LP OBSERVATOIRE) ---
+    if (!sessionStorage.getItem('ntfy_visit_obs_sent')) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const ref = document.referrer;
+        let provenance = "Direct";
 
-    maxInput.addEventListener("input", (e) => {
-        appState.maxPrice = e.target.value ? parseFloat(e.target.value) : null;
-        updateBudgetLabel();
-        renderAll();
-    });
+        if (urlParams.has('gclid')) {
+            provenance = "Google Ads";
+        } else if (urlParams.has('fbclid') || (ref && ref.includes('facebook.'))) {
+            provenance = "Facebook / Meta Ads";
+        } else if (urlParams.get('utm_source')) {
+            provenance = `Campagne (${urlParams.get('utm_source')})`;
+        } else if (ref && ref.includes('google.')) {
+            provenance = "Google (Recherche / Maps)";
+        } else if (ref) {
+            provenance = `Lien externe : ${ref}`;
+        }
 
-    dpeSelect.addEventListener("change", (e) => {
-        appState.dpeMax = e.target.value;
-        renderAll();
-    });
+        const messageVisite = `Visiteur sur LP Observatoire Estimation (${provenance})`;
 
-    if (onlyPhotoCheckbox) {
-        onlyPhotoCheckbox.addEventListener("change", (e) => {
-            appState.onlyWithPhoto = e.target.checked;
-            renderAll();
-        });
+        sendNtfy("👀 Visiteur LP Estimation", messageVisite, "bar_chart")
+            .then(() => {
+                sessionStorage.setItem('ntfy_visit_obs_sent', 'true');
+            });
     }
 
-    if (sortSelect) {
-        sortSelect.addEventListener("change", (e) => {
-            appState.sortBy = e.target.value;
-            renderProperties();
-        });
-    }
 
-    roomButtons.forEach(btn => {
-        btn.addEventListener("click", () => {
-            roomButtons.forEach(b => b.classList.remove("active"));
-            btn.classList.add("active");
-            appState.minRooms = parseInt(btn.dataset.rooms, 10);
-            renderAll();
+    // --- 0.1 MOUCHARD NTFY : CLICS SUR LE NUMÉRO DE TÉLÉPHONE ---
+    document.querySelectorAll('a[href^="tel:"]').forEach(link => {
+        link.addEventListener('click', () => {
+            let zone = "LP Estimation";
+            if (link.closest('.navbar')) zone = "Barre du haut (LP Estimation)";
+            else if (link.closest('.mobile-sticky-cta')) zone = "Bouton flottant mobile (LP Estimation)";
+            else if (link.closest('#step-result')) zone = "Écran résultat simulation";
+            else if (link.closest('.advisor-banner')) zone = "Bannière conseiller bas de page";
+
+            sendNtfy("📞 Clic téléphone LP Estimation", `Un visiteur a cliqué pour appeler (${zone})`, "telephone_receiver", "high");
         });
     });
 
-    targetSelect.addEventListener("change", (e) => {
-        appState.selectedTargetRef = e.target.value;
-        renderAll();
-    });
-}
 
-function hasValidPhoto(prop) {
-    if (brokenImageRefs.has(prop.ref)) return false;
-    if (!prop.image) return false;
-    const firstUrl = prop.image.split("|")[0].trim();
-    if (!firstUrl || !firstUrl.startsWith("http")) return false;
-    const lower = firstUrl.toLowerCase();
-    if (lower.includes("no-photo") || lower.includes("nophoto") || lower.includes("placeholder") || lower.includes("indisponible")) {
-        return false;
-    }
-    return true;
-}
+    // --- 1. ANIMATIONS AU SCROLL ---
+    const elementsToAnimate = document.querySelectorAll('.anim');
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.1 });
 
-window.handleImageError = function(imgEl, ref) {
-    brokenImageRefs.add(ref);
-    if (appState.onlyWithPhoto && ref !== appState.selectedTargetRef) {
-        renderAll();
-    } else {
-        imgEl.style.display = "none";
-        if (imgEl.nextElementSibling) {
-            imgEl.nextElementSibling.style.display = "flex";
+    elementsToAnimate.forEach(el => observer.observe(el));
+
+
+    // --- 2. GESTION COOKIES RGPD ---
+    const cookieBanner = document.getElementById('cookieBanner');
+    const acceptBtn = document.getElementById('cookieAccept');
+    const rejectBtn = document.getElementById('cookieRefuse');
+
+    function updateConsent(granted) {
+        const status = granted ? 'granted' : 'denied';
+
+        if (typeof gtag === 'function') {
+            gtag('consent', 'update', {
+                'ad_storage': status,
+                'ad_user_data': status,
+                'ad_personalization': status,
+                'analytics_storage': status
+            });
         }
-    }
-};
 
-function updateBudgetLabel() {
-    const lbl = document.getElementById("budget-val");
-    const minStr = appState.minPrice ? formatCurrency(appState.minPrice) : "0 €";
-    const maxStr = appState.maxPrice ? formatCurrency(appState.maxPrice) : "Sans max";
-    lbl.textContent = `${minStr} – ${maxStr}`;
-}
-
-function populateTargetDropdown() {
-    const select = document.getElementById("target-select");
-    select.innerHTML = "";
-
-    propertiesData.forEach(p => {
-        const opt = document.createElement("option");
-        opt.value = p.ref;
-        opt.textContent = `Réf. ${p.ref} — ${p.commune} (${formatCurrency(p.price)})`;
-        if (p.ref === appState.selectedTargetRef) {
-            opt.selected = true;
+        if (cookieBanner) {
+            cookieBanner.classList.remove('show');
         }
-        select.appendChild(opt);
+
+        localStorage.setItem('cookieConsent', granted ? 'accepted' : 'rejected');
+    }
+
+    const savedConsent = localStorage.getItem('cookieConsent');
+    if (savedConsent === 'accepted') {
+        updateConsent(true);
+    } else if (!savedConsent) {
+        setTimeout(() => {
+            if (cookieBanner) cookieBanner.classList.add('show');
+        }, 1200);
+    }
+
+    if (acceptBtn) acceptBtn.addEventListener('click', () => updateConsent(true));
+    if (rejectBtn) rejectBtn.addEventListener('click', () => updateConsent(false));
+
+
+    // --- 3. GESTION MENTIONS LÉGALES ---
+    const legalModal = document.getElementById("legalModal");
+    const openLegalBtn = document.getElementById("openModalBtn");
+    const closeLegalBtn = document.getElementById("closeModalBtn");
+
+    if (openLegalBtn && legalModal) {
+        openLegalBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            legalModal.style.display = "block";
+        });
+    }
+    if (closeLegalBtn && legalModal) {
+        closeLegalBtn.addEventListener("click", () => {
+            legalModal.style.display = "none";
+        });
+    }
+    window.addEventListener("click", (event) => {
+        if (event.target === legalModal) legalModal.style.display = "none";
     });
-}
 
-function getTargetDuplicateRefs() {
-    const target = propertiesData.find(p => p.ref === appState.selectedTargetRef);
-    if (!target || !target.desc) return new Set();
 
-    const refs = new Set();
-    const match = target.desc.match(/m[êe]me bien que[^)]*?([A-Z0-9-]{3,})/gi);
-    if (match) {
-        match.forEach(segment => {
-            const tokens = segment.match(/\b[A-Z0-9-]{3,}\b/gi) || [];
-            tokens.forEach(tok => {
-                if (!/^(m[êe]me|bien|que|r[ée]f|brun|salat|iad|human|efficity|anb|chez)$/i.test(tok)) {
-                    refs.add(tok.toLowerCase());
+    // --- 4. MODULE ESTIMATION EN DIRECT (TUNNEL 3 ÉTAPES + BASE ECM V2) ---
+    const step1 = document.getElementById('step-1');
+    const step2 = document.getElementById('step-2');
+    const step3 = document.getElementById('step-3');
+    const stepResult = document.getElementById('step-result');
+    const stepIndicator = document.getElementById('step-indicator');
+
+    const btnToStep2 = document.getElementById('btn-to-step-2');
+    const btnBackToStep1 = document.getElementById('btn-back-to-step-1');
+    const btnToStep3 = document.getElementById('btn-to-step-3');
+    const btnBackToStep2 = document.getElementById('btn-back-to-step-2');
+    const btnSubmit = document.getElementById('btn-submit-estimation');
+
+    const communeInput = document.getElementById('commune');
+    const communeCpHidden = document.getElementById('commune_cp');
+    const communeDropdown = document.getElementById('commune-suggestions');
+    const surfaceInput = document.getElementById('surface_hab');
+    const terrainSelect = document.getElementById('surface_terrain');
+    const typeHidden = document.getElementById('type_bien');
+    const chambresHidden = document.getElementById('nb_chambres');
+    const etatHidden = document.getElementById('etat_bien');
+    const dpeHidden = document.getElementById('dpe_bien');
+    const atoutsHidden = document.getElementById('atouts_bien');
+    const assainissementHidden = document.getElementById('assainissement_bien');
+
+    const addressInput = document.getElementById('address_input');
+    const addressDropdown = document.getElementById('address-suggestions');
+    const nameInput = document.getElementById('client_name');
+    const phoneInputStep3 = document.getElementById('client_phone');
+    const summaryText1 = document.getElementById('summary-text-1');
+    const summaryText2 = document.getElementById('summary-text-2');
+
+    // 4.1 Gestion des boutons pilules (sélection simple)
+    function setupPillGroup(groupId, hiddenInputId) {
+        const group = document.getElementById(groupId);
+        if (!group) return;
+        const buttons = group.querySelectorAll('.pill-btn');
+        buttons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                buttons.forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                const target = document.getElementById(hiddenInputId);
+                if (target) target.value = btn.dataset.value;
+            });
+        });
+    }
+    setupPillGroup('typeBienGroup', 'type_bien');
+    setupPillGroup('chambresGroup', 'nb_chambres');
+    setupPillGroup('etatBienGroup', 'etat_bien');
+    setupPillGroup('dpeGroup', 'dpe_bien');
+    setupPillGroup('assainissementGroup', 'assainissement_bien');
+
+    // 4.1b Gestion des boutons pilules multi-sélection (Dépendances & Atouts)
+    const atoutsGroup = document.getElementById('atoutsGroup');
+    if (atoutsGroup && atoutsHidden) {
+        const atoutBtns = atoutsGroup.querySelectorAll('.pill-btn');
+        atoutBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const val = btn.dataset.value;
+                if (val === 'Aucun') {
+                    atoutBtns.forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    atoutsHidden.value = 'Aucun';
+                } else {
+                    const aucunBtn = atoutsGroup.querySelector('[data-value="Aucun"]');
+                    if (aucunBtn) aucunBtn.classList.remove('selected');
+                    btn.classList.toggle('selected');
+
+                    const selectedVals = Array.from(atoutBtns)
+                        .filter(b => b.classList.contains('selected') && b.dataset.value !== 'Aucun')
+                        .map(b => b.dataset.value);
+
+                    if (selectedVals.length === 0) {
+                        if (aucunBtn) aucunBtn.classList.add('selected');
+                        atoutsHidden.value = 'Aucun';
+                    } else {
+                        atoutsHidden.value = selectedVals.join(' + ');
+                    }
                 }
             });
         });
     }
-    return refs;
-}
 
-function getFilteredProperties() {
-    const dpeRank = { "A": 1, "B": 2, "C": 3, "D": 4, "E": 5, "F": 6, "G": 7 };
-    const duplicateRefsOfTarget = getTargetDuplicateRefs();
-
-    const filtered = propertiesData.filter(item => {
-        const isTarget = item.ref === appState.selectedTargetRef;
-
-        if (!isTarget) {
-            if (/\bdoublon\b/i.test(item.desc || "")) return false;
-            if (duplicateRefsOfTarget.has(String(item.ref).toLowerCase())) return false;
-        }
-
-        if (appState.onlyWithPhoto && !isTarget && !hasValidPhoto(item)) return false;
-        if (appState.minPrice !== null && item.price < appState.minPrice) return false;
-        if (appState.maxPrice !== null && item.price > appState.maxPrice) return false;
-        if (item.rooms < appState.minRooms) return false;
-
-        if (appState.dpeMax !== "ALL") {
-            const maxRank = dpeRank[appState.dpeMax] || 99;
-            const itemRank = dpeRank[(item.dpe || "").charAt(0)] || 99;
-            if (itemRank > maxRank) return false;
-        }
-
-        return true;
-    });
-
-    return filtered.sort((a, b) => {
-        switch (appState.sortBy) {
-            case "sqm-asc":
-                return a.sqmPrice - b.sqmPrice;
-            case "sqm-desc":
-                return b.sqmPrice - a.sqmPrice;
-            case "surface-desc":
-                return b.surface - a.surface;
-            case "price-asc":
-            default:
-                return a.price - b.price;
-        }
-    });
-}
-
-function renderAll() {
-    const filtered = getFilteredProperties();
-    renderKpis(filtered);
-    renderTargetBenchmark(filtered);
-    renderProperties(filtered);
-}
-
-function renderKpis(filtered) {
-    const count = filtered.length;
-    const avgPrice = count > 0 ? Math.round(filtered.reduce((s, p) => s + p.price, 0) / count) : 0;
-    const avgSqm = count > 0 ? Math.round(filtered.reduce((s, p) => s + p.sqmPrice, 0) / count) : 0;
-
-    document.getElementById("kpi-count").textContent = count;
-    document.getElementById("kpi-avg-price").textContent = formatCurrency(avgPrice);
-    document.getElementById("kpi-avg-sqm").textContent = `${formatNumber(avgSqm)} €/m²`;
-    document.getElementById("list-counter").textContent = `${count} bien(s) en vente`;
-}
-
-function renderTargetBenchmark(filteredList = null) {
-    const filtered = filteredList || getFilteredProperties();
-    const target = propertiesData.find(p => p.ref === appState.selectedTargetRef);
-
-    if (!target) return;
-
-    document.getElementById("target-commune").textContent = target.commune;
-    document.getElementById("target-surface").textContent = `${target.surface} m² (${target.rooms} ch.)`;
-    document.getElementById("target-price").textContent = formatCurrency(target.price);
-    document.getElementById("target-sqm").textContent = `${formatNumber(target.sqmPrice)} €/m²`;
-
-    const vsMarketBadge = document.getElementById("target-vs-market");
-    if (filtered.length > 0) {
-        const avgFilteredSqm = filtered.reduce((s, p) => s + p.sqmPrice, 0) / filtered.length;
-        const diffEuro = Math.round(target.sqmPrice - avgFilteredSqm);
-        const diffPct = Math.round(((target.sqmPrice - avgFilteredSqm) / avgFilteredSqm) * 100);
-
-        const sign = diffEuro >= 0 ? "+" : "";
-        vsMarketBadge.textContent = `${sign}${formatNumber(diffEuro)} €/m² (${sign}${diffPct}%)`;
-
-        if (diffPct > 15) {
-            vsMarketBadge.style.backgroundColor = "var(--color-warning-light)";
-            vsMarketBadge.style.color = "var(--color-warning)";
-        } else if (diffPct < -5) {
-            vsMarketBadge.style.backgroundColor = "var(--color-success-light)";
-            vsMarketBadge.style.color = "var(--color-success)";
-        } else {
-            vsMarketBadge.style.backgroundColor = "var(--color-primary-light)";
-            vsMarketBadge.style.color = "var(--color-primary)";
-        }
-    } else {
-        vsMarketBadge.textContent = "Aucun comparatif";
-        vsMarketBadge.style.backgroundColor = "var(--border-subtle)";
-        vsMarketBadge.style.color = "var(--text-muted)";
-    }
-
-    updateDvfGaps(target.sqmPrice);
-    renderCompetitiveSummary(target, filtered);
-}
-
-/**
-- GÉNÉRATION DU RÉSUMÉ & CLASSEMENT CONCURRENTIEL SOUS LE TABLEAU DVF
- */
-function renderCompetitiveSummary(target, filtered) {
-    const container = document.getElementById("competitive-summary");
-    if (!container) return;
-
-    const pool = filtered.some(p => p.ref === target.ref) ? [...filtered] : [target, ...filtered];
-    const competitors = pool.filter(p => p.ref !== target.ref);
-
-    if (competitors.length === 0) {
-        container.innerHTML = `
-            <div class="summary-empty">
-                Aucune autre annonce actuellement en vente dans cette fourchette de critères pour établir un classement concurrentiel.
-            </div>
-        `;
-        return;
-    }
-
-    const total = pool.length;
-    const compCount = competitors.length;
-
-    const priceAsc = [...pool].sort((a, b) => a.price - b.price);
-    const rankPrice = priceAsc.findIndex(p => p.ref === target.ref) + 1;
-
-    const sqmAsc = [...pool].sort((a, b) => a.sqmPrice - b.sqmPrice);
-    const rankSqm = sqmAsc.findIndex(p => p.ref === target.ref) + 1;
-
-    const surfDesc = [...pool].sort((a, b) => b.surface - a.surface);
-    const rankSurface = surfDesc.findIndex(p => p.ref === target.ref) + 1;
-
-    const landDesc = [...pool].sort((a, b) => (b.land || 0) - (a.land || 0));
-    const rankLand = landDesc.findIndex(p => p.ref === target.ref) + 1;
-
-    const formatRank = (r) => (r === 1 ? "1er" : `${r}e`);
-
-    const dpeOrder = { "A": 1, "B": 2, "C": 3, "D": 4, "E": 5, "F": 6, "G": 7 };
-    const targetDpeScore = dpeOrder[(target.dpe || "G").charAt(0)] || 7;
-
-    const biggerSurface = competitors.filter(c => c.surface > target.surface);
-    const maxSurfaceComp = [...competitors].sort((a, b) => b.surface - a.surface)[0];
-
-    const moreRooms = competitors.filter(c => c.rooms > target.rooms);
-    const maxRoomsComp = [...competitors].sort((a, b) => b.rooms - a.rooms)[0];
-
-    const biggerLand = competitors.filter(c => (c.land || 0) > (target.land || 0));
-    const maxLandComp = [...competitors].sort((a, b) => (b.land || 0) - (a.land || 0))[0];
-
-    const betterDpe = competitors.filter(c => {
-        const score = dpeOrder[(c.dpe || "G").charAt(0)] || 7;
-        return score < targetDpeScore;
-    });
-
-    const featureMatchers = [
-        { label: "piscine", regex: /\bpiscine\b/i },
-        { label: "dépendance / grange / hangar", regex: /\b(d[ée]pendance|grange|hangar|atelier)\b/i },
-        { label: "gîte / studio / 2e logement", regex: /\b(g[îi]te|studio|2\s*maisons|logement|locatif)\b/i },
-        { label: "plain-pied", regex: /\bplain[\s-]pied\b/i }
-    ];
-
-    const targetDesc = `${target.type || ""} ${target.desc || ""}`;
-    const detectedExtras = [];
-
-    featureMatchers.forEach(fm => {
-        const targetHasIt = fm.regex.test(targetDesc);
-        const matchingComps = competitors.filter(c => fm.regex.test(`${c.type || ""} ${c.desc || ""}`));
-        if (matchingComps.length > 0 && !targetHasIt) {
-            detectedExtras.push(`<strong>${matchingComps.length}</strong> maison(s) avec <em>${fm.label}</em>`);
-        }
-    });
-
-    const advantageBullets = [];
-
-    if (biggerSurface.length > 0) {
-        advantageBullets.push(
-            `<strong>Surface habitable :</strong> <strong>${biggerSurface.length} concurrent(s) en vente sur ${compCount}</strong> offrent plus de surface habitable (jusqu'à <strong>${maxSurfaceComp.surface} m²</strong> à ${maxSurfaceComp.commune} pour ${formatCurrency(maxSurfaceComp.price)}).`
-        );
-    } else {
-        advantageBullets.push(
-            `<strong>Surface habitable :</strong> Votre bien offre la <strong>plus grande surface habitable</strong> actuellement en vente sur ce budget (${target.surface} m²).`
-        );
-    }
-
-    if (moreRooms.length > 0) {
-        advantageBullets.push(
-            `<strong>Capacité d'accueil :</strong> <strong>${moreRooms.length} concurrent(s) en vente</strong> proposent davantage de chambres (jusqu'à <strong>${maxRoomsComp.rooms} ch.</strong> contre ${target.rooms} ch.).`
-        );
-    }
-
-    if (biggerLand.length > 0) {
-        advantageBullets.push(
-            `<strong>Terrain extérieur :</strong> <strong>${biggerLand.length} concurrent(s) en vente</strong> disposent d'un terrain plus vaste (jusqu'à <strong>${formatNumber(maxLandComp.land)} m²</strong> à ${maxLandComp.commune}).`
-        );
-    }
-
-    if (betterDpe.length > 0) {
-        const bestDpeLetter = betterDpe.map(c => c.dpe.charAt(0)).sort()[0];
-        advantageBullets.push(
-            `<strong>Performance énergétique :</strong> <strong>${betterDpe.length} concurrent(s) en vente</strong> affichent une meilleure étiquette DPE (classe ${bestDpeLetter} ou mieux contre DPE ${target.dpe}).`
-        );
-    }
-
-    if (detectedExtras.length > 0) {
-        advantageBullets.push(
-            `<strong>Prestations proposées par les biens concurrents :</strong> ${detectedExtras.join(" • ")}.`
-        );
-    }
-
-    const bulletsHtml = advantageBullets.map(item => `<li>${item}</li>`).join("");
-
-    const residentialCompetitors = competitors.filter(c => {
-        const t = (c.type || "").toLowerCase();
-        return !t.includes("commercial") && !t.includes("tertiaire") && !t.includes("terrain") && !t.includes("immeuble de rapport");
-    });
-    const poolForTop3 = residentialCompetitors.length > 0 ? residentialCompetitors : competitors;
-
-    const scoredCompetitors = poolForTop3.map(c => {
-        const priceDiff = c.price - target.price;
-        const surfDiff = c.surface - target.surface;
-        const landDiff = (c.land || 0) - (target.land || 0);
-        const valueScore = (target.sqmPrice - c.sqmPrice) + (surfDiff * 6) + (landDiff * 0.015) - (Math.max(0, priceDiff) * 0.01);
-        return { prop: c, priceDiff, surfDiff, landDiff, valueScore };
-    }).sort((a, b) => b.valueScore - a.valueScore).slice(0, 3);
-
-    const threatsMarkup = scoredCompetitors.map(item => {
-        const c = item.prop;
-        const priceDeltaStr = item.priceDiff === 0
-            ? "même prix"
-            : (item.priceDiff > 0 ? `+${formatCurrency(item.priceDiff)}` : `${formatCurrency(item.priceDiff)}`);
-        const surfDeltaStr = item.surfDiff > 0 ? `+${item.surfDiff} m² hab.` : `${c.surface} m² hab.`;
-        const landDeltaStr = item.landDiff > 500 ? `+${formatNumber(item.landDiff)} m² terrain` : `${formatNumber(c.land || 0)} m² terrain`;
-
-        return `
-            <div class="threat-card" onclick="selectPropertyFromSummary('${c.ref}')" title="Cliquer pour comparer avec cette annonce en vente">
-                <div class="threat-header">
-                    <span class="threat-ref">Réf. ${c.ref} • ${c.commune}</span>
-                    <span class="threat-price">${formatCurrency(c.price)} <small>(${priceDeltaStr})</small></span>
-                </div>
-                <div class="threat-title">${c.type} — ${formatNumber(c.sqmPrice)} €/m² • DPE ${c.dpe}</div>
-                <div class="threat-gains">
-                    <span class="gain-pill">${surfDeltaStr}</span>
-                    <span class="gain-pill">${c.rooms} ch.</span>
-                    <span class="gain-pill">${landDeltaStr}</span>
-                </div>
-            </div>
-        `;
-    }).join("");
-
-    const compLabel = compCount > 1 ? `${compCount} maisons concurrentes` : `1 maison concurrente`;
-    let positioningAlert = "";
-    if (rankSqm === total && total > 1) {
-        positioningAlert = `Face aux <strong>${compLabel}</strong> actuellement en vente sur ces critères, votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m² (<strong>le plus élevé</strong>).`;
-    } else if (rankSqm > Math.ceil(total / 2)) {
-        positioningAlert = `Face aux <strong>${compLabel}</strong> actuellement en vente sur ces critères, votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> (moitié haute des prix au m²).`;
-    } else {
-        positioningAlert = `Face aux <strong>${compLabel}</strong> actuellement en vente sur ces critères, votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m² (positionnement compétitif).`;
-    }
-
-    const topColTitle = scoredCompetitors.length > 1
-        ? `🎯 Les ${scoredCompetitors.length} biens en vente qui captent vos acquéreurs`
-        : `🎯 Le bien en vente qui capte vos acquéreurs`;
-
-    container.innerHTML = `
-        <div class="summary-header">
-            <span class="summary-badge">Synthèse Concurrence Directe (Votre bien inclus dans le classement)</span>
-            <p class="summary-headline">${positioningAlert}</p>
-        </div>
-
-        <div class="rank-pills-row">
-            <div class="rank-box">
-                <span class="rank-lbl">Classement Prix FAI</span>
-                <span class="rank-val">${formatRank(rankPrice)} <small>/ ${total}</small></span>
-                <span class="rank-hint">${rankPrice === 1 ? "Ticket d'entrée le plus bas" : "Du moins cher au plus cher"}</span>
-            </div>
-            <div class="rank-box ${rankSqm >= total - 1 ? "rank-alert" : ""}">
-                <span class="rank-lbl">Classement Prix / m²</span>
-                <span class="rank-val">${formatRank(rankSqm)} <small>/ ${total}</small></span>
-                <span class="rank-hint">${rankSqm === total ? "Le plus cher au m²" : "Du moins cher au plus cher/m²"}</span>
-            </div>
-            <div class="rank-box">
-                <span class="rank-lbl">Classement Surface Hab.</span>
-                <span class="rank-val">${formatRank(rankSurface)} <small>/ ${total}</small></span>
-                <span class="rank-hint">${rankSurface === total ? "La plus petite surface" : "De la plus grande à la plus petite"}</span>
-            </div>
-            <div class="rank-box">
-                <span class="rank-lbl">Classement Terrain</span>
-                <span class="rank-val">${formatRank(rankLand)} <small>/ ${total}</small></span>
-                <span class="rank-hint">Du plus grand au plus petit terrain</span>
-            </div>
-        </div>
-
-        <div class="summary-columns">
-            <div class="summary-col">
-                <h4>⚖️ Ce que vos concurrents en vente offrent en plus aujourd'hui</h4>
-                <ul class="advantages-list">
-                    ${bulletsHtml}
-                </ul>
-            </div>
-            <div class="summary-col">
-                <h4>${topColTitle}</h4>
-                <div class="threats-list">
-                    ${threatsMarkup}
-                </div>
-            </div>
-        </div>
-    `;
-}
-
-window.selectPropertyFromSummary = function(ref) {
-    appState.selectedTargetRef = ref;
-    const select = document.getElementById("target-select");
-    if (select) select.value = ref;
-    renderAll();
-    const card = document.getElementById(`card-prop-${ref}`);
-    if (card) {
-        card.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-};
-
-function renderDvfTable() {
-    DVF_BASSIN_DATA.years.forEach(year => {
-        const medEl = document.getElementById(`dvf-median-${year}`);
-        if (medEl) medEl.textContent = `${formatNumber(DVF_BASSIN_DATA.median_sqm[year])} €`;
-
-        const avgEl = document.getElementById(`dvf-avg-${year}`);
-        if (avgEl) avgEl.textContent = `${formatNumber(DVF_BASSIN_DATA.avg_sqm[year])} €`;
-
-        const volEl = document.getElementById(`dvf-vol-${year}`);
-        if (volEl) volEl.textContent = formatNumber(DVF_BASSIN_DATA.volumes[year]);
-    });
-
-    if (appState.selectedTargetRef) {
-        const target = propertiesData.find(p => p.ref === appState.selectedTargetRef);
-        if (target) updateDvfGaps(target.sqmPrice);
-    }
-}
-
-function updateDvfGaps(targetSqmPrice) {
-    DVF_BASSIN_DATA.years.forEach(year => {
-        const gapEl = document.getElementById(`dvf-gap-${year}`);
-        if (!gapEl) return;
-
-        const medianYear = DVF_BASSIN_DATA.median_sqm[year];
-        const gapPct = ((targetSqmPrice - medianYear) / medianYear) * 100;
-        const sign = gapPct >= 0 ? "+" : "";
-
-        gapEl.textContent = `${sign}${gapPct.toFixed(1)}%`;
-        gapEl.style.color = gapPct > 20 ? "#b91c1c" : (gapPct < -5 ? "#047857" : "#1d4ed8");
-    });
-}
-
-function renderProperties(filteredList = null) {
-    const list = filteredList || getFilteredProperties();
-    const grid = document.getElementById("properties-grid");
-    grid.innerHTML = "";
-
-    if (list.length === 0) {
-        grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: var(--text-muted); font-weight: 600;">
-            Aucun bien ne correspond aux critères sélectionnés.
-        </div>`;
-        return;
-    }
-
-    list.forEach(prop => {
-        const isTarget = prop.ref === appState.selectedTargetRef;
-        const card = document.createElement("div");
-        card.className = `property-card ${isTarget ? "is-target" : ""}`;
-        card.id = `card-prop-${prop.ref}`;
-
-        const firstImageUrl = prop.image ? prop.image.split("|")[0].trim() : "";
-
-        const mediaMarkup = firstImageUrl && !brokenImageRefs.has(prop.ref)
-            ? `<div class="card-media">
-                 <img src="${firstImageUrl}" alt="${prop.type} à ${prop.commune}" loading="lazy"
-                      onerror="handleImageError(this, '${prop.ref}')">
-                 <div class="card-media-placeholder" style="display: none;">
-                     <span>🏠 Aperçu photo indisponible</span>
-                 </div>
-                 <span class="dpe-badge dpe-${prop.dpe.charAt(0)} card-dpe-overlay">DPE ${prop.dpe}</span>
-               </div>`
-            : `<div class="card-media">
-                 <div class="card-media-placeholder">
-                     <span>🏠 Aperçu photo à venir</span>
-                 </div>
-                 <span class="dpe-badge dpe-${prop.dpe.charAt(0)} card-dpe-overlay">DPE ${prop.dpe}</span>
-               </div>`;
-
-        const refMarkup = prop.driveLink 
-            ? `<a href="${prop.driveLink}" target="_blank" rel="noopener noreferrer" class="ref-badge drive-link" title="Ouvrir la fiche Drive / PDF" onclick="event.stopPropagation()">📄 Réf. ${prop.ref}</a>`
-            : `<span class="ref-badge">Réf. ${prop.ref}</span>`;
-
-        const agencyMarkup = prop.agencyLink 
-            ? `<a href="${prop.agencyLink}" target="_blank" rel="noopener noreferrer" class="agency-link-btn" title="Voir l'annonce sur le site de l'agence" onclick="event.stopPropagation()">🌐 Annonce agence ↗</a>`
-            : "";
-
-        const targetBadgeMarkup = isTarget 
-            ? `<span class="target-indicator-badge">🎯 Bien analysé</span>` 
-            : "";
-
-        card.innerHTML = `
-            ${targetBadgeMarkup}
-            ${mediaMarkup}
-            <div class="card-body">
-                <div class="card-top">
-                    <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
-                        ${refMarkup}
-                        ${agencyMarkup}
-                    </div>
-                </div>
-                <div>
-                    <h3 class="card-title">${prop.type}</h3>
-                    <p class="card-location">📍 ${prop.commune}</p>
-                </div>
-                <p style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4;">${prop.desc}</p>
-                <div class="card-specs">
-                    <span>📐 ${prop.surface} m²</span>
-                    <span>🛏️ ${prop.rooms} ch.</span>
-                    <span>🌳 ${formatNumber(prop.land)} m² terrain</span>
-                </div>
-                <div class="card-price-row">
-                    <span class="card-price">${formatCurrency(prop.price)}</span>
-                    <span class="card-sqm">${formatNumber(prop.sqmPrice)} €/m²</span>
-                </div>
-            </div>
-        `;
-
-        card.addEventListener("click", () => {
-            appState.selectedTargetRef = prop.ref;
-            document.getElementById("target-select").value = prop.ref;
-            renderAll();
+    // 4.1c Autocomplétion officielle sur le champ Commune / Code postal
+    let communeTimer;
+    if (communeInput && communeDropdown) {
+        communeInput.addEventListener('input', (e) => {
+            clearTimeout(communeTimer);
+            if (communeCpHidden) communeCpHidden.value = '';
+            const query = e.target.value.trim();
+
+            if (query.length < 2) {
+                communeDropdown.style.display = 'none';
+                communeDropdown.innerHTML = '';
+                return;
+            }
+
+            communeTimer = setTimeout(async () => {
+                try {
+                    const apiUrl = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&type=municipality&limit=6`;
+                    const res = await fetch(apiUrl);
+                    const data = await res.json();
+
+                    if (data.features && data.features.length > 0) {
+                        communeDropdown.innerHTML = '';
+                        data.features.forEach(feature => {
+                            const props = feature.properties;
+                            const nomOfficiel = props.city || props.name;
+                            const cpOfficiel = props.postcode || '';
+                            const item = document.createElement('div');
+                            item.className = 'address-item';
+                            item.textContent = `${nomOfficiel} (${cpOfficiel})`;
+                            item.addEventListener('click', () => {
+                                communeInput.value = nomOfficiel;
+                                if (communeCpHidden) communeCpHidden.value = cpOfficiel;
+                                communeDropdown.style.display = 'none';
+                                communeDropdown.innerHTML = '';
+                            });
+                            communeDropdown.appendChild(item);
+                        });
+                        communeDropdown.style.display = 'block';
+                    } else {
+                        communeDropdown.style.display = 'none';
+                    }
+                } catch (err) {
+                    console.error("Erreur API Commune:", err);
+                }
+            }, 200);
         });
 
-        grid.appendChild(card);
-    });
-}
-
-function formatCurrency(val) {
-    return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(val);
-}
-
-function formatNumber(val) {
-    return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(val);
-}
-
-/**
- * EXPORT AUTONOME EN FICHIER HTML STATIQUE (POUR ANALYSE IA / ARCHIVE)
- */
-async function exportSnapshotHtml() {
-    const target = propertiesData.find(p => p.ref === appState.selectedTargetRef);
-    const communeSlug = (target ? target.commune : "Secteur-Nontron")
-        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "");
-    const refSlug = target ? target.ref : "ECM";
-
-    let inlineCss = "";
-    try {
-        const cssResp = await fetch("style.css");
-        if (cssResp.ok) inlineCss = await cssResp.text();
-    } catch (e) {
-        console.warn("Impossible de charger style.css en ligne :", e);
+        document.addEventListener('click', (e) => {
+            if (!communeInput.contains(e.target) && !communeDropdown.contains(e.target)) {
+                communeDropdown.style.display = 'none';
+            }
+        });
     }
 
-    const clone = document.documentElement.cloneNode(true);
+    function normaliserTexte(str) {
+        return (str || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .replace(/['’\-]+/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+    }
 
-    const origInputs = document.querySelectorAll("input, select");
-    const cloneInputs = clone.querySelectorAll("input, select");
-    origInputs.forEach((orig, idx) => {
-        const cl = cloneInputs[idx];
-        if (!cl) return;
-        if (orig.type === "checkbox") {
-            orig.checked ? cl.setAttribute("checked", "checked") : cl.removeAttribute("checked");
-        } else if (orig.tagName === "SELECT") {
-            Array.from(cl.options).forEach((opt, oIdx) => {
-                oIdx === orig.selectedIndex ? opt.setAttribute("selected", "selected") : opt.removeAttribute("selected");
+    // 4.2 Étape 1 -> Étape 2
+    if (btnToStep2) {
+        btnToStep2.addEventListener('click', () => {
+            const commune = communeInput ? communeInput.value.trim() : '';
+            const surface = surfaceInput ? surfaceInput.value.trim() : '';
+
+            if (!commune) {
+                communeInput.focus();
+                alert("Merci d'indiquer la commune ou le code postal du bien.");
+                return;
+            }
+            if (!surface || parseInt(surface) <= 0) {
+                surfaceInput.focus();
+                alert("Merci d'indiquer une surface habitable approximative.");
+                return;
+            }
+
+            const typeVal = typeHidden ? typeHidden.value : 'Maison';
+            const chVal = chambresHidden ? chambresHidden.value : '3 chambres';
+
+            if (summaryText1) {
+                summaryText1.textContent = `${typeVal} • ${surface} m² • ${chVal} • ${commune}`;
+            }
+
+            step1.style.display = 'none';
+            step2.style.display = 'block';
+            if (stepIndicator) stepIndicator.textContent = 'Étape 2 / 3';
+        });
+    }
+
+    // 4.3 Étape 2 -> Étape 1
+    if (btnBackToStep1) {
+        btnBackToStep1.addEventListener('click', () => {
+            step2.style.display = 'none';
+            step1.style.display = 'block';
+            if (stepIndicator) stepIndicator.textContent = 'Étape 1 / 3';
+        });
+    }
+
+    // 4.4 Étape 2 -> Étape 3 (avec notification NTFY des critères complets)
+    if (btnToStep3) {
+        btnToStep3.addEventListener('click', () => {
+            const commune = communeInput ? communeInput.value.trim() : '';
+            const surface = surfaceInput ? surfaceInput.value.trim() : '';
+            const typeVal = typeHidden ? typeHidden.value : 'Maison';
+            const terrainVal = terrainSelect ? terrainSelect.value : '';
+            const chVal = chambresHidden ? chambresHidden.value : '3 chambres';
+            const etatVal = etatHidden ? etatHidden.value : 'Habitable de suite';
+            const dpeVal = dpeHidden ? dpeHidden.value : 'Inconnu';
+            const atoutsVal = atoutsHidden ? atoutsHidden.value : 'Aucun';
+            const assainVal = assainissementHidden ? assainissementHidden.value : 'Fosse conforme';
+
+            if (summaryText2) {
+                summaryText2.textContent = `${typeVal} • ${surface} m² • ${chVal} • DPE ${dpeVal}`;
+            }
+
+            const msgStep2 = `📍 ${commune}
+🏠 ${typeVal} • ${surface} m² • ${chVal} • Terrain: ${terrainVal}
+🔨 État: ${etatVal} • DPE: ${dpeVal}
+🌿 Atouts: ${atoutsVal} • Assainissement: ${assainVal}
+⏳ En attente des coordonnées (Étape 3)...`;
+            sendNtfy("📝 Critères validés (LP Estimation)", msgStep2, "pencil");
+
+            step2.style.display = 'none';
+            step3.style.display = 'block';
+            if (stepIndicator) stepIndicator.textContent = 'Étape 3 / 3';
+            if (nameInput) nameInput.focus();
+        });
+    }
+
+    // 4.5 Étape 3 -> Étape 2
+    if (btnBackToStep2) {
+        btnBackToStep2.addEventListener('click', () => {
+            step3.style.display = 'none';
+            step2.style.display = 'block';
+            if (stepIndicator) stepIndicator.textContent = 'Étape 2 / 3';
+        });
+    }
+
+    // 4.6 Autocomplétion de l'adresse (API Adresse Gouv)
+    let debounceTimer;
+    if (addressInput && addressDropdown) {
+        addressInput.addEventListener('input', (e) => {
+            clearTimeout(debounceTimer);
+            const query = e.target.value.trim();
+
+            if (query.length < 3) {
+                addressDropdown.style.display = 'none';
+                addressDropdown.innerHTML = '';
+                return;
+            }
+
+            debounceTimer = setTimeout(async () => {
+                try {
+                    const communeBrute = communeInput ? communeInput.value.trim() : '';
+                    const cpBrut = communeCpHidden ? communeCpHidden.value.trim() : '';
+                    let apiUrl = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=5`;
+
+                    if (cpBrut) {
+                        apiUrl += `&postcode=${cpBrut}`;
+                    } else if (/^\d{5}$/.test(communeBrute)) {
+                        apiUrl += `&postcode=${communeBrute}`;
+                    } else if (communeBrute.length > 0) {
+                        apiUrl = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query + ' ' + communeBrute)}&limit=5`;
+                    }
+
+                    const res = await fetch(apiUrl);
+                    const data = await res.json();
+
+                    if (data.features && data.features.length > 0) {
+                        addressDropdown.innerHTML = '';
+                        data.features.forEach(feature => {
+                            const item = document.createElement('div');
+                            item.className = 'address-item';
+                            item.textContent = feature.properties.label;
+                            item.addEventListener('click', () => {
+                                addressInput.value = feature.properties.label;
+                                addressDropdown.style.display = 'none';
+                                addressDropdown.innerHTML = '';
+                            });
+                            addressDropdown.appendChild(item);
+                        });
+                        addressDropdown.style.display = 'block';
+                    } else {
+                        addressDropdown.style.display = 'none';
+                    }
+                } catch (err) {
+                    console.error("Erreur API Adresse:", err);
+                }
+            }, 250);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!addressInput.contains(e.target) && !addressDropdown.contains(e.target)) {
+                addressDropdown.style.display = 'none';
+            }
+        });
+    }
+
+    // 4.7 Formatage téléphone
+    if (phoneInputStep3) {
+        phoneInputStep3.addEventListener('input', (e) => {
+            let val = e.target.value.replace(/\D/g, '');
+            if (val.length > 10) val = val.substring(0, 10);
+            e.target.value = val.replace(/(\d{2})(?=\d)/g, '$1 ');
+        });
+    }
+
+    // 4.8 Calcul en direct depuis les biens réels de la Base ECM V2 + Pondérations Métier
+    function calculerEstimationDepuisBaseECM(properties, communeSaisie, surfaceVal, typeVal, criteres) {
+        const communeNorm = normaliserTexte(communeSaisie);
+
+        // Extraction du nombre de chambres cible
+        let targetRooms = 3;
+        if (criteres.chambres.startsWith('1')) targetRooms = 2;
+        else if (criteres.chambres.startsWith('4')) targetRooms = 4;
+        else if (criteres.chambres.startsWith('5')) targetRooms = 5;
+
+        // 1. Recherche des concurrents dans la commune exacte (surface ± 45 %)
+        const dansCommune = properties.filter(p => {
+            const pComm = normaliserTexte(p.commune);
+            const memeCommune = (pComm === communeNorm) || pComm.includes(communeNorm) || communeNorm.includes(pComm);
+            const surfaceProche = Math.abs(p.surface - surfaceVal) <= Math.max(45, surfaceVal * 0.45);
+            return memeCommune && surfaceProche;
+        });
+
+        // 2. Recherche sur tout le bassin Périgord Vert sur gabarit proche (surface ± 30 % & chambres ± 1)
+        const dansBassinSimilaire = properties.filter(p => {
+            const surfaceProche = Math.abs(p.surface - surfaceVal) <= Math.max(35, surfaceVal * 0.30);
+            const chambresProches = !p.rooms || Math.abs(p.rooms - targetRooms) <= 1;
+            return surfaceProche && chambresProches;
+        });
+
+        // Fusion : priorité aux biens de la commune, complétée par les biens similaires du bassin si < 5 biens
+        let echantillon = [...dansCommune];
+        if (echantillon.length < 5) {
+            const refsExistantes = new Set(echantillon.map(p => p.ref));
+            dansBassinSimilaire.forEach(p => {
+                if (!refsExistantes.has(p.ref)) echantillon.push(p);
             });
-        } else {
-            cl.setAttribute("value", orig.value);
         }
-    });
+        if (echantillon.length === 0) echantillon = [...properties];
 
-    if (inlineCss) {
-        const linkCss = clone.querySelector('link[href="style.css"]');
-        const styleTag = document.createElement("style");
-        styleTag.textContent = inlineCss;
-        if (linkCss) {
-            linkCss.replaceWith(styleTag);
-        } else {
-            clone.querySelector("head").appendChild(styleTag);
+        // Calcul du prix/m² médian réel sur l'échantillon ECM
+        const sqmList = echantillon
+            .map(p => p.sqmPrice || Math.round(p.price / p.surface))
+            .filter(v => v > 300 && v < 5000)
+            .sort((a, b) => a - b);
+
+        let baseSqmM2 = 1520;
+        if (sqmList.length > 0) {
+            const mid = Math.floor(sqmList.length / 2);
+            baseSqmM2 = sqmList.length % 2 !== 0
+                ? sqmList[mid]
+                : Math.round((sqmList[mid - 1] + sqmList[mid]) / 2);
         }
+
+        // Nombre de concurrents directs affichés
+        const nbConcurrents = dansCommune.length >= 2
+            ? dansCommune.length
+            : Math.min(18, Math.max(3, dansBassinSimilaire.length));
+
+        // 3. Pondérations métier Périgord Vert
+        let coef = 1.0;
+        let ajustementForfaitaire = 0;
+
+        // Type de bien
+        if (typeVal.includes('Pavillon')) coef += 0.04;
+        else if (typeVal.includes('Propriété')) coef += 0.06;
+        else if (typeVal.includes('bourg')) coef -= 0.05;
+
+        // État général
+        if (criteres.etat === 'Habitable de suite') coef += 0.08;
+        else if (criteres.etat === 'À rafraîchir') coef -= 0.10;
+        else if (criteres.etat === 'Rénovation complète') coef -= 0.32;
+
+        // Nombre de chambres
+        if (criteres.chambres === '1 ou 2 chambres') coef -= 0.05;
+        else if (criteres.chambres === '4 chambres') coef += 0.04;
+        else if (criteres.chambres === '5 chambres et +') coef += 0.07;
+
+        // Classe énergétique (DPE)
+        if (criteres.dpe === 'A / B / C') coef += 0.08;
+        else if (criteres.dpe === 'E') coef -= 0.05;
+        else if (criteres.dpe === 'F ou G') coef -= 0.13;
+
+        // Dépendances & atouts
+        if (criteres.atouts.includes('Garage / Grange')) coef += 0.05;
+        if (criteres.atouts.includes('Piscine')) coef += 0.08;
+
+        // Terrain
+        if (criteres.terrain === 'Moins de 500 m²') coef -= 0.04;
+        else if (criteres.terrain === '2 000 à 10 000 m²') coef += 0.05;
+        else if (criteres.terrain === 'Plus de 10 000 m²') coef += 0.09;
+
+        // Assainissement
+        if (criteres.assainissement === 'À revoir / Inconnu') {
+            ajustementForfaitaire -= 6000;
+        }
+
+        const valeurCentrale = (surfaceVal * baseSqmM2 * coef) + ajustementForfaitaire;
+        const prixBas = Math.max(30000, Math.round((valeurCentrale * 0.955) / 1000) * 1000);
+        const prixHaut = Math.max(prixBas + 8000, Math.round((valeurCentrale * 1.045) / 1000) * 1000);
+
+        return {
+            prixBas,
+            prixHaut,
+            moyenneM2: Math.round(baseSqmM2),
+            nbConcurrents,
+            totalBase: properties.length
+        };
     }
 
-    clone.querySelectorAll("script").forEach(s => s.remove());
-    const exportBtnClone = clone.querySelector("#btn-export-html");
-    if (exportBtnClone) exportBtnClone.remove();
+    // 4.9 Soumission, Croisement Base ECM V2 & Notification Complète
+    if (btnSubmit) {
+        btnSubmit.addEventListener('click', async () => {
+            const address = addressInput ? addressInput.value.trim() : '';
+            const name = nameInput ? nameInput.value.trim() : '';
+            const phone = phoneInputStep3 ? phoneInputStep3.value.trim() : '';
 
-    const syncStatusClone = clone.querySelector("#sync-status");
-    if (syncStatusClone) {
-        const today = new Date().toLocaleDateString("fr-FR");
-        syncStatusClone.textContent = `Archive étude du ${today}`;
+            if (!name) {
+                nameInput.focus();
+                alert("Merci d'indiquer votre prénom ou nom.");
+                return;
+            }
+
+            const cleanPhone = phone.replace(/\D/g, '');
+
+            const fauxNumeros = [
+                '0600000000', '0700000000', '0500000000',
+                '0612345678', '0712345678', '0512345678',
+                '0601020304', '0701020304', '0611223344',
+                '0699999999', '0799999999', '0666666666'
+            ];
+
+            const estMobileValide = /^(06|07)\d{8}$/.test(cleanPhone);
+            const estFixeLocalValide = /^05\d{8}$/.test(cleanPhone);
+            const estSuiteIdentique = /^(\d)\1{9}$/.test(cleanPhone);
+
+            if (!estMobileValide && !estFixeLocalValide) {
+                phoneInputStep3.focus();
+                alert("Merci d'indiquer un numéro joignable valide (commençant par 06, 07 ou 05).");
+                return;
+            }
+
+            if (fauxNumeros.includes(cleanPhone) || estSuiteIdentique) {
+                phoneInputStep3.focus();
+                alert("Ce numéro semble incorrect. Merci d'indiquer un vrai numéro pour valider la demande.");
+                return;
+            }
+
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = `<span>Analyse des biens ECM en cours</span><span class="loading-dots"><span></span><span></span><span></span></span>`;
+
+            const communeVal = communeInput ? communeInput.value.trim() : '';
+            const surfaceVal = surfaceInput ? parseInt(surfaceInput.value.trim(), 10) : 0;
+            const typeVal = typeHidden ? typeHidden.value : 'Maison';
+            const terrainVal = terrainSelect ? terrainSelect.value : '';
+            const chVal = chambresHidden ? chambresHidden.value : '3 chambres';
+            const etatVal = etatHidden ? etatHidden.value : 'Habitable de suite';
+            const dpeVal = dpeHidden ? dpeHidden.value : 'Inconnu';
+            const atoutsVal = atoutsHidden ? atoutsHidden.value : 'Aucun';
+            const assainVal = assainissementHidden ? assainissementHidden.value : 'Fosse conforme';
+
+            const criteresObj = {
+                etat: etatVal,
+                chambres: chVal,
+                dpe: dpeVal,
+                atouts: atoutsVal,
+                terrain: terrainVal,
+                assainissement: assainVal
+            };
+
+            // Chargement des biens réels depuis la Base ECM V2 (210+ annonces)
+            const properties = await chargerBaseECM();
+            const estResult = calculerEstimationDepuisBaseECM(properties, communeVal, surfaceVal, typeVal, criteresObj);
+
+            const badgeElem = document.getElementById('result-property-badge');
+            const inZoneBox = document.getElementById('result-in-zone');
+            const outZoneBox = document.getElementById('result-out-zone');
+            const tagsContainer = document.getElementById('result-criteria-tags');
+            const warningText = document.getElementById('result-warning-text');
+
+            if (badgeElem) badgeElem.textContent = `${typeVal} • ${surfaceVal} m² • ${chVal} • ${communeVal}`;
+
+            const fourchetteTexte = `${estResult.prixBas.toLocaleString('fr-FR')} € – ${estResult.prixHaut.toLocaleString('fr-FR')} €`;
+
+            document.getElementById('result-price-range').textContent = fourchetteTexte;
+            document.getElementById('result-avg-sqm').textContent = `${estResult.moyenneM2.toLocaleString('fr-FR')} €`;
+            document.getElementById('result-competition-count').textContent = estResult.nbConcurrents;
+
+            inZoneBox.style.display = 'block';
+            outZoneBox.style.display = 'none';
+
+            // Affichage des badges de critères retenus
+            if (tagsContainer) {
+                const tags = [
+                    `État : ${etatVal}`,
+                    `DPE : ${dpeVal}`,
+                    `Terrain : ${terrainVal}`,
+                    `Assainissement : ${assainVal}`
+                ];
+                if (atoutsVal !== 'Aucun') tags.push(`Atouts : ${atoutsVal}`);
+
+                tagsContainer.innerHTML = tags.map(t => `<span class="criteria-tag">${t}</span>`).join('');
+            }
+
+            // Message d'alerte dynamique selon le DPE
+            if (warningText) {
+                if (dpeVal === 'F ou G') {
+                    warningText.innerHTML = `Votre bien étant classé <strong>F ou G</strong>, une décote énergétique a déjà été intégrée. Une visite sur place permet d'évaluer le coût réel des travaux d'isolation/chauffage pour défendre votre prix net vendeur auprès des banques.`;
+                } else if (dpeVal === 'Inconnu') {
+                    warningText.innerHTML = `Votre DPE n'étant pas encore renseigné, le calcul est basé sur une classe moyenne (D). En Périgord Vert, un classement F ou G peut entraîner <strong>20 000 à 45 000 € d'écart</strong> : seule une analyse sur place permet de figer le prix exact.`;
+                } else {
+                    warningText.innerHTML = `Ce positionnement croise votre bien avec les <strong>${estResult.totalBase || 210} biens suivis</strong> dans l'Observatoire ECM du bassin de Nontron, en intégrant votre DPE (${dpeVal}) et vos prestations. Seule une visite sur place permet de figer le prix net vendeur précis.`;
+                }
+            }
+
+            // Notification NTFY immédiate avec tous les critères et la fourchette ECM
+            const adresseAffichee = address ? `${address} (${communeVal})` : `${communeVal} (adresse non renseignée)`;
+            const ntfyMessage = `[LP Estimation - Base ECM ${estResult.totalBase} biens]
+👤 ${name} - 📞 ${phone}
+📍 ${adresseAffichee}
+🏠 ${typeVal} • ${surfaceVal} m² • ${chVal} • Terrain: ${terrainVal}
+🔨 État: ${etatVal} • DPE: ${dpeVal}
+🌿 Atouts: ${atoutsVal} • Assainissement: ${assainVal}
+📊 Médiane secteur ECM: ${estResult.moyenneM2} €/m² (${estResult.nbConcurrents} concurrents)
+💰 Fourchette affinée: ${fourchetteTexte}`;
+
+            sendNtfy("Prospect Estimation : " + name, ntfyMessage, "house,euro", "high");
+
+            // --- CONVERSION GOOGLE ADS (Lead Simulateur Périgord Vert) ---
+            if (typeof gtag === 'function') {
+                gtag('event', 'conversion', {
+                    'send_to': 'AW-11242044118/wMtCCOKQyLgdENb1z_Ap',
+                    'value': 1.0,
+                    'currency': 'EUR'
+                });
+            }
+
+            // Transition vers l'écran résultat
+            step3.style.display = 'none';
+            stepResult.style.display = 'block';
+            if (stepIndicator) stepIndicator.textContent = 'Résultat';
+        });
     }
 
-    const htmlContent = "<!DOCTYPE html>\n" + clone.outerHTML;
-    const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
+    // --- 4.10 RECOMMENCER / MODIFIER L'ESTIMATION ---
+    const btnRestart = document.getElementById('btn-restart-estimation');
+    if (btnRestart) {
+        btnRestart.addEventListener('click', () => {
+            if (stepResult && step1) {
+                stepResult.style.display = 'none';
+                step1.style.display = 'block';
+                if (stepIndicator) stepIndicator.textContent = 'Étape 1 / 3';
+                if (btnSubmit) {
+                    btnSubmit.disabled = false;
+                    btnSubmit.innerHTML = "Afficher ma fourchette maintenant →";
+                }
+            }
+        });
+    }
 
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `Observatoire_DVF_${communeSlug}_Ref-${refSlug}.html`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-}
+});
