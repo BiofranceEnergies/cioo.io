@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lecteur d'Archive IziMail / Zimbra</title>
+<title>Lecteur & Extracteur IziMail / Zimbra</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
 <style>
   :root {
@@ -11,10 +11,11 @@
     --dark: #1e293b;
     --bg: #f8fafc;
     --border: #e2e8f0;
+    --accent: #0284c7;
   }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, -apple-system, sans-serif; height: 100vh; display: flex; flex-direction: column; color: #1e293b; background: var(--bg); }
-  
+
   /* Écran d'accueil / dépôt de fichier */
   #dropZone {
     flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -23,7 +24,7 @@
   }
   #dropZone.hover { border-color: var(--primary); background: #fdf2f8; }
   #dropZone h1 { margin: 0 0 12px 0; font-size: 24px; color: var(--dark); }
-  #dropZone p { color: #64748b; max-width: 480px; line-height: 1.5; margin-bottom: 24px; }
+  #dropZone p { color: #64748b; max-width: 500px; line-height: 1.5; margin-bottom: 24px; }
   .btn-upload {
     background: var(--primary); color: #fff; border: none; padding: 12px 24px;
     border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer;
@@ -34,49 +35,95 @@
   /* Interface principale */
   #app { display: none; flex-direction: column; height: 100vh; }
   header {
-    background: var(--dark); color: #fff; padding: 12px 20px;
-    display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    background: var(--dark); color: #fff; padding: 10px 16px;
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
   }
-  header strong { font-size: 16px; margin-right: 8px; color: #fff; }
+  header strong { font-size: 16px; margin-right: 4px; color: #fff; }
   #searchInput {
-    flex: 1; min-width: 260px; padding: 9px 14px; border-radius: 6px;
+    flex: 1; min-width: 220px; padding: 8px 12px; border-radius: 6px;
     border: none; font-size: 14px; outline: none;
   }
-  select { padding: 9px 12px; border-radius: 6px; border: none; font-size: 14px; background: #fff; }
-  label.chk { font-size: 13px; display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
-  .badge { background: var(--primary); padding: 5px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; }
+  select { padding: 8px 10px; border-radius: 6px; border: none; font-size: 13px; background: #fff; }
+  label.chk { font-size: 13px; display: flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
+  .badge { background: var(--primary); padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 600; }
+  .btn-extract {
+    background: #10b981; color: #fff; border: none; padding: 8px 14px;
+    border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  .btn-extract:hover { background: #059669; }
   .btn-reset { background: #334155; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
 
-  .workspace { display: flex; flex: 1; overflow: hidden; }
-  .mail-list { width: 38%; min-width: 320px; border-right: 1px solid var(--border); overflow-y: auto; background: #fff; }
-  .mail-item { padding: 14px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.1s; }
-  .mail-item:hover { background: #f1f5f9; }
-  .mail-item.active { background: #fdf2f8; border-left: 4px solid var(--primary); }
-  .item-meta { display: flex; justify-content: space-between; font-size: 12px; color: #64748b; margin-bottom: 4px; }
-  .item-folder { background: #e2e8f0; color: #334155; padding: 1px 6px; border-radius: 4px; font-weight: 500; }
-  .item-subject { font-weight: 600; font-size: 14px; margin-bottom: 4px; color: #0f172a; }
-  .item-sender { font-size: 13px; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Barre de sélection rapide */
+  .subbar {
+    background: #f1f5f9; border-bottom: 1px solid var(--border); padding: 6px 16px;
+    display: flex; align-items: center; gap: 14px; font-size: 12px; color: #475569;
+  }
+  .subbar button {
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 4px; padding: 3px 8px;
+    font-size: 12px; cursor: pointer; color: #334155;
+  }
+  .subbar button:hover { background: #e2e8f0; }
 
-  .mail-viewer { flex: 1; padding: 28px; overflow-y: auto; background: #fff; }
-  .viewer-empty { color: #94a3b8; text-align: center; margin-top: 20%; font-size: 16px; }
-  .viewer-header { border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; }
-  .viewer-header h2 { margin: 0 0 12px 0; font-size: 20px; color: #0f172a; }
+  .workspace { display: flex; flex: 1; overflow: hidden; }
+  .mail-list { width: 38%; min-width: 330px; border-right: 1px solid var(--border); overflow-y: auto; background: #fff; }
+  .mail-item {
+    padding: 12px 14px; border-bottom: 1px solid var(--border); cursor: pointer;
+    transition: background 0.1s; display: flex; gap: 10px; align-items: flex-start;
+  }
+  .mail-item:hover { background: #f8fafc; }
+  .mail-item.active { background: #fdf2f8; border-left: 4px solid var(--primary); }
+  .mail-item input[type="checkbox"] { margin-top: 3px; cursor: pointer; accent-color: var(--primary); width: 15px; height: 15px; }
+  .item-content { flex: 1; min-width: 0; }
+  .item-meta { display: flex; justify-content: space-between; font-size: 11px; color: #64748b; margin-bottom: 3px; }
+  .item-folder { background: #e2e8f0; color: #334155; padding: 1px 6px; border-radius: 4px; font-weight: 500; }
+  .item-subject { font-weight: 600; font-size: 13.5px; margin-bottom: 3px; color: #0f172a; }
+  .item-sender { font-size: 12.5px; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .mail-viewer { flex: 1; padding: 24px 28px; overflow-y: auto; background: #fff; }
+  .viewer-empty { color: #94a3b8; text-align: center; margin-top: 20%; font-size: 15px; }
+  .viewer-header { border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 18px; }
+  .viewer-header h2 { margin: 0 0 10px 0; font-size: 19px; color: #0f172a; }
   .viewer-row { font-size: 13px; color: #475569; margin: 4px 0; }
-  .pj-list { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .pj-list { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
   .pj-btn {
-    background: #f1f5f9; border: 1px solid #cbd5e1; padding: 6px 12px; border-radius: 6px;
-    font-size: 13px; color: #1e293b; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    background: #f1f5f9; border: 1px solid #cbd5e1; padding: 5px 10px; border-radius: 6px;
+    font-size: 12.5px; color: #1e293b; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
   }
   .pj-btn:hover { background: #e2e8f0; }
-  .viewer-body { font-size: 15px; line-height: 1.6; color: #1e293b; overflow-x: auto; }
+  .viewer-body { font-size: 14.5px; line-height: 1.6; color: #1e293b; overflow-x: auto; }
   mark { background: #fef08a; color: #000; padding: 0 2px; border-radius: 2px; }
+
+  /* Modale d'extraction */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+    align-items: center; justify-content: center; z-index: 100; padding: 16px;
+  }
+  .modal {
+    background: #fff; border-radius: 12px; max-width: 720px; width: 100%;
+    padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); max-height: 90vh; display: flex; flex-direction: column;
+  }
+  .modal h3 { margin: 0 0 8px 0; font-size: 18px; color: var(--dark); }
+  .modal p { margin: 0 0 16px 0; font-size: 13.5px; color: #475569; }
+  .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .modal-field label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+  .modal-field input[type="text"] { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
+  .preview-box {
+    flex: 1; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px;
+    margin: 10px 0 16px 0; font-size: 12.5px; max-height: 260px;
+  }
+  .preview-box table { width: 100%; border-collapse: collapse; }
+  .preview-box th, .preview-box td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+  .preview-box th { background: #f8fafc; position: sticky; top: 0; font-weight: 600; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+  .btn-cancel { background: #e2e8f0; color: #1e293b; border: none; padding: 9px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  .btn-download { background: #10b981; color: #fff; border: none; padding: 9px 18px; border-radius: 6px; cursor: pointer; font-weight: 600; }
 </style>
 </head>
 <body>
 
 <div id="dropZone">
-  <h1>Lecteur d'Archive IziMail</h1>
-  <p>Glisse ton fichier d'exportation <strong>.tgz</strong> ici (ou clique sur le bouton) pour explorer et rechercher tes messages. Tout reste 100 % privé sur ton ordinateur.</p>
+  <h1>Lecteur & Extracteur IziMail</h1>
+  <p>Glisse ton fichier d'exportation <strong>.tgz</strong> ici (ou clique sur le bouton) pour explorer tes messages et exporter les coordonnées (noms, e-mails, téléphones) en tableau CSV. Tout reste 100 % privé sur ton ordinateur.</p>
   <input type="file" id="fileInput" accept=".tgz,.tar.gz" style="display:none">
   <button class="btn-upload" onclick="document.getElementById('fileInput').click()">Choisir le fichier .tgz</button>
   <div id="loader">Décompression et indexation des e-mails en cours...</div>
@@ -89,10 +136,17 @@
     <select id="folderFilter">
       <option value="">Tous les dossiers</option>
     </select>
-    <label class="chk"><input type="checkbox" id="pjFilter"> Pièces jointes uniquement</label>
+    <label class="chk"><input type="checkbox" id="pjFilter"> Pièces jointes</label>
     <span class="badge" id="counter">0 mail</span>
+    <button class="btn-extract" onclick="openExtractModal()">Extraire contacts (CSV)</button>
     <button class="btn-reset" onclick="location.reload()">Changer de fichier</button>
   </header>
+  <div class="subbar">
+    <span>Sélection manuelle :</span>
+    <button onclick="toggleSelectVisible(true)">Tout cocher (affichés)</button>
+    <button onclick="toggleSelectVisible(false)">Tout décocher</button>
+    <span id="selectedCount" style="font-weight:600;color:#0f172a;">0 sélectionné (si aucun coché, l'export prend tous les mails affichés)</span>
+  </div>
   <div class="workspace">
     <div class="mail-list" id="mailList"></div>
     <div class="mail-viewer" id="mailViewer">
@@ -101,9 +155,39 @@
   </div>
 </div>
 
+<!-- Fenêtre d'extraction CSV -->
+<div class="modal-backdrop" id="extractModal">
+  <div class="modal">
+    <h3>Exporter les contacts en fichier CSV (Excel / Google Sheets)</h3>
+    <p id="extractScopeInfo">Analyse en cours...</p>
+    <div class="modal-grid">
+      <div class="modal-field">
+        <label>Exclure mes propres e-mails / domaines (séparés par virgule)</label>
+        <input type="text" id="excludeEmails" placeholder="ex: proprietes-privees.com, monnom@gmail.com" oninput="refreshExtractionPreview()">
+      </div>
+      <div class="modal-field">
+        <label>Exclure mes propres téléphones (séparés par virgule)</label>
+        <input type="text" id="excludePhones" placeholder="ex: 06 12 34 56 78" oninput="refreshExtractionPreview()">
+      </div>
+    </div>
+    <label class="chk" style="color:#1e293b;font-weight:500;">
+      <input type="checkbox" id="dedupeCheck" checked onchange="refreshExtractionPreview()">
+      Dédoublonner automatiquement (garder une seule ligne par contact unique)
+    </label>
+    <div class="preview-box" id="previewTableContainer"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeExtractModal()">Fermer</button>
+      <button class="btn-download" onclick="downloadContactsCsv()">Télécharger le CSV</button>
+    </div>
+  </div>
+</div>
+
 <script>
 let allMails = [];
+let currentFilteredMails = [];
+let selectedIds = new Set();
 let currentActiveId = null;
+let lastExtractedRows = [];
 
 const dropZone = document.getElementById('dropZone');
 const fileInput = document.getElementById('fileInput');
@@ -126,7 +210,7 @@ async function processFile(file) {
     const buffer = await file.arrayBuffer();
     const tarData = pako.ungzip(new Uint8Array(buffer));
     const files = parseTar(tarData);
-    
+
     allMails = [];
     let idCounter = 0;
 
@@ -176,7 +260,9 @@ function parseTar(data) {
 
 function decodeMimeWord(str) {
   if (!str) return '';
-  return str.replace(/=\?([^?]+)\?([BQ])\?([^?]+)\?=/gi, (_, charset, encoding, text) => {
+  // Supprime les espaces entre deux blocs encodés adjacents RFC 2047
+  const joined = str.replace(/\?=\s+=\?/g, '?==?');
+  return joined.replace(/=\?([^?]+)\?([BQ])\?([^?]+)\?=/gi, (_, charset, encoding, text) => {
     try {
       if (encoding.toUpperCase() === 'B') {
         const bin = atob(text);
@@ -221,6 +307,7 @@ function decodeBody(rawBytes, transferEncoding, charset = 'utf-8') {
 }
 
 function parseHeaders(headerText) {
+  // Déplie proprement les en-têtes sur plusieurs lignes sans insérer d'espace parasite
   const unfolded = headerText.replace(/\r?\n[ \t]+/g, ' ');
   const headers = {};
   unfolded.split(/\r?\n/).forEach(line => {
@@ -283,6 +370,12 @@ function extractParts(rawBytes, headers, result) {
   }
 }
 
+function htmlToPlainText(htmlStr) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = htmlStr.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|li|h[1-6])>/gi, '\n');
+  return (tmp.textContent || tmp.innerText || '').replace(/\u00a0/g, ' ');
+}
+
 function parseEml(rawBytes, path, id) {
   const fullStr = new TextDecoder('latin1').decode(rawBytes);
   const splitIdx = fullStr.search(/\r?\n\r?\n/);
@@ -295,27 +388,35 @@ function parseEml(rawBytes, path, id) {
   const result = { html: '', text: '', attachments: [] };
   extractParts(bodyBytes, headers, result);
 
+  // Nettoyage des dossiers Zimbra (ex: Inbox!1 -> Inbox)
   const folderParts = path.split('/');
   folderParts.pop();
-  const folder = folderParts.join('/') || 'Racine';
+  const rawFolder = folderParts.join('/') || 'Racine';
+  const folder = rawFolder.replace(/!\d+/g, '');
 
   const dateRaw = headers['date'] || '';
   const ts = Date.parse(dateRaw) || 0;
   const dateFormatted = ts ? new Date(ts).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : dateRaw;
 
-  const plainSearch = result.text || result.html.replace(/<[^>]+>/g, ' ');
+  const plainText = result.text || htmlToPlainText(result.html);
+  const fromClean = decodeMimeWord(headers['from'] || '(Inconnu)');
+  const toClean = decodeMimeWord(headers['to'] || '');
+  const replyToClean = decodeMimeWord(headers['reply-to'] || '');
+  const subjectClean = decodeMimeWord(headers['subject'] || '(Sans objet)');
 
   return {
     id,
     folder,
     date: dateFormatted,
     timestamp: ts,
-    from: decodeMimeWord(headers['from'] || '(Inconnu)'),
-    to: decodeMimeWord(headers['to'] || ''),
-    subject: decodeMimeWord(headers['subject'] || '(Sans objet)'),
+    from: fromClean,
+    to: toClean,
+    replyTo: replyToClean,
+    subject: subjectClean,
     html: result.html,
     text: result.text,
-    searchIndex: (decodeMimeWord(headers['subject'] || '') + ' ' + decodeMimeWord(headers['from'] || '') + ' ' + decodeMimeWord(headers['to'] || '') + ' ' + plainSearch).toLowerCase(),
+    plainText: plainText,
+    searchIndex: (subjectClean + ' ' + fromClean + ' ' + toClean + ' ' + replyToClean + ' ' + plainText).toLowerCase(),
     attachments: result.attachments
   };
 }
@@ -332,7 +433,7 @@ function populateFolders() {
 }
 
 function escapeHtml(str) {
-  return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
 
 function renderList() {
@@ -340,33 +441,58 @@ function renderList() {
   const folder = document.getElementById('folderFilter').value;
   const onlyPj = document.getElementById('pjFilter').checked;
 
-  const filtered = allMails.filter(m => {
+  currentFilteredMails = allMails.filter(m => {
     if (folder && m.folder !== folder) return false;
     if (onlyPj && m.attachments.length === 0) return false;
     if (query && !m.searchIndex.includes(query)) return false;
     return true;
   });
 
-  document.getElementById('counter').textContent = `${filtered.length} mail${filtered.length > 1 ? 's' : ''}`;
+  document.getElementById('counter').textContent = `${currentFilteredMails.length} mail${currentFilteredMails.length > 1 ? 's' : ''}`;
   const listEl = document.getElementById('mailList');
 
-  listEl.innerHTML = filtered.map(m => `
+  listEl.innerHTML = currentFilteredMails.map(m => `
     <div class="mail-item ${m.id === currentActiveId ? 'active' : ''}" onclick="openMail(${m.id})">
-      <div class="item-meta">
-        <span class="item-folder">${escapeHtml(m.folder)}</span>
-        <span>${escapeHtml(m.date)}</span>
+      <input type="checkbox" ${selectedIds.has(m.id) ? 'checked' : ''} onclick="toggleMailCheck(event, ${m.id})">
+      <div class="item-content">
+        <div class="item-meta">
+          <span class="item-folder">${escapeHtml(m.folder)}</span>
+          <span>${escapeHtml(m.date)}</span>
+        </div>
+        <div class="item-subject">${m.attachments.length ? '📎 ' : ''}${escapeHtml(m.subject)}</div>
+        <div class="item-sender">${escapeHtml(m.from)}</div>
       </div>
-      <div class="item-subject">${m.attachments.length ? '📎 ' : ''}${escapeHtml(m.subject)}</div>
-      <div class="item-sender">${escapeHtml(m.from)}</div>
     </div>
   `).join('');
+  updateSelectedCounter();
+}
+
+function toggleMailCheck(event, id) {
+  event.stopPropagation();
+  if (event.target.checked) selectedIds.add(id);
+  else selectedIds.delete(id);
+  updateSelectedCounter();
+}
+
+function toggleSelectVisible(check) {
+  currentFilteredMails.forEach(m => {
+    if (check) selectedIds.add(m.id);
+    else selectedIds.delete(m.id);
+  });
+  renderList();
+}
+
+function updateSelectedCounter() {
+  const el = document.getElementById('selectedCount');
+  el.textContent = selectedIds.size > 0
+    ? `${selectedIds.size} mail(s) coché(s) prêt(s) pour l'export`
+    : `0 coché (l'export prendra les ${currentFilteredMails.length} mails affichés)`;
 }
 
 function highlightText(htmlOrText, query, isHtml) {
   if (!query) return isHtml ? htmlOrText : `<pre style="white-space:pre-wrap;font-family:inherit;">${escapeHtml(htmlOrText)}</pre>`;
   const safeQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const regex = new RegExp(`(${safeQuery})`, 'gi');
-  
   if (!isHtml) {
     return `<pre style="white-space:pre-wrap;font-family:inherit;">${escapeHtml(htmlOrText).replace(regex, '<mark>$1</mark>')}</pre>`;
   }
@@ -393,11 +519,187 @@ function openMail(id) {
       <h2>${escapeHtml(m.subject)}</h2>
       <div class="viewer-row"><strong>De :</strong> ${escapeHtml(m.from)}</div>
       <div class="viewer-row"><strong>À :</strong> ${escapeHtml(m.to)}</div>
+      ${m.replyTo ? `<div class="viewer-row"><strong>Répondre à :</strong> ${escapeHtml(m.replyTo)}</div>` : ''}
       <div class="viewer-row"><strong>Date :</strong> ${escapeHtml(m.date)} &nbsp;|&nbsp; <strong>Dossier :</strong> ${escapeHtml(m.folder)}</div>
       ${pjHtml}
     </div>
     <div class="viewer-body">${bodyContent}</div>
   `;
+}
+
+/* --- MODULE D'EXTRACTION DE CONTACTS --- */
+function parseNameAndEmail(headerField) {
+  const match = headerField.match(/^(?:"?([^"<]+)"?\s*)?<?([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})>?$/);
+  if (match) {
+    return { name: (match[1] || '').trim(), email: match[2].toLowerCase() };
+  }
+  const emailOnly = headerField.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+  return { name: '', email: emailOnly ? emailOnly[0].toLowerCase() : '' };
+}
+
+function extractFrenchPhones(text) {
+  const regex = /(?:(?:\+|00)33[\s.-]*\(0\)[\s.-]*|(?:\+|00)33[\s.-]*|0)[1-9](?:[\s.-]*\d{2}){4}/g;
+  const matches = text.match(regex) || [];
+  const normalized = new Set();
+  matches.forEach(raw => {
+    let digits = raw.replace(/[^\d]/g, '');
+    if (digits.startsWith('0033')) digits = '0' + digits.slice(4);
+    else if (digits.startsWith('33') && digits.length === 11) digits = '0' + digits.slice(2);
+    if (digits.length === 10 && digits.startsWith('0')) {
+      normalized.add(digits.replace(/(\d{2})(?=\d)/g, '$1 ').trim());
+    }
+  });
+  return [...normalized];
+}
+
+function extractEmailsFromBody(text) {
+  const matches = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || [];
+  return [...new Set(matches.map(e => e.toLowerCase()))];
+}
+
+function extractFormName(text) {
+  const m = text.match(/(?:Nom(?:\s+et\s+pr[ée]nom)?|Pr[ée]nom|Client|Contact|Exp[ée]diteur)\s*[:\-]\s*([^\r\n]{2,45})/i);
+  if (m && !m[1].includes('@')) return m[1].trim();
+  return '';
+}
+
+function openExtractModal() {
+  document.getElementById('extractModal').style.display = 'flex';
+  refreshExtractionPreview();
+}
+
+function closeExtractModal() {
+  document.getElementById('extractModal').style.display = 'none';
+}
+
+function refreshExtractionPreview() {
+  const sourceMails = selectedIds.size > 0
+    ? allMails.filter(m => selectedIds.has(m.id))
+    : currentFilteredMails;
+
+  const exclEmails = document.getElementById('excludeEmails').value
+    .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+  const exclPhones = document.getElementById('excludePhones').value
+    .split(',').map(s => s.replace(/[^\d]/g, '')).filter(Boolean);
+  const dedupe = document.getElementById('dedupeCheck').checked;
+
+  const isExcludedEmail = (em) => !em || exclEmails.some(ex => em.includes(ex));
+  const isExcludedPhone = (ph) => {
+    const d = ph.replace(/[^\d]/g, '');
+    return exclPhones.some(ex => d.endsWith(ex.slice(-9)));
+  };
+
+  let rawRows = [];
+
+  sourceMails.forEach(m => {
+    const fromParsed = parseNameAndEmail(m.from);
+    const replyParsed = parseNameAndEmail(m.replyTo);
+    const bodyEmails = extractEmailsFromBody(m.plainText);
+    const bodyPhones = extractFrenchPhones(m.plainText).filter(p => !isExcludedPhone(p));
+    const formName = extractFormName(m.plainText);
+
+    const candidateEmails = new Set();
+    if (!isExcludedEmail(replyParsed.email)) candidateEmails.add(replyParsed.email);
+    if (!isExcludedEmail(fromParsed.email)) candidateEmails.add(fromParsed.email);
+    bodyEmails.forEach(em => { if (!isExcludedEmail(em)) candidateEmails.add(em); });
+
+    const bestName = formName || replyParsed.name || fromParsed.name || '';
+    const emailList = [...candidateEmails];
+
+    if (emailList.length > 0 || bodyPhones.length > 0) {
+      rawRows.push({
+        date: m.date,
+        name: bestName,
+        emails: emailList.join(', '),
+        phones: bodyPhones.join(', '),
+        subject: m.subject,
+        folder: m.folder
+      });
+    }
+  });
+
+  if (dedupe) {
+    const seen = new Map();
+    rawRows.forEach(r => {
+      const key = (r.emails.split(',')[0] || r.phones.split(',')[0] || r.name).toLowerCase();
+      if (!key) return;
+      if (!seen.has(key)) {
+        seen.set(key, { ...r });
+      } else {
+        const existing = seen.get(key);
+        if (!existing.name && r.name) existing.name = r.name;
+        if (r.phones && !existing.phones.includes(r.phones)) {
+          existing.phones = existing.phones ? existing.phones + ', ' + r.phones : r.phones;
+        }
+        if (r.emails && !existing.emails.includes(r.emails)) {
+          existing.emails = existing.emails ? existing.emails + ', ' + r.emails : r.emails;
+        }
+      }
+    });
+    lastExtractedRows = [...seen.values()];
+  } else {
+    lastExtractedRows = rawRows;
+  }
+
+  document.getElementById('extractScopeInfo').textContent =
+    `${sourceMails.length} mail(s) analysé(s) → ${lastExtractedRows.length} contact(s) détecté(s).`;
+
+  const container = document.getElementById('previewTableContainer');
+  if (!lastExtractedRows.length) {
+    container.innerHTML = `<p style="padding:16px;color:#64748b;">Aucun contact trouvé avec les filtres actuels.</p>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Nom / Libellé</th>
+          <th>E-mail(s)</th>
+          <th>Téléphone(s)</th>
+          <th>Objet</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${lastExtractedRows.slice(0, 50).map(r => `
+          <tr>
+            <td>${escapeHtml(r.date)}</td>
+            <td>${escapeHtml(r.name)}</td>
+            <td>${escapeHtml(r.emails)}</td>
+            <td>${escapeHtml(r.phones)}</td>
+            <td>${escapeHtml(r.subject)}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function downloadContactsCsv() {
+  if (!lastExtractedRows.length) return alert("Aucune donnée à exporter.");
+  const sep = ';';
+  const escapeCsv = (val) => `"${String(val || '').replace(/"/g, '""')}"`;
+  const headers = ['Date', 'Nom / Libellé', 'E-mail(s)', 'Téléphone(s)', 'Objet du mail', 'Dossier'];
+  const lines = [
+    headers.join(sep),
+    ...lastExtractedRows.map(r => [
+      escapeCsv(r.date),
+      escapeCsv(r.name),
+      escapeCsv(r.emails),
+      escapeCsv(r.phones),
+      escapeCsv(r.subject),
+      escapeCsv(r.folder)
+    ].join(sep))
+  ];
+
+  const csvContent = '\uFEFF' + lines.join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Extraction_Contacts_IziMail_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
 }
 
 document.getElementById('searchInput').addEventListener('input', renderList);
