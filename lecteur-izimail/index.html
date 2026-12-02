@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lecteur d'Archive IziMail / Zimbra</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+<style>
+  :root {
+    --primary: #e6007e;
+    --dark: #1e293b;
+    --bg: #f8fafc;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; height: 100vh; display: flex; flex-direction: column; color: #1e293b; background: var(--bg); }
+  
+  /* Écran d'accueil / dépôt de fichier */
+  #dropZone {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 3px dashed #cbd5e1; margin: 24px; border-radius: 16px; background: #fff;
+    text-align: center; padding: 32px; transition: 0.2s; cursor: pointer;
+  }
+  #dropZone.hover { border-color: var(--primary); background: #fdf2f8; }
+  #dropZone h1 { margin: 0 0 12px 0; font-size: 24px; color: var(--dark); }
+  #dropZone p { color: #64748b; max-width: 480px; line-height: 1.5; margin-bottom: 24px; }
+  .btn-upload {
+    background: var(--primary); color: #fff; border: none; padding: 12px 24px;
+    border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer;
+  }
+  .btn-upload:hover { opacity: 0.9; }
+  #loader { display: none; margin-top: 16px; font-weight: 600; color: var(--primary); }
+
+  /* Interface principale */
+  #app { display: none; flex-direction: column; height: 100vh; }
+  header {
+    background: var(--dark); color: #fff; padding: 12px 20px;
+    display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+  }
+  header strong { font-size: 16px; margin-right: 8px; color: #fff; }
+  #searchInput {
+    flex: 1; min-width: 260px; padding: 9px 14px; border-radius: 6px;
+    border: none; font-size: 14px; outline: none;
+  }
+  select { padding: 9px 12px; border-radius: 6px; border: none; font-size: 14px; background: #fff; }
+  label.chk { font-size: 13px; display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+  .badge { background: var(--primary); padding: 5px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; }
+  .btn-reset { background: #334155; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+
+  .workspace { display: flex; flex: 1; overflow: hidden; }
+  .mail-list { width: 38%; min-width: 320px; border-right: 1px solid var(--border); overflow-y: auto; background: #fff; }
+  .mail-item { padding: 14px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.1s; }
+  .mail-item:hover { background: #f1f5f9; }
+  .mail-item.active { background: #fdf2f8; border-left: 4px solid var(--primary); }
+  .item-meta { display: flex; justify-content: space-between; font-size: 12px; color: #64748b; margin-bottom: 4px; }
+  .item-folder { background: #e2e8f0; color: #334155; padding: 1px 6px; border-radius: 4px; font-weight: 500; }
+  .item-subject { font-weight: 600; font-size: 14px; margin-bottom: 4px; color: #0f172a; }
+  .item-sender { font-size: 13px; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .mail-viewer { flex: 1; padding: 28px; overflow-y: auto; background: #fff; }
+  .viewer-empty { color: #94a3b8; text-align: center; margin-top: 20%; font-size: 16px; }
+  .viewer-header { border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; }
+  .viewer-header h2 { margin: 0 0 12px 0; font-size: 20px; color: #0f172a; }
+  .viewer-row { font-size: 13px; color: #475569; margin: 4px 0; }
+  .pj-list { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .pj-btn {
+    background: #f1f5f9; border: 1px solid #cbd5e1; padding: 6px 12px; border-radius: 6px;
+    font-size: 13px; color: #1e293b; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  }
+  .pj-btn:hover { background: #e2e8f0; }
+  .viewer-body { font-size: 15px; line-height: 1.6; color: #1e293b; overflow-x: auto; }
+  mark { background: #fef08a; color: #000; padding: 0 2px; border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div id="dropZone">
+  <h1>Lecteur d'Archive IziMail</h1>
+  <p>Glisse ton fichier d'exportation <strong>.tgz</strong> ici (ou clique sur le bouton) pour explorer et rechercher tes messages. Tout reste 100 % privé sur ton ordinateur.</p>
+  <input type="file" id="fileInput" accept=".tgz,.tar.gz" style="display:none">
+  <button class="btn-upload" onclick="document.getElementById('fileInput').click()">Choisir le fichier .tgz</button>
+  <div id="loader">Décompression et indexation des e-mails en cours...</div>
+</div>
+
+<div id="app">
+  <header>
+    <strong>IziMail</strong>
+    <input type="text" id="searchInput" placeholder="Rechercher par mot-clé (objet, expéditeur, contenu)...">
+    <select id="folderFilter">
+      <option value="">Tous les dossiers</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="pjFilter"> Pièces jointes uniquement</label>
+    <span class="badge" id="counter">0 mail</span>
+    <button class="btn-reset" onclick="location.reload()">Changer de fichier</button>
+  </header>
+  <div class="workspace">
+    <div class="mail-list" id="mailList"></div>
+    <div class="mail-viewer" id="mailViewer">
+      <div class="viewer-empty">Sélectionne un message dans la liste à gauche pour l'afficher.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+let allMails = [];
+let currentActiveId = null;
+
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const loader = document.getElementById('loader');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('hover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('hover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('hover');
+  if (e.dataTransfer.files.length) processFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => {
+  if (e.target.files.length) processFile(e.target.files[0]);
+});
+
+async function processFile(file) {
+  loader.style.display = 'block';
+  try {
+    const buffer = await file.arrayBuffer();
+    const tarData = pako.ungzip(new Uint8Array(buffer));
+    const files = parseTar(tarData);
+    
+    allMails = [];
+    let idCounter = 0;
+
+    for (const f of files) {
+      if (f.name.endsWith('.eml')) {
+        const parsed = parseEml(f.data, f.name, idCounter++);
+        allMails.push(parsed);
+      }
+    }
+
+    allMails.sort((a, b) => b.timestamp - a.timestamp);
+    populateFolders();
+    document.getElementById('dropZone').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    renderList();
+  } catch (err) {
+    alert("Erreur lors de la lecture de l'archive : " + err.message);
+    loader.style.display = 'none';
+  }
+}
+
+function parseTar(data) {
+  const files = [];
+  let offset = 0;
+  const decoder = new TextDecoder('utf-8');
+
+  while (offset + 512 <= data.length) {
+    const header = data.subarray(offset, offset + 512);
+    if (header[0] === 0) break;
+
+    let name = decoder.decode(header.subarray(0, 100)).replace(/\0.*$/, '');
+    const prefix = decoder.decode(header.subarray(345, 500)).replace(/\0.*$/, '');
+    if (prefix) name = prefix + '/' + name;
+
+    const sizeStr = decoder.decode(header.subarray(124, 136)).replace(/\0.*$/, '').trim();
+    const size = parseInt(sizeStr, 8) || 0;
+    const typeFlag = String.fromCharCode(header[156]);
+
+    offset += 512;
+    if ((typeFlag === '0' || typeFlag === '\0') && size > 0) {
+      files.push({ name, data: data.subarray(offset, offset + size) });
+    }
+    offset += Math.ceil(size / 512) * 512;
+  }
+  return files;
+}
+
+function decodeMimeWord(str) {
+  if (!str) return '';
+  return str.replace(/=\?([^?]+)\?([BQ])\?([^?]+)\?=/gi, (_, charset, encoding, text) => {
+    try {
+      if (encoding.toUpperCase() === 'B') {
+        const bin = atob(text);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder(charset).decode(bytes);
+      } else {
+        const qp = text.replace(/_/g, ' ').replace(/=([0-9A-F]{2})/gi, (__, hex) => String.fromCharCode(parseInt(hex, 16)));
+        const bytes = new Uint8Array(qp.length);
+        for (let i = 0; i < qp.length; i++) bytes[i] = qp.charCodeAt(i);
+        return new TextDecoder(charset).decode(bytes);
+      }
+    } catch { return text; }
+  });
+}
+
+function decodeBody(rawBytes, transferEncoding, charset = 'utf-8') {
+  let str = new TextDecoder('latin1').decode(rawBytes);
+  const enc = (transferEncoding || '').toLowerCase().trim();
+
+  if (enc === 'base64') {
+    const clean = str.replace(/\s+/g, '');
+    const bin = atob(clean);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    try { return new TextDecoder(charset).decode(bytes); } catch { return new TextDecoder('utf-8').decode(bytes); }
+  }
+  if (enc === 'quoted-printable') {
+    str = str.replace(/=\r?\n/g, '');
+    const bytes = [];
+    for (let i = 0; i < str.length; i++) {
+      if (str[i] === '=' && /^[0-9A-Fa-f]{2}$/.test(str.substr(i + 1, 2))) {
+        bytes.push(parseInt(str.substr(i + 1, 2), 16));
+        i += 2;
+      } else {
+        bytes.push(str.charCodeAt(i));
+      }
+    }
+    try { return new TextDecoder(charset).decode(new Uint8Array(bytes)); } catch { return new TextDecoder('utf-8').decode(new Uint8Array(bytes)); }
+  }
+  try { return new TextDecoder(charset).decode(rawBytes); } catch { return new TextDecoder('utf-8').decode(rawBytes); }
+}
+
+function parseHeaders(headerText) {
+  const unfolded = headerText.replace(/\r?\n[ \t]+/g, ' ');
+  const headers = {};
+  unfolded.split(/\r?\n/).forEach(line => {
+    const idx = line.indexOf(':');
+    if (idx > 0) {
+      const key = line.slice(0, idx).trim().toLowerCase();
+      const val = line.slice(idx + 1).trim();
+      headers[key] = headers[key] ? headers[key] + ', ' + val : val;
+    }
+  });
+  return headers;
+}
+
+function extractParts(rawBytes, headers, result) {
+  const ctype = headers['content-type'] || 'text/plain';
+  const cdisp = headers['content-disposition'] || '';
+  const cte = headers['content-transfer-encoding'] || '';
+  const boundaryMatch = ctype.match(/boundary="?([^";]+)"?/i);
+
+  if (boundaryMatch) {
+    const boundary = '--' + boundaryMatch[1];
+    const fullStr = new TextDecoder('latin1').decode(rawBytes);
+    const sections = fullStr.split(boundary);
+    for (let i = 1; i < sections.length; i++) {
+      if (sections[i].startsWith('--')) break;
+      const partStr = sections[i].replace(/^\r?\n/, '');
+      const splitIdx = partStr.search(/\r?\n\r?\n/);
+      if (splitIdx === -1) continue;
+      const partHeaders = parseHeaders(partStr.slice(0, splitIdx));
+      const bodyStr = partStr.slice(splitIdx).replace(/^\r?\n\r?\n/, '').replace(/\r?\n$/, '');
+      const partBytes = new Uint8Array(bodyStr.length);
+      for (let j = 0; j < bodyStr.length; j++) partBytes[j] = bodyStr.charCodeAt(j);
+      extractParts(partBytes, partHeaders, result);
+    }
+    return;
+  }
+
+  const charsetMatch = ctype.match(/charset="?([^";]+)"?/i);
+  const charset = charsetMatch ? charsetMatch[1] : 'utf-8';
+  const filenameMatch = (cdisp + ';' + ctype).match(/(?:filename|name)="?([^";\r\n]+)"?/i);
+
+  if (cdisp.toLowerCase().includes('attachment') || filenameMatch) {
+    const fname = decodeMimeWord(filenameMatch ? filenameMatch[1] : 'piece_jointe');
+    let fileBytes = rawBytes;
+    if (cte.toLowerCase().includes('base64')) {
+      const clean = new TextDecoder('latin1').decode(rawBytes).replace(/\s+/g, '');
+      try {
+        const bin = atob(clean);
+        fileBytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) fileBytes[i] = bin.charCodeAt(i);
+      } catch {}
+    }
+    const mime = ctype.split(';')[0].trim() || 'application/octet-stream';
+    const blob = new Blob([fileBytes], { type: mime });
+    result.attachments.push({ name: fname, url: URL.createObjectURL(blob) });
+  } else if (ctype.toLowerCase().includes('text/html') && !result.html) {
+    result.html = decodeBody(rawBytes, cte, charset);
+  } else if (ctype.toLowerCase().includes('text/plain') && !result.text) {
+    result.text = decodeBody(rawBytes, cte, charset);
+  }
+}
+
+function parseEml(rawBytes, path, id) {
+  const fullStr = new TextDecoder('latin1').decode(rawBytes);
+  const splitIdx = fullStr.search(/\r?\n\r?\n/);
+  const headerText = splitIdx !== -1 ? fullStr.slice(0, splitIdx) : fullStr;
+  const headers = parseHeaders(headerText);
+
+  const bodyStart = splitIdx !== -1 ? splitIdx + (fullStr[splitIdx] === '\r' ? 4 : 2) : rawBytes.length;
+  const bodyBytes = rawBytes.subarray(bodyStart);
+
+  const result = { html: '', text: '', attachments: [] };
+  extractParts(bodyBytes, headers, result);
+
+  const folderParts = path.split('/');
+  folderParts.pop();
+  const folder = folderParts.join('/') || 'Racine';
+
+  const dateRaw = headers['date'] || '';
+  const ts = Date.parse(dateRaw) || 0;
+  const dateFormatted = ts ? new Date(ts).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : dateRaw;
+
+  const plainSearch = result.text || result.html.replace(/<[^>]+>/g, ' ');
+
+  return {
+    id,
+    folder,
+    date: dateFormatted,
+    timestamp: ts,
+    from: decodeMimeWord(headers['from'] || '(Inconnu)'),
+    to: decodeMimeWord(headers['to'] || ''),
+    subject: decodeMimeWord(headers['subject'] || '(Sans objet)'),
+    html: result.html,
+    text: result.text,
+    searchIndex: (decodeMimeWord(headers['subject'] || '') + ' ' + decodeMimeWord(headers['from'] || '') + ' ' + decodeMimeWord(headers['to'] || '') + ' ' + plainSearch).toLowerCase(),
+    attachments: result.attachments
+  };
+}
+
+function populateFolders() {
+  const select = document.getElementById('folderFilter');
+  const folders = [...new Set(allMails.map(m => m.folder))].sort();
+  folders.forEach(f => {
+    const opt = document.createElement('option');
+    opt.value = f;
+    opt.textContent = f;
+    select.appendChild(opt);
+  });
+}
+
+function escapeHtml(str) {
+  return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+function renderList() {
+  const query = document.getElementById('searchInput').value.trim().toLowerCase();
+  const folder = document.getElementById('folderFilter').value;
+  const onlyPj = document.getElementById('pjFilter').checked;
+
+  const filtered = allMails.filter(m => {
+    if (folder && m.folder !== folder) return false;
+    if (onlyPj && m.attachments.length === 0) return false;
+    if (query && !m.searchIndex.includes(query)) return false;
+    return true;
+  });
+
+  document.getElementById('counter').textContent = `${filtered.length} mail${filtered.length > 1 ? 's' : ''}`;
+  const listEl = document.getElementById('mailList');
+
+  listEl.innerHTML = filtered.map(m => `
+    <div class="mail-item ${m.id === currentActiveId ? 'active' : ''}" onclick="openMail(${m.id})">
+      <div class="item-meta">
+        <span class="item-folder">${escapeHtml(m.folder)}</span>
+        <span>${escapeHtml(m.date)}</span>
+      </div>
+      <div class="item-subject">${m.attachments.length ? '📎 ' : ''}${escapeHtml(m.subject)}</div>
+      <div class="item-sender">${escapeHtml(m.from)}</div>
+    </div>
+  `).join('');
+}
+
+function highlightText(htmlOrText, query, isHtml) {
+  if (!query) return isHtml ? htmlOrText : `<pre style="white-space:pre-wrap;font-family:inherit;">${escapeHtml(htmlOrText)}</pre>`;
+  const safeQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(`(${safeQuery})`, 'gi');
+  
+  if (!isHtml) {
+    return `<pre style="white-space:pre-wrap;font-family:inherit;">${escapeHtml(htmlOrText).replace(regex, '<mark>$1</mark>')}</pre>`;
+  }
+  return htmlOrText.replace(/(>[^<]+<)/g, match => match.replace(regex, '<mark>$1</mark>'));
+}
+
+function openMail(id) {
+  currentActiveId = id;
+  renderList();
+  const m = allMails.find(x => x.id === id);
+  if (!m) return;
+
+  const query = document.getElementById('searchInput').value.trim();
+  const pjHtml = m.attachments.length
+    ? `<div class="pj-list">${m.attachments.map(a => `<a class="pj-btn" href="${a.url}" download="${escapeHtml(a.name)}">📎 ${escapeHtml(a.name)}</a>`).join('')}</div>`
+    : '';
+
+  const bodyContent = m.html
+    ? highlightText(m.html, query, true)
+    : highlightText(m.text || '(Message vide)', query, false);
+
+  document.getElementById('mailViewer').innerHTML = `
+    <div class="viewer-header">
+      <h2>${escapeHtml(m.subject)}</h2>
+      <div class="viewer-row"><strong>De :</strong> ${escapeHtml(m.from)}</div>
+      <div class="viewer-row"><strong>À :</strong> ${escapeHtml(m.to)}</div>
+      <div class="viewer-row"><strong>Date :</strong> ${escapeHtml(m.date)} &nbsp;|&nbsp; <strong>Dossier :</strong> ${escapeHtml(m.folder)}</div>
+      ${pjHtml}
+    </div>
+    <div class="viewer-body">${bodyContent}</div>
+  `;
+}
+
+document.getElementById('searchInput').addEventListener('input', renderList);
+document.getElementById('folderFilter').addEventListener('change', renderList);
+document.getElementById('pjFilter').addEventListener('change', renderList);
+</script>
+</body>
+</html>
