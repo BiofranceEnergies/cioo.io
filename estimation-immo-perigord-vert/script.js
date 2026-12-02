@@ -353,7 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 4.8 Calcul des pondérations métier Périgord Vert sur le socle ECM V2
+    // 4.8 Calcul des pondérations métier Périgord Vert sur le socle ECM V2 (fourchette resserrée ± 4,5 %)
     function appliquerPonderationsMetier(prixBasBase, prixHautBase, criteres) {
         let coef = 1.0;
         let ajustementForfaitaire = 0;
@@ -382,8 +382,12 @@ document.addEventListener('DOMContentLoaded', () => {
             ajustementForfaitaire -= 6000;
         }
 
-        const basAffine = Math.max(25000, Math.round(((prixBasBase * coef) + ajustementForfaitaire) / 1000) * 1000);
-        const hautAffine = Math.max(basAffine + 8000, Math.round(((prixHautBase * coef) + ajustementForfaitaire) / 1000) * 1000);
+        // Calcul sur la valeur médiane ECM + encadrement resserré à ± 4,5 %
+        const valeurMedianeBase = (prixBasBase + prixHautBase) / 2;
+        const valeurAffine = (valeurMedianeBase * coef) + ajustementForfaitaire;
+
+        const basAffine = Math.max(25000, Math.round((valeurAffine * 0.955) / 1000) * 1000);
+        const hautAffine = Math.max(basAffine + 6000, Math.round((valeurAffine * 1.045) / 1000) * 1000);
 
         return { prixBas: basAffine, prixHaut: hautAffine };
     }
