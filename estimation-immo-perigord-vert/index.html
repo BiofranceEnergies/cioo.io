@@ -45,7 +45,7 @@
                         </div>
                     </div>
                     <div class="badge">
-                        Propriétés Privées — <img src="https://raw.githubusercontent.com/BiofranceEnergies/cioo.io/1afdc48e2287b870b2cfa19ad009851d0e35f501/reseau-proprietes-privees-smat/pp_logo_FNAIM.webp" alt="FNAIM" class="badge-fnaim-icon">
+                        Propriétés Privées — Adhérent <img src="https://raw.githubusercontent.com/BiofranceEnergies/cioo.io/1afdc48e2287b870b2cfa19ad009851d0e35f501/reseau-proprietes-privees-smat/pp_logo_FNAIM.webp" alt="FNAIM" class="badge-fnaim-icon">
                     </div>
                 </div>
 
@@ -70,9 +70,9 @@
                         </div>
                     </li>
                     <li>
-                        <span class="kp-icon">⚡</span>
+                        <span class="kp-icon">🎯</span>
                         <div>
-                            <strong>Résultat en 1 minute :</strong> Fourchette net vendeur, nombre de concurrents directs et moyenne au m².
+                            <strong>Calcul affiné sur vos prestations :</strong> Intègre le DPE, le nombre de chambres, les dépendances (grange, piscine) et l'assainissement.
                         </div>
                     </li>
                     <li>
@@ -87,11 +87,14 @@
             <!-- COLONNE DROITE : CARTE SIMULATEUR -->
             <div class="hero-sim-card-col anim delay-1">
                 <div class="form-wrapper-card">
-                    <div class="form-badge">Baromètre Marché Local • 2026</div>
+                    <div class="form-header-top">
+                        <div class="form-badge">Baromètre Marché Local • 2026</div>
+                        <span class="step-indicator" id="step-indicator">Étape 1 / 3</span>
+                    </div>
                     <h2>Estimer mon bien en direct</h2>
-                    <p class="form-subtext">Renseignez les critères de votre maison pour afficher votre positionnement face au marché actuel.</p>
+                    <p class="form-subtext">Renseignez les caractéristiques de votre maison pour obtenir un positionnement affiné face au marché actuel.</p>
 
-                    <!-- ÉTAPE 1 : CRITÈRES DU BIEN -->
+                    <!-- ÉTAPE 1 : CARACTÉRISTIQUES PRINCIPALES -->
                     <div id="step-1" class="form-step active">
                         <div class="form-group">
                             <label for="commune">Commune ou code postal du bien</label>
@@ -126,32 +129,90 @@
                         </div>
 
                         <div class="form-group">
+                            <label>Nombre de chambres</label>
+                            <div class="pill-group pill-group-4" id="chambresGroup">
+                                <button type="button" class="pill-btn" data-value="1 ou 2 chambres">1 ou 2</button>
+                                <button type="button" class="pill-btn selected" data-value="3 chambres">3</button>
+                                <button type="button" class="pill-btn" data-value="4 chambres">4</button>
+                                <button type="button" class="pill-btn" data-value="5 chambres et +">5 et +</button>
+                            </div>
+                            <input type="hidden" id="nb_chambres" value="3 chambres">
+                        </div>
+
+                        <button type="button" id="btn-to-step-2" class="btn btn-primary full-width btn-glow">
+                            Continuer : État & prestations →
+                        </button>
+                    </div>
+
+                    <!-- ÉTAPE 2 : CRITÈRES TECHNIQUES & VALORISANTS -->
+                    <div id="step-2" class="form-step" style="display: none;">
+                        <div class="step-back-link">
+                            <button type="button" id="btn-back-to-step-1">← Retour aux caractéristiques</button>
+                        </div>
+
+                        <div class="step-summary-bar">
+                            <span id="summary-text-1">Maison pierre • 120 m² • 3 ch. • Nontron</span>
+                        </div>
+
+                        <div class="form-group">
                             <label>État général du bien</label>
-                            <div class="pill-group" id="etatBienGroup">
+                            <div class="pill-group pill-group-3" id="etatBienGroup">
                                 <button type="button" class="pill-btn selected" data-value="Habitable de suite">Habitable de suite</button>
                                 <button type="button" class="pill-btn" data-value="À rafraîchir">À rafraîchir</button>
-                                <button type="button" class="pill-btn" data-value="Rénovation complète">Gros travaux / Rénovation</button>
+                                <button type="button" class="pill-btn" data-value="Rénovation complète">Gros travaux</button>
                             </div>
                             <input type="hidden" id="etat_bien" value="Habitable de suite">
                         </div>
 
-                        <button type="button" id="btn-to-step-2" class="btn btn-primary full-width btn-glow">
-                            Calculer mon estimation locale →
+                        <div class="form-group">
+                            <label>Classe énergétique (DPE)</label>
+                            <div class="pill-group pill-group-5" id="dpeGroup">
+                                <button type="button" class="pill-btn" data-value="A / B / C">A-C</button>
+                                <button type="button" class="pill-btn" data-value="D">D</button>
+                                <button type="button" class="pill-btn" data-value="E">E</button>
+                                <button type="button" class="pill-btn" data-value="F ou G">F / G</button>
+                                <button type="button" class="pill-btn selected" data-value="Inconnu">Inconnu</button>
+                            </div>
+                            <input type="hidden" id="dpe_bien" value="Inconnu">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Dépendances & atouts extérieurs <span class="label-sub">(plusieurs choix possibles)</span></label>
+                            <div class="pill-group pill-group-3" id="atoutsGroup">
+                                <button type="button" class="pill-btn multi-pill" data-value="Garage / Grange">Garage / Grange</button>
+                                <button type="button" class="pill-btn multi-pill" data-value="Piscine">Piscine</button>
+                                <button type="button" class="pill-btn multi-pill selected" data-value="Aucun">Aucun</button>
+                            </div>
+                            <input type="hidden" id="atouts_bien" value="Aucun">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Assainissement</label>
+                            <div class="pill-group pill-group-3" id="assainissementGroup">
+                                <button type="button" class="pill-btn" data-value="Tout-à-l'égout">Tout-à-l'égout</button>
+                                <button type="button" class="pill-btn selected" data-value="Fosse conforme">Fosse conforme</button>
+                                <button type="button" class="pill-btn" data-value="À revoir / Inconnu">À revoir / Inconnu</button>
+                            </div>
+                            <input type="hidden" id="assainissement_bien" value="Fosse conforme">
+                        </div>
+
+                        <button type="button" id="btn-to-step-3" class="btn btn-primary full-width btn-glow">
+                            Finaliser mon estimation →
                         </button>
                     </div>
 
-                    <!-- ÉTAPE 2 : DÉBLOCAGE DU POSITIONNEMENT & COORDONNÉES -->
-                    <div id="step-2" class="form-step" style="display: none;">
+                    <!-- ÉTAPE 3 : DÉBLOCAGE DU POSITIONNEMENT & COORDONNÉES -->
+                    <div id="step-3" class="form-step" style="display: none;">
                         <div class="step-back-link">
-                            <button type="button" id="btn-back-to-step-1">← Modifier les critères</button>
+                            <button type="button" id="btn-back-to-step-2">← Modifier l'état & les prestations</button>
                         </div>
 
                         <div class="step-summary-bar">
-                            <span id="summary-text">Maison pierre • 120 m² • Nontron</span>
+                            <span id="summary-text-2">Maison pierre • 120 m² • 3 ch. • DPE Inconnu</span>
                         </div>
 
                         <div class="form-group" style="position: relative;">
-                            <label for="address_input">Secteur, lieu-dit ou rue (optionnel)</label>
+                            <label for="address_input">Secteur, lieu-dit ou rue <span class="label-sub">(optionnel)</span></label>
                             <input type="text" id="address_input" placeholder="Ex : Le Bourg, Les Granges, ou rue (facultatif)..." autocomplete="off">
                             <div id="address-suggestions" class="address-dropdown" style="display: none;"></div>
                             <small class="field-hint">Facultatif — permet d'affiner l'analyse de voisinage. Reste strictement confidentiel.</small>
@@ -174,7 +235,7 @@
                         <small class="privacy-note">🔒 Affichage immédiat • Zéro démarchage automatisé.</small>
                     </div>
 
-                    <!-- ÉTAPE 3 : RÉSULTAT DU POSITIONNEMENT -->
+                    <!-- ÉTAPE 4 : RÉSULTAT DU POSITIONNEMENT -->
                     <div id="step-result" class="form-step" style="display: none;">
                         <div class="result-header">
                             <div class="result-check-icon">✓</div>
@@ -184,9 +245,9 @@
 
                         <div id="result-in-zone">
                             <div class="price-box">
-                                <span class="price-label">Fourchette de positionnement constatée :</span>
+                                <span class="price-label">Fourchette affinée constatée :</span>
                                 <div class="price-value" id="result-price-range">145 000 € – 165 000 €</div>
-                                <span class="price-sub">Estimation indicative en prix net vendeur</span>
+                                <span class="price-sub">Estimation indicative en prix net vendeur (critères intégrés)</span>
                             </div>
 
                             <div class="market-stats">
@@ -196,13 +257,15 @@
                                 </div>
                                 <div class="stat-item">
                                     <strong id="result-avg-sqm">1 380 €</strong>
-                                    <span>Moyenne affichée / m²</span>
+                                    <span>Base secteur / m²</span>
                                 </div>
                             </div>
 
-                            <div class="result-warning-box">
+                            <div class="result-criteria-tags" id="result-criteria-tags"></div>
+
+                            <div class="result-warning-box" id="result-warning-box">
                                 <strong>⚠️ Réalité terrain en Périgord Vert :</strong>
-                                <p>Ce positionnement statistique ne remplace pas l'impact direct du <strong>DPE (note énergétique) :</strong> un classement F ou G peut entraîner 20 000 à 50 000 € de décote ou bloquer le prêt de l'acquéreur. Seule une analyse sur place (énergie, assainissement, toiture) permet de figer le prix net vendeur.</p>
+                                <p id="result-warning-text">Ce positionnement statistique intègre vos critères déclaratifs. Seule une visite technique sur place (toiture, humidité, exposition, environnement immédiat) permet de figer le prix net vendeur précis.</p>
                             </div>
                         </div>
 
