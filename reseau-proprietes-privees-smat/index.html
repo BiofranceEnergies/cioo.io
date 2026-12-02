@@ -52,6 +52,55 @@
         z-index: 999;
         box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25);
       }
+      .simulator-promo-box {
+        background: rgba(56, 189, 248, 0.08);
+        border: 1px solid rgba(56, 189, 248, 0.3);
+        border-radius: 14px;
+        padding: 16px;
+        text-align: left;
+        margin-top: 4px;
+      }
+      .simulator-promo-tag {
+        display: inline-block;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: #38bdf8;
+        margin-bottom: 4px;
+      }
+      .simulator-promo-box h4 {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #ffffff;
+        margin: 0 0 6px 0;
+      }
+      .simulator-promo-box p {
+        font-size: 0.82rem;
+        color: #cbd5e1;
+        line-height: 1.45;
+        margin: 0 0 12px 0;
+      }
+      .btn-observatoire {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 12px 16px;
+        border-radius: 8px;
+        background: rgba(56, 189, 248, 0.16);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.9rem;
+        text-decoration: none;
+        transition: all 0.25s ease;
+      }
+      .btn-observatoire:hover {
+        background: #38bdf8;
+        color: #0a1128;
+        transform: translateY(-2px);
+      }
       @media (max-width: 768px) {
         .mobile-sticky-cta {
           display: block;
@@ -103,7 +152,7 @@
                 </p>
 
                 <div class="hero-ctas anim delay-3">
-                    <a href="#contact" class="btn btn-primary btn-glow">Estimer mon bien en direct (2 min) →</a>
+                    <a href="#contact" class="btn btn-primary btn-glow">Être rappelé ou estimer mon bien →</a>
                     <button class="btn btn-secondary" id="openVideoBtn">▶ Voir la méthode vidéo (50 sec)</button>
                 </div>
             </div>
@@ -354,7 +403,7 @@
         </div>
     </section>
 
-    <!-- 5. SECTION CONTACT & PASSERELLE OBSERVATOIRE -->
+    <!-- 5. SECTION CONTACT & OUTIL ESTIMATION -->
     <section class="contact-section" id="contact">
         <div class="contact-wrapper">
             <div class="contact-info anim delay-1">
@@ -393,40 +442,64 @@
 
             <div class="contact-form-col anim delay-2">
                 <div class="form-wrapper-card">
-                    <div class="form-badge">Observatoire Marché Périgord Vert • 2026</div>
-                    <h3>Estimer mon bien en direct</h3>
-                    <p class="form-subtext">Comparez votre maison aux <strong>plus de 200 biens actuellement en vente</strong> (rayon 15 à 25 km autour de Nontron) en intégrant votre DPE, vos dépendances et votre terrain.</p>
+                    <div class="form-badge">Contact Direct • Nontron & Périgord Vert</div>
+                    <h3>Vous souhaitez être rappelé ?</h3>
+                    <p class="form-subtext">Laissez simplement votre nom et votre téléphone : je vous rappelle personnellement pour échanger sur votre projet, sans engagement.</p>
 
-                    <div class="form-group">
-                        <label for="bridge_commune">Commune ou code postal de votre bien <span style="font-weight: 400; color: #94a3b8;">(optionnel)</span></label>
-                        <input type="text" id="bridge_commune" placeholder="Ex : Nontron, Saint-Martin-le-Pin, Thiviers...">
+                    <!-- FORMULAIRE SIMPLE DE RAPPEL -->
+                    <div id="callback-form-box">
+                        <div class="form-group">
+                            <label>Votre projet <span style="font-weight: 400; color: #94a3b8;">(optionnel)</span></label>
+                            <div class="pill-group" id="projetGroup">
+                                <button type="button" class="pill-btn selected" data-value="Vendre un bien">Vendre un bien</button>
+                                <button type="button" class="pill-btn" data-value="Faire estimer">Faire estimer</button>
+                            </div>
+                            <input type="hidden" id="projet_client" value="Vendre un bien">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="callback_name">Votre nom ou prénom</label>
+                            <input type="text" id="callback_name" placeholder="Ex : Jean Dupont" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="callback_phone">Votre téléphone</label>
+                            <input type="tel" id="callback_phone" placeholder="06 00 00 00 00" required>
+                        </div>
+
+                        <button type="button" id="btn-submit-callback" class="btn btn-primary full-width btn-glow">
+                            Être rappelé gratuitement →
+                        </button>
                     </div>
 
-                    <div class="form-group">
-                        <label for="bridge_surface">Surface habitable approximative (m²) <span style="font-weight: 400; color: #94a3b8;">(optionnel)</span></label>
-                        <input type="number" id="bridge_surface" placeholder="Ex : 120" min="20" max="1000">
+                    <!-- CONFIRMATION APRÈS ENVOI -->
+                    <div id="callback-success-box" style="display: none; text-align: center; padding: 14px 10px;">
+                        <div class="result-check-icon">✓</div>
+                        <h4 style="color: #ffffff; font-size: 1.2rem; margin-bottom: 6px;">Demande bien reçue !</h4>
+                        <p style="font-size: 0.88rem; color: #cbd5e1; line-height: 1.5; margin-bottom: 12px;">
+                            Merci <strong id="callback-confirm-name" style="color: #ffffff;"></strong>, Sylvain Matignon a été prévenu et vous rappelle très rapidement au <strong id="callback-confirm-phone" style="color: #38bdf8;"></strong>.
+                        </p>
+                        <button type="button" id="btn-reset-callback" class="btn btn-secondary full-width" style="font-size: 0.85rem; padding: 10px 14px;">
+                            Envoyer une autre demande
+                        </button>
                     </div>
-
-                    <ul style="list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 4px 0 8px 0; font-size: 0.84rem; color: #cbd5e1; text-align: left;">
-                        <li>✅ Calcul en direct sur les annonces réelles de notre base locale</li>
-                        <li>✅ Intègre le DPE, les chambres, la grange/piscine et l'assainissement</li>
-                        <li>✅ Résultat immédiat en 3 étapes • Gratuit & sans engagement</li>
-                    </ul>
-
-                    <button type="button" id="btn-launch-observatoire" class="btn btn-primary full-width btn-glow">
-                        Lancer mon estimation en direct →
-                    </button>
 
                     <div class="booking-separator">
-                        <span>ou échange direct</span>
+                        <span>ou</span>
                     </div>
 
-                    <a href="tel:0648893480" class="btn btn-secondary full-width btn-call" style="text-decoration: none;">
-                        📞 M'appeler : 06 48 89 34 80
-                    </a>
+                    <!-- PROPOSITION DE L'OUTIL D'ESTIMATION EN LIGNE -->
+                    <div class="simulator-promo-box">
+                        <span class="simulator-promo-tag">📊 Outil en libre accès • 2026</span>
+                        <h4>Vous préférez tester d'abord une fourchette en ligne ?</h4>
+                        <p>Accédez à notre <strong>Observatoire Immo Périgord Vert</strong> pour comparer votre maison aux plus de 200 biens en vente autour de Nontron (DPE, surface, terrain).</p>
+                        <a href="https://cioo.io/estimation-immo-perigord-vert/" id="btn-go-observatoire" class="btn-observatoire">
+                            Accéder au simulateur d'estimation en ligne →
+                        </a>
+                    </div>
 
                     <div class="booking-guarantee">
-                        🔒 Confidentialité totale • Zéro démarchage agressif • Conseiller basé à Nontron
+                        🔒 Confidentialité totale • Zéro démarchage agressif • Réponse sous 24h
                     </div>
                 </div>
             </div>
@@ -498,6 +571,6 @@
         </div>
     </div>
 
-    <script src="script.js?v=2"></script>
+    <script src="script.js?v=3"></script>
 </body>
 </html>
