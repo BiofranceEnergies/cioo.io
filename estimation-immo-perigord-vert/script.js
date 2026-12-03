@@ -50,6 +50,8 @@ document.addEventListener('DOMContentLoaded', () => {
             provenance = "Facebook / Meta Ads";
         } else if (urlParams.get('utm_source')) {
             provenance = `Campagne (${urlParams.get('utm_source')})`;
+        } else if (ref && ref.includes('reseau-proprietes-privees-smat')) {
+            provenance = "Passerelle Carte de Visite";
         } else if (ref && ref.includes('google.')) {
             provenance = "Google (Recherche / Maps)";
         } else if (ref) {
@@ -65,16 +67,24 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 
-    // --- 0.1 MOUCHARD NTFY : CLICS SUR LE NUMÉRO DE TÉLÉPHONE ---
+    // --- 0.1 MOUCHARD NTFY + CONVERSION GOOGLE ADS : CLICS SUR LE TÉLÉPHONE ---
     document.querySelectorAll('a[href^="tel:"]').forEach(link => {
         link.addEventListener('click', () => {
             let zone = "LP Estimation";
             if (link.closest('.navbar')) zone = "Barre du haut (LP Estimation)";
             else if (link.closest('.mobile-sticky-cta')) zone = "Bouton flottant mobile (LP Estimation)";
-            else if (link.closest('#step-result')) zone = "Écran résultat simulation";
+            else if (link.closest('#step-result')) zone = "Écran résultat simulation (Option A)";
             else if (link.closest('.advisor-banner')) zone = "Bannière conseiller bas de page";
 
             sendNtfy("📞 Clic téléphone LP Estimation", `Un visiteur a cliqué pour appeler (${zone})`, "telephone_receiver", "high");
+
+            if (typeof gtag === 'function') {
+                gtag('event', 'conversion', {
+                    'send_to': 'AW-11242044118/wMtCCOKQyLgdENb1z_Ap',
+                    'value': 1.0,
+                    'currency': 'EUR'
+                });
+            }
         });
     });
 
@@ -151,17 +161,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
 
-    // --- 4. MODULE ESTIMATION EN DIRECT (TUNNEL 3 ÉTAPES + BASE ECM V2) ---
+    // --- 4. MODULE ESTIMATION EN DIRECT (2 ÉTAPES OFFERTES + BASE ECM V2) ---
     const step1 = document.getElementById('step-1');
     const step2 = document.getElementById('step-2');
-    const step3 = document.getElementById('step-3');
     const stepResult = document.getElementById('step-result');
     const stepIndicator = document.getElementById('step-indicator');
 
     const btnToStep2 = document.getElementById('btn-to-step-2');
     const btnBackToStep1 = document.getElementById('btn-back-to-step-1');
-    const btnToStep3 = document.getElementById('btn-to-step-3');
-    const btnBackToStep2 = document.getElementById('btn-back-to-step-2');
     const btnSubmit = document.getElementById('btn-submit-estimation');
 
     const communeInput = document.getElementById('commune');
@@ -175,13 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const dpeHidden = document.getElementById('dpe_bien');
     const atoutsHidden = document.getElementById('atouts_bien');
     const assainissementHidden = document.getElementById('assainissement_bien');
-
-    const addressInput = document.getElementById('address_input');
-    const addressDropdown = document.getElementById('address-suggestions');
-    const nameInput = document.getElementById('client_name');
-    const phoneInputStep3 = document.getElementById('client_phone');
     const summaryText1 = document.getElementById('summary-text-1');
-    const summaryText2 = document.getElementById('summary-text-2');
 
     // 4.1 Gestion des boutons pilules (sélection simple)
     function setupPillGroup(groupId, hiddenInputId) {
@@ -324,7 +325,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             step1.style.display = 'none';
             step2.style.display = 'block';
-            if (stepIndicator) stepIndicator.textContent = 'Étape 2 / 3';
+            if (stepIndicator) stepIndicator.textContent = 'Étape 2 / 2';
         });
     }
 
@@ -333,120 +334,11 @@ document.addEventListener('DOMContentLoaded', () => {
         btnBackToStep1.addEventListener('click', () => {
             step2.style.display = 'none';
             step1.style.display = 'block';
-            if (stepIndicator) stepIndicator.textContent = 'Étape 1 / 3';
+            if (stepIndicator) stepIndicator.textContent = 'Étape 1 / 2';
         });
     }
 
-    // 4.4 Étape 2 -> Étape 3 (avec notification NTFY des critères complets)
-    if (btnToStep3) {
-        btnToStep3.addEventListener('click', () => {
-            const commune = communeInput ? communeInput.value.trim() : '';
-            const surface = surfaceInput ? surfaceInput.value.trim() : '';
-            const typeVal = typeHidden ? typeHidden.value : 'Maison';
-            const terrainVal = terrainSelect ? terrainSelect.value : '';
-            const chVal = chambresHidden ? chambresHidden.value : '3 chambres';
-            const etatVal = etatHidden ? etatHidden.value : 'Habitable de suite';
-            const dpeVal = dpeHidden ? dpeHidden.value : 'Inconnu';
-            const atoutsVal = atoutsHidden ? atoutsHidden.value : 'Aucun';
-            const assainVal = assainissementHidden ? assainissementHidden.value : 'Fosse conforme';
-
-            if (summaryText2) {
-                summaryText2.textContent = `${typeVal} • ${surface} m² • ${chVal} • DPE ${dpeVal}`;
-            }
-
-            const msgStep2 = `📍 ${commune}
-🏠 ${typeVal} • ${surface} m² • ${chVal} • Terrain: ${terrainVal}
-🔨 État: ${etatVal} • DPE: ${dpeVal}
-🌿 Atouts: ${atoutsVal} • Assainissement: ${assainVal}
-⏳ En attente des coordonnées (Étape 3)...`;
-            sendNtfy("📝 Critères validés (LP Estimation)", msgStep2, "pencil");
-
-            step2.style.display = 'none';
-            step3.style.display = 'block';
-            if (stepIndicator) stepIndicator.textContent = 'Étape 3 / 3';
-            if (nameInput) nameInput.focus();
-        });
-    }
-
-    // 4.5 Étape 3 -> Étape 2
-    if (btnBackToStep2) {
-        btnBackToStep2.addEventListener('click', () => {
-            step3.style.display = 'none';
-            step2.style.display = 'block';
-            if (stepIndicator) stepIndicator.textContent = 'Étape 2 / 3';
-        });
-    }
-
-    // 4.6 Autocomplétion de l'adresse (API Adresse Gouv)
-    let debounceTimer;
-    if (addressInput && addressDropdown) {
-        addressInput.addEventListener('input', (e) => {
-            clearTimeout(debounceTimer);
-            const query = e.target.value.trim();
-
-            if (query.length < 3) {
-                addressDropdown.style.display = 'none';
-                addressDropdown.innerHTML = '';
-                return;
-            }
-
-            debounceTimer = setTimeout(async () => {
-                try {
-                    const communeBrute = communeInput ? communeInput.value.trim() : '';
-                    const cpBrut = communeCpHidden ? communeCpHidden.value.trim() : '';
-                    let apiUrl = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=5`;
-
-                    if (cpBrut) {
-                        apiUrl += `&postcode=${cpBrut}`;
-                    } else if (/^\d{5}$/.test(communeBrute)) {
-                        apiUrl += `&postcode=${communeBrute}`;
-                    } else if (communeBrute.length > 0) {
-                        apiUrl = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query + ' ' + communeBrute)}&limit=5`;
-                    }
-
-                    const res = await fetch(apiUrl);
-                    const data = await res.json();
-
-                    if (data.features && data.features.length > 0) {
-                        addressDropdown.innerHTML = '';
-                        data.features.forEach(feature => {
-                            const item = document.createElement('div');
-                            item.className = 'address-item';
-                            item.textContent = feature.properties.label;
-                            item.addEventListener('click', () => {
-                                addressInput.value = feature.properties.label;
-                                addressDropdown.style.display = 'none';
-                                addressDropdown.innerHTML = '';
-                            });
-                            addressDropdown.appendChild(item);
-                        });
-                        addressDropdown.style.display = 'block';
-                    } else {
-                        addressDropdown.style.display = 'none';
-                    }
-                } catch (err) {
-                    console.error("Erreur API Adresse:", err);
-                }
-            }, 250);
-        });
-
-        document.addEventListener('click', (e) => {
-            if (!addressInput.contains(e.target) && !addressDropdown.contains(e.target)) {
-                addressDropdown.style.display = 'none';
-            }
-        });
-    }
-
-    // 4.7 Formatage téléphone
-    if (phoneInputStep3) {
-        phoneInputStep3.addEventListener('input', (e) => {
-            let val = e.target.value.replace(/\D/g, '');
-            if (val.length > 10) val = val.substring(0, 10);
-            e.target.value = val.replace(/(\d{2})(?=\d)/g, '$1 ');
-        });
-    }
-
-    // 4.8 Calcul en direct depuis les biens réels de la Base ECM V2 + Pondérations Métier
+    // 4.4 Calcul en direct depuis les biens réels de la Base ECM V2 + Pondérations Métier
     function calculerEstimationDepuisBaseECM(properties, communeSaisie, surfaceVal, typeVal, criteres) {
         const communeNorm = normaliserTexte(communeSaisie);
 
@@ -551,44 +443,9 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
-    // 4.9 Soumission, Croisement Base ECM V2 & Notification Complète
+    // 4.5 Affichage direct de la fourchette offerte + Notification NTFY
     if (btnSubmit) {
         btnSubmit.addEventListener('click', async () => {
-            const address = addressInput ? addressInput.value.trim() : '';
-            const name = nameInput ? nameInput.value.trim() : '';
-            const phone = phoneInputStep3 ? phoneInputStep3.value.trim() : '';
-
-            if (!name) {
-                nameInput.focus();
-                alert("Merci d'indiquer votre prénom ou nom.");
-                return;
-            }
-
-            const cleanPhone = phone.replace(/\D/g, '');
-
-            const fauxNumeros = [
-                '0600000000', '0700000000', '0500000000',
-                '0612345678', '0712345678', '0512345678',
-                '0601020304', '0701020304', '0611223344',
-                '0699999999', '0799999999', '0666666666'
-            ];
-
-            const estMobileValide = /^(06|07)\d{8}$/.test(cleanPhone);
-            const estFixeLocalValide = /^05\d{8}$/.test(cleanPhone);
-            const estSuiteIdentique = /^(\d)\1{9}$/.test(cleanPhone);
-
-            if (!estMobileValide && !estFixeLocalValide) {
-                phoneInputStep3.focus();
-                alert("Merci d'indiquer un numéro joignable valide (commençant par 06, 07 ou 05).");
-                return;
-            }
-
-            if (fauxNumeros.includes(cleanPhone) || estSuiteIdentique) {
-                phoneInputStep3.focus();
-                alert("Ce numéro semble incorrect. Merci d'indiquer un vrai numéro pour valider la demande.");
-                return;
-            }
-
             btnSubmit.disabled = true;
             btnSubmit.innerHTML = `<span>Analyse des biens ECM en cours</span><span class="loading-dots"><span></span><span></span><span></span></span>`;
 
@@ -611,7 +468,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 assainissement: assainVal
             };
 
-            // Chargement des biens réels depuis la Base ECM V2 (210+ annonces)
             const properties = await chargerBaseECM();
             const estResult = calculerEstimationDepuisBaseECM(properties, communeVal, surfaceVal, typeVal, criteresObj);
 
@@ -632,7 +488,6 @@ document.addEventListener('DOMContentLoaded', () => {
             inZoneBox.style.display = 'block';
             outZoneBox.style.display = 'none';
 
-            // Affichage des badges de critères retenus
             if (tagsContainer) {
                 const tags = [
                     `État : ${etatVal}`,
@@ -645,57 +500,44 @@ document.addEventListener('DOMContentLoaded', () => {
                 tagsContainer.innerHTML = tags.map(t => `<span class="criteria-tag">${t}</span>`).join('');
             }
 
-            // Message d'alerte dynamique selon le DPE
             if (warningText) {
                 if (dpeVal === 'F ou G') {
                     warningText.innerHTML = `Votre bien étant classé <strong>F ou G</strong>, une décote énergétique a déjà été intégrée. Une visite sur place permet d'évaluer le coût réel des travaux d'isolation/chauffage pour défendre votre prix net vendeur auprès des banques.`;
                 } else if (dpeVal === 'Inconnu') {
                     warningText.innerHTML = `Votre DPE n'étant pas encore renseigné, le calcul est basé sur une classe moyenne (D). En Périgord Vert, un classement F ou G peut entraîner <strong>20 000 à 45 000 € d'écart</strong> : seule une analyse sur place permet de figer le prix exact.`;
                 } else {
-                    warningText.innerHTML = `Ce positionnement croise votre bien avec les <strong>${estResult.totalBase || 210} biens suivis</strong> dans l'Observatoire ECM du bassin de Nontron, en intégrant votre DPE (${dpeVal}) et vos prestations. Seule une visite sur place permet de figer le prix net vendeur précis.`;
+                    warningText.innerHTML = `Ce positionnement croise votre bien avec les <strong>${estResult.totalBase || 208} biens suivis</strong> dans l'Observatoire ECM du bassin de Nontron, en intégrant votre DPE (${dpeVal}) et vos prestations. Seule une visite sur place permet de figer le prix net vendeur précis.`;
                 }
             }
 
-            // Notification NTFY immédiate avec tous les critères et la fourchette ECM
-            const adresseAffichee = address ? `${address} (${communeVal})` : `${communeVal} (adresse non renseignée)`;
-            const ntfyMessage = `[LP Estimation - Base ECM ${estResult.totalBase} biens]
-👤 ${name} - 📞 ${phone}
-📍 ${adresseAffichee}
+            // Notification NTFY anonyme de simulation réalisée
+            const ntfyMessage = `[Simulation Offerte - Base ECM ${estResult.totalBase} biens]
+📍 ${communeVal}
 🏠 ${typeVal} • ${surfaceVal} m² • ${chVal} • Terrain: ${terrainVal}
 🔨 État: ${etatVal} • DPE: ${dpeVal}
 🌿 Atouts: ${atoutsVal} • Assainissement: ${assainVal}
 📊 Médiane secteur ECM: ${estResult.moyenneM2} €/m² (${estResult.nbConcurrents} concurrents)
-💰 Fourchette affinée: ${fourchetteTexte}`;
+💰 Fourchette affichée: ${fourchetteTexte}`;
 
-            sendNtfy("Prospect Estimation : " + name, ntfyMessage, "house,euro", "high");
+            sendNtfy("Simulation Offerte : " + communeVal, ntfyMessage, "house,chart_with_upwards_trend", "default");
 
-            // --- CONVERSION GOOGLE ADS (Lead Simulateur Périgord Vert) ---
-            if (typeof gtag === 'function') {
-                gtag('event', 'conversion', {
-                    'send_to': 'AW-11242044118/wMtCCOKQyLgdENb1z_Ap',
-                    'value': 1.0,
-                    'currency': 'EUR'
-                });
-            }
-
-            // Transition vers l'écran résultat
-            step3.style.display = 'none';
+            step2.style.display = 'none';
             stepResult.style.display = 'block';
             if (stepIndicator) stepIndicator.textContent = 'Résultat';
         });
     }
 
-    // --- 4.10 RECOMMENCER / MODIFIER L'ESTIMATION ---
+    // --- 4.6 RECOMMENCER / MODIFIER L'ESTIMATION ---
     const btnRestart = document.getElementById('btn-restart-estimation');
     if (btnRestart) {
         btnRestart.addEventListener('click', () => {
             if (stepResult && step1) {
                 stepResult.style.display = 'none';
                 step1.style.display = 'block';
-                if (stepIndicator) stepIndicator.textContent = 'Étape 1 / 3';
+                if (stepIndicator) stepIndicator.textContent = 'Étape 1 / 2';
                 if (btnSubmit) {
                     btnSubmit.disabled = false;
-                    btnSubmit.innerHTML = "Afficher ma fourchette maintenant →";
+                    btnSubmit.innerHTML = "Afficher ma fourchette offerte →";
                 }
             }
         });
