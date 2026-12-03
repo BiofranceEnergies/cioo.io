@@ -11,8 +11,8 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Observatoire Immo Périgord Vert | Estimation en Direct autour de Nontron</title>
-    <meta name="description" content="Connaissez la vraie valeur de votre maison en Périgord Vert. Estimation gratuite croisant les ventes notariées et plus de 230 biens en vente autour de Nontron.">
+    <title>Observatoire Immo Périgord Vert | Estimation Gratuite en Direct autour de Nontron</title>
+    <meta name="description" content="Connaissez la vraie valeur de votre maison en Périgord Vert. Estimation 100 % gratuite et immédiate sans inscription, croisant les ventes notariées et plus de 200 biens en vente autour de Nontron.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -51,7 +51,7 @@
 
                 <div class="hero-eyebrow">
                     <span class="pulse-dot"></span>
-                    <span>Observatoire Immo Périgord Vert</span>
+                    <span>Observatoire Immo Périgord Vert • Accès Libre</span>
                 </div>
 
                 <h1>
@@ -59,10 +59,16 @@
                 </h1>
 
                 <p class="hero-subtitle">
-                    Les estimateurs nationaux se trompent souvent sur nos maisons en pierre, longères et propriétés rurales. Comparez instantanément votre bien aux <strong>plus de 230 maisons actuellement en vente</strong> (rayon 15 à 25 km autour de Nontron) et aux dernières ventes notariées.
+                    Les estimateurs nationaux se trompent souvent sur nos maisons en pierre, longères et propriétés rurales. Comparez instantanément votre bien aux <strong>plus de 200 maisons actuellement en vente</strong> (rayon 15 à 25 km autour de Nontron) — <strong>100 % offert, sans téléphone ni inscription obligatoire</strong>.
                 </p>
 
                 <ul class="hero-key-points">
+                    <li>
+                        <span class="kp-icon">🎁</span>
+                        <div>
+                            <strong>100 % offert sans contrepartie :</strong> Affichage immédiat de votre fourchette sans avoir à laisser votre numéro ni votre adresse e-mail.
+                        </div>
+                    </li>
                     <li>
                         <span class="kp-icon">📊</span>
                         <div>
@@ -75,12 +81,6 @@
                             <strong>Calcul affiné sur vos prestations :</strong> Intègre le DPE, le nombre de chambres, les dépendances (grange, piscine) et l'assainissement.
                         </div>
                     </li>
-                    <li>
-                        <span class="kp-icon">🔒</span>
-                        <div>
-                            <strong>Gratuit & sans engagement :</strong> Aucun mandat demandé, aucun démarchage automatisé.
-                        </div>
-                    </li>
                 </ul>
             </div>
 
@@ -88,11 +88,11 @@
             <div class="hero-sim-card-col anim delay-1">
                 <div class="form-wrapper-card">
                     <div class="form-header-top">
-                        <div class="form-badge">Baromètre Marché Local • 2026</div>
-                        <span class="step-indicator" id="step-indicator">Étape 1 / 3</span>
+                        <div class="form-badge">100 % Offert • Sans inscription</div>
+                        <span class="step-indicator" id="step-indicator">Étape 1 / 2</span>
                     </div>
                     <h2>Estimer mon bien en direct</h2>
-                    <p class="form-subtext">Renseignez les caractéristiques de votre maison pour obtenir un positionnement affiné face au marché actuel.</p>
+                    <p class="form-subtext">Renseignez les caractéristiques de votre maison : résultat immédiat et anonyme face au marché local.</p>
 
                     <!-- ÉTAPE 1 : CARACTÉRISTIQUES PRINCIPALES -->
                     <div id="step-1" class="form-step active">
@@ -146,7 +146,7 @@
                         </button>
                     </div>
 
-                    <!-- ÉTAPE 2 : CRITÈRES TECHNIQUES & VALORISANTS -->
+                    <!-- ÉTAPE 2 : CRITÈRES TECHNIQUES & AFFICHAGE DIRECT -->
                     <div id="step-2" class="form-step" style="display: none;">
                         <div class="step-back-link">
                             <button type="button" id="btn-back-to-step-1">← Retour aux caractéristiques</button>
@@ -198,46 +198,13 @@
                             <input type="hidden" id="assainissement_bien" value="Fosse conforme">
                         </div>
 
-                        <button type="button" id="btn-to-step-3" class="btn btn-primary full-width btn-glow">
-                            Finaliser mon estimation →
-                        </button>
-                    </div>
-
-                    <!-- ÉTAPE 3 : DÉBLOCAGE DU POSITIONNEMENT & COORDONNÉES -->
-                    <div id="step-3" class="form-step" style="display: none;">
-                        <div class="step-back-link">
-                            <button type="button" id="btn-back-to-step-2">← Modifier l'état & les prestations</button>
-                        </div>
-
-                        <div class="step-summary-bar">
-                            <span id="summary-text-2">Maison pierre • 120 m² • 3 ch. • DPE Inconnu</span>
-                        </div>
-
-                        <div class="form-group" style="position: relative;">
-                            <label for="address_input">Secteur, lieu-dit ou rue <span class="label-sub">(optionnel)</span></label>
-                            <input type="text" id="address_input" placeholder="Ex : Le Bourg, Les Granges, ou rue (facultatif)..." autocomplete="off">
-                            <div id="address-suggestions" class="address-dropdown" style="display: none;"></div>
-                            <small class="field-hint">Facultatif — permet d'affiner l'analyse de voisinage. Reste strictement confidentiel.</small>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="client_name">Votre prénom ou nom</label>
-                                <input type="text" id="client_name" placeholder="Ex : Pierre" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="client_phone">Téléphone mobile</label>
-                                <input type="tel" id="client_phone" placeholder="06 00 00 00 00" required>
-                            </div>
-                        </div>
-
                         <button type="button" id="btn-submit-estimation" class="btn btn-primary full-width btn-glow">
-                            Afficher ma fourchette maintenant →
+                            Afficher ma fourchette offerte →
                         </button>
-                        <small class="privacy-note">🔒 Affichage immédiat • Zéro démarchage automatisé.</small>
+                        <small class="privacy-note">🎁 Accès 100 % libre • Aucun téléphone ni e-mail demandé.</small>
                     </div>
 
-                    <!-- ÉTAPE 4 : RÉSULTAT DU POSITIONNEMENT -->
+                    <!-- ÉTAPE 3 : RÉSULTAT DU POSITIONNEMENT -->
                     <div id="step-result" class="form-step" style="display: none;">
                         <div class="result-header">
                             <div class="result-check-icon">✓</div>
@@ -278,13 +245,15 @@
                             </div>
                         </div>
 
+                        <!-- OPTION A : APPEL DIRECT SANS CONTREPARTIE -->
                         <div class="advisor-direct-card">
-                            <p><strong>Sylvain Matignon</strong> a reçu vos critères et peut affiner ce dossier sur place si vous le souhaitez.</p>
+                            <p>Vous voulez connaître le <strong>prix net vendeur exact</strong> après visite technique ? Appelez-moi directement :</p>
                             <div class="result-actions-stack">
-                                <a href="tel:0648893480" class="btn btn-primary full-width" style="text-decoration: none; font-size: 0.92rem; padding: 12px 16px;">
-                                    📞 Échanger directement : 06 48 89 34 80
+                                <a href="tel:0648893480" class="btn btn-primary full-width" style="text-decoration: none; font-size: 0.94rem; padding: 13px 16px;">
+                                    📞 Appeler Sylvain : 06 48 89 34 80
                                 </a>
-                                <button type="button" id="btn-restart-estimation" class="btn btn-secondary full-width" style="font-size: 0.85rem; padding: 9px 14px;">
+                                <small style="font-size: 0.74rem; color: #94a3b8;">Échange confidentiel de 5 min • Sans mandat ni engagement</small>
+                                <button type="button" id="btn-restart-estimation" class="btn btn-secondary full-width" style="font-size: 0.84rem; padding: 9px 14px; margin-top: 4px;">
                                     🔄 Modifier les critères ou faire une autre estimation
                                 </button>
                             </div>
@@ -292,7 +261,7 @@
                     </div>
 
                     <div class="booking-guarantee">
-                        🔒 Données strictement confidentielles • Conseiller basé à Nontron
+                        🎁 Outil 100 % offert sans contrepartie • Conseiller basé à Nontron
                     </div>
                 </div>
             </div>
@@ -417,7 +386,7 @@
                 Assurance Responsabilité Civile Professionnelle : MMA.</p>
 
                 <h3>Protection des Données (RGPD)</h3>
-                <p>Les informations recueillies via le simulateur sont uniquement destinées au traitement de votre demande d'estimation immobilière. Elles ne sont ni vendues, ni cédées à des tiers.</p>
+                <p>Aucune donnée nominative obligatoire n'est collectée par le simulateur. Les informations saisies sont uniquement utilisées pour calculer votre estimation en direct.</p>
             </div>
         </div>
     </div>
@@ -433,6 +402,6 @@
         </div>
     </div>
 
-    <script src="script.js?v=4"></script>
+    <script src="script.js?v=6"></script>
 </body>
 </html>
