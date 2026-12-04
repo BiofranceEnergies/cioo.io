@@ -7,6 +7,7 @@ const GOOGLE_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbzN6ClYq7
 
 let allProperties = [];
 const selectedTourRefs = new Set();
+const brokenImageRefs = new Set();
 
 const state = {
     quickMode: "ALL",
@@ -14,6 +15,7 @@ const state = {
     agence: "ALL",
     search: "",
     maxPrice: null,
+    onlyWithPhoto: true,
     sortBy: "address-first"
 };
 
@@ -38,6 +40,31 @@ window.openPhotoZoom = function(url) {
     if (modal && img && url) {
         img.src = url;
         modal.classList.add("open");
+    }
+};
+
+function hasValidPhoto(prop) {
+    if (brokenImageRefs.has(prop.ref)) return false;
+    if (!prop.image) return false;
+    const firstUrl = prop.image.split("|")[0].trim();
+    if (!firstUrl || !firstUrl.startsWith("http")) return false;
+    const lower = firstUrl.toLowerCase();
+    if (lower.includes("no-photo") || lower.includes("nophoto") || lower.includes("placeholder") || lower.includes("indisponible")) {
+        return false;
+    }
+    return true;
+}
+
+window.handleImageError = function(imgEl, ref) {
+    brokenImageRefs.add(ref);
+    if (state.onlyWithPhoto) {
+        populateSelects();
+        renderAll();
+    } else {
+        imgEl.style.display = "none";
+        if (imgEl.nextElementSibling) {
+            imgEl.nextElementSibling.style.display = "flex";
+        }
     }
 };
 
@@ -71,6 +98,12 @@ function bindEvents() {
         renderAll();
     });
 
+    document.getElementById("only-with-photo").addEventListener("change", (e) => {
+        state.onlyWithPhoto = e.target.checked;
+        populateSelects();
+        renderAll();
+    });
+
     document.getElementById("sort-select").addEventListener("change", (e) => {
         state.sortBy = e.target.value;
         renderAll();
@@ -87,16 +120,13 @@ function bindEvents() {
 function normalizeCommune(rawCommune) {
     if (!rawCommune) return { key: "", label: "" };
 
-    // 1. Retirer les mentions entre parenthèses type "(10mn)" ou "(secteur)"
     let clean = String(rawCommune).replace(/\([^)]*\)/g, "").trim();
 
-    // 2. Clé canonique sans accents, sans tirets ni espaces, en minuscules
     let key = clean
         .toLowerCase()
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-z0-9]/g, "");
 
-    // 3. Regroupements connus du secteur Périgord Vert
     const aliases = {
         "javerlhac": { key: "javerlhacetlachapellesaintrobert", label: "Javerlhac-et-la-Chapelle-Saint-Robert" },
         "javerlhacetlachapellesaintrobert": { key: "javerlhacetlachapellesaintrobert", label: "Javerlhac-et-la-Chapelle-Saint-Robert" },
@@ -119,7 +149,6 @@ function normalizeCommune(rawCommune) {
         return aliases[key];
     }
 
-    // 4. Formatage propre en Title Case français si pas dans la table d'alias
     const lowerWords = new Set(["de", "du", "des", "la", "le", "les", "et", "sur", "sous", "en"]);
     const label = clean
         .toLowerCase()
@@ -157,7 +186,6 @@ async function loadData() {
 
         populateSelects();
         renderAll();
-        statusEl.textContent = `Connecté (${allProperties.length} biens actifs)`;
     } catch (err) {
         console.error(err);
         statusEl.textContent = "Erreur de synchronisation";
@@ -175,10 +203,16 @@ function computeDaysSince(dateStr) {
 }
 
 function populateSelects() {
-    const communeMap = {}; // key -> { label, count }
+    const communeMap = {};
     const agenceCounts = {};
+    const currentComm = state.communeKey;
+    const currentAg = state.agence;
 
-    allProperties.forEach(p => {
+    const basePool = state.onlyWithPhoto
+        ? allProperties.filter(p => hasValidPhoto(p))
+        : allProperties;
+
+    basePool.forEach(p => {
         if (p.communeKey) {
             if (!communeMap[p.communeKey]) {
                 communeMap[p.communeKey] = { label: p.communeLabel, count: 0 };
@@ -199,6 +233,7 @@ function populateSelects() {
             const opt = document.createElement("option");
             opt.value = key;
             opt.textContent = `${info.label} (${info.count})`;
+            if (key === currentComm) opt.selected = true;
             commSelect.appendChild(opt);
         });
 
@@ -211,12 +246,20 @@ function populateSelects() {
             const opt = document.createElement("option");
             opt.value = a;
             opt.textContent = `${a} (${agenceCounts[a]})`;
+            if (a === currentAg) opt.selected = true;
             agSelect.appendChild(opt);
         });
+
+    const statusEl = document.getElementById("sync-status");
+    if (statusEl) {
+        statusEl.textContent = `Connecté (${basePool.length} biens en vitrine)`;
+    }
 }
 
 function getFilteredList() {
     const list = allProperties.filter(p => {
+        if (state.onlyWithPhoto && !hasValidPhoto(p)) return false;
+
         if (state.quickMode === "WITH_ADDRESS" && !p.address) return false;
         if (state.quickMode === "NO_ADDRESS" && p.address) return false;
         if (state.quickMode === "PRICE_DROP" && !p.isPriceDrop) return false;
@@ -300,12 +343,12 @@ function renderTable(list) {
         const imgUrl = p.image ? p.image.split("|")[0].trim() : "";
         const dpeLetter = (p.dpe || "N").charAt(0).toUpperCase();
 
-        const thumbHtml = imgUrl
+        const thumbHtml = imgUrl && !brokenImageRefs.has(p.ref)
             ? `<img src="${imgUrl}" alt="" class="thumb-mini" loading="lazy"
                     onclick="openPhotoZoom('${escapeAttr(imgUrl)}')" title="Cliquer pour agrandir la photo"
-                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-               <div class="thumb-placeholder" style="display:none;">🏠 Sans photo</div>`
-            : `<div class="thumb-placeholder">🏠 Sans photo</div>`;
+                    onerror="handleImageError(this, '${escapeAttr(p.ref)}')">
+               <div class="thumb-placeholder" style="display:none;">🏠 Annonce retirée</div>`
+            : `<div class="thumb-placeholder">🏠 Annonce retirée</div>`;
 
         const refHtml = p.driveLink
             ? `<a href="${p.driveLink}" target="_blank" rel="noopener noreferrer" class="ref-badge drive-link" title="Ouvrir PDF Drive">📄 ${escapeHtml(p.ref)}</a>`
