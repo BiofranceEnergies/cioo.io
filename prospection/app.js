@@ -10,7 +10,7 @@ const selectedTourRefs = new Set();
 
 const state = {
     quickMode: "ALL",
-    commune: "ALL",
+    communeKey: "ALL",
     agence: "ALL",
     search: "",
     maxPrice: null,
@@ -52,7 +52,7 @@ function bindEvents() {
     });
 
     document.getElementById("filter-commune").addEventListener("change", (e) => {
-        state.commune = e.target.value;
+        state.communeKey = e.target.value;
         renderAll();
     });
 
@@ -83,6 +83,58 @@ function bindEvents() {
     });
 }
 
+// Normalisation des noms de communes (fusionne MAJUSCULES, tirets/espaces, mentions "(10mn)" et noms abrégés)
+function normalizeCommune(rawCommune) {
+    if (!rawCommune) return { key: "", label: "" };
+
+    // 1. Retirer les mentions entre parenthèses type "(10mn)" ou "(secteur)"
+    let clean = String(rawCommune).replace(/\([^)]*\)/g, "").trim();
+
+    // 2. Clé canonique sans accents, sans tirets ni espaces, en minuscules
+    let key = clean
+        .toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]/g, "");
+
+    // 3. Regroupements connus du secteur Périgord Vert
+    const aliases = {
+        "javerlhac": { key: "javerlhacetlachapellesaintrobert", label: "Javerlhac-et-la-Chapelle-Saint-Robert" },
+        "javerlhacetlachapellesaintrobert": { key: "javerlhacetlachapellesaintrobert", label: "Javerlhac-et-la-Chapelle-Saint-Robert" },
+        "champniersetreilhac": { key: "champniersetreilhac", label: "Champniers-et-Reilhac" },
+        "saintmartialdevalette": { key: "saintmartialdevalette", label: "Saint-Martial-de-Valette" },
+        "saintpardouxlariviere": { key: "saintpardouxlariviere", label: "Saint-Pardoux-la-Rivière" },
+        "saintsaudlacoussiere": { key: "saintsaudlacoussiere", label: "Saint-Saud-Lacoussière" },
+        "saintbarthelemydebussiere": { key: "saintbarthelemydebussiere", label: "Saint-Barthélemy-de-Bussière" },
+        "saintfrontlariviere": { key: "saintfrontlariviere", label: "Saint-Front-la-Rivière" },
+        "saintmartindepin": { key: "saintmartinlepin", label: "Saint-Martin-le-Pin" },
+        "saintmartinlepin": { key: "saintmartinlepin", label: "Saint-Martin-le-Pin" },
+        "piegutpluviers": { key: "piegutpluviers", label: "Piégut-Pluviers" },
+        "bussierebadil": { key: "bussierebadil", label: "Bussière-Badil" },
+        "abjatsurbandiat": { key: "abjatsurbandiat", label: "Abjat-sur-Bandiat" },
+        "saintephe": { key: "saintestephe", label: "Saint-Estèphe" },
+        "saintestephe": { key: "saintestephe", label: "Saint-Estèphe" }
+    };
+
+    if (aliases[key]) {
+        return aliases[key];
+    }
+
+    // 4. Formatage propre en Title Case français si pas dans la table d'alias
+    const lowerWords = new Set(["de", "du", "des", "la", "le", "les", "et", "sur", "sous", "en"]);
+    const label = clean
+        .toLowerCase()
+        .replace(/\s+/g, "-")
+        .split("-")
+        .map((part, idx) => {
+            if (!part) return "";
+            if (idx > 0 && lowerWords.has(part)) return part;
+            return part.charAt(0).toUpperCase() + part.slice(1);
+        })
+        .join("-");
+
+    return { key, label };
+}
+
 async function loadData() {
     const statusEl = document.getElementById("sync-status");
     try {
@@ -92,11 +144,16 @@ async function loadData() {
 
         allProperties = data.properties
             .filter(p => !/\bdoublon\b/i.test(p.desc || "") && !/\bdoublon\b/i.test(p.statut || ""))
-            .map(p => ({
-                ...p,
-                ageDays: computeDaysSince(p.dateReleve),
-                isPriceDrop: (p.statut || "").toLowerCase().includes("baisse") || (p.note || "").includes("📉")
-            }));
+            .map(p => {
+                const normComm = normalizeCommune(p.commune);
+                return {
+                    ...p,
+                    communeKey: normComm.key,
+                    communeLabel: normComm.label || p.commune,
+                    ageDays: computeDaysSince(p.dateReleve),
+                    isPriceDrop: (p.statut || "").toLowerCase().includes("baisse") || (p.note || "").includes("📉")
+                };
+            });
 
         populateSelects();
         renderAll();
@@ -118,29 +175,44 @@ function computeDaysSince(dateStr) {
 }
 
 function populateSelects() {
-    const communeCounts = {};
+    const communeMap = {}; // key -> { label, count }
     const agenceCounts = {};
 
     allProperties.forEach(p => {
-        if (p.commune) communeCounts[p.commune] = (communeCounts[p.commune] || 0) + 1;
-        if (p.agence) agenceCounts[p.agence] = (agenceCounts[p.agence] || 0) + 1;
+        if (p.communeKey) {
+            if (!communeMap[p.communeKey]) {
+                communeMap[p.communeKey] = { label: p.communeLabel, count: 0 };
+            }
+            communeMap[p.communeKey].count++;
+        }
+        if (p.agence) {
+            agenceCounts[p.agence] = (agenceCounts[p.agence] || 0) + 1;
+        }
     });
 
     const commSelect = document.getElementById("filter-commune");
-    Object.keys(communeCounts).sort((a, b) => a.localeCompare(b, "fr")).forEach(c => {
-        const opt = document.createElement("option");
-        opt.value = c;
-        opt.textContent = `${c} (${communeCounts[c]})`;
-        commSelect.appendChild(opt);
-    });
+    commSelect.innerHTML = `<option value="ALL">Toutes les communes</option>`;
+
+    Object.entries(communeMap)
+        .sort((a, b) => a[1].label.localeCompare(b[1].label, "fr"))
+        .forEach(([key, info]) => {
+            const opt = document.createElement("option");
+            opt.value = key;
+            opt.textContent = `${info.label} (${info.count})`;
+            commSelect.appendChild(opt);
+        });
 
     const agSelect = document.getElementById("filter-agence");
-    Object.keys(agenceCounts).sort((a, b) => a.localeCompare(b, "fr")).forEach(a => {
-        const opt = document.createElement("option");
-        opt.value = a;
-        opt.textContent = `${a} (${agenceCounts[a]})`;
-        agSelect.appendChild(opt);
-    });
+    agSelect.innerHTML = `<option value="ALL">Toutes les agences</option>`;
+
+    Object.keys(agenceCounts)
+        .sort((a, b) => a.localeCompare(b, "fr"))
+        .forEach(a => {
+            const opt = document.createElement("option");
+            opt.value = a;
+            opt.textContent = `${a} (${agenceCounts[a]})`;
+            agSelect.appendChild(opt);
+        });
 }
 
 function getFilteredList() {
@@ -150,12 +222,12 @@ function getFilteredList() {
         if (state.quickMode === "PRICE_DROP" && !p.isPriceDrop) return false;
         if (state.quickMode === "OLD_MANDATE" && p.ageDays < 60) return false;
 
-        if (state.commune !== "ALL" && p.commune !== state.commune) return false;
+        if (state.communeKey !== "ALL" && p.communeKey !== state.communeKey) return false;
         if (state.agence !== "ALL" && p.agence !== state.agence) return false;
         if (state.maxPrice !== null && p.price > state.maxPrice) return false;
 
         if (state.search) {
-            const haystack = `${p.ref} ${p.commune} ${p.cp} ${p.address} ${p.agence} ${p.type} ${p.desc} ${p.note} ${p.briefing}`.toLowerCase();
+            const haystack = `${p.ref} ${p.communeLabel} ${p.commune} ${p.cp} ${p.address} ${p.agence} ${p.type} ${p.desc} ${p.note} ${p.briefing}`.toLowerCase();
             if (!haystack.includes(state.search)) return false;
         }
 
@@ -169,7 +241,7 @@ function getFilteredList() {
             case "age-asc":
                 return a.ageDays - b.ageDays;
             case "commune-asc":
-                return (a.commune || "").localeCompare(b.commune || "", "fr");
+                return (a.communeLabel || "").localeCompare(b.communeLabel || "", "fr");
             case "price-asc":
                 return a.price - b.price;
             case "address-first":
@@ -254,7 +326,7 @@ function renderTable(list) {
             ? `<div class="briefing-note">💡 ${escapeHtml(p.briefing)}</div>`
             : "";
 
-        const mapsQuery = encodeURIComponent(p.address || `${p.cp} ${p.commune}`);
+        const mapsQuery = encodeURIComponent(p.address || `${p.cp} ${p.communeLabel}`);
         const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
 
         const tourCellHtml = p.address
@@ -285,7 +357,7 @@ function renderTable(list) {
                 </div>
             </td>
             <td class="cell-location">
-                <div class="commune-title">${escapeHtml(p.cp)} ${escapeHtml(p.commune)}</div>
+                <div class="commune-title">${escapeHtml(p.cp)} ${escapeHtml(p.communeLabel)}</div>
                 ${addressHtml}
             </td>
             <td class="cell-desc">
