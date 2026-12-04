@@ -7,6 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -100,10 +101,16 @@
             </div>
         </section>
 
-        <!-- LISTE TABLEAU DES BIENS À PROSPECTER -->
+        <!-- LISTING & CARTE DE PROSPECTION -->
         <section class="inventory-section">
             <div class="section-header-flex">
-                <h2>Listing de prospection — Secteur Nontron &amp; Périgord Vert</h2>
+                <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                    <h2>Cibles de prospection — Secteur Nontron &amp; Périgord Vert</h2>
+                    <div class="view-switcher" role="group" aria-label="Mode d'affichage">
+                        <button type="button" class="view-btn active" id="btn-view-list" data-view="list">📋 Vue Liste</button>
+                        <button type="button" class="view-btn" id="btn-view-map" data-view="map">🗺️ Vue Carte (IGN)</button>
+                    </div>
+                </div>
                 <div class="inventory-controls">
                     <select id="sort-select" class="custom-select sort-select">
                         <option value="dpe-oldest">Trier : DPE les plus anciens d'abord</option>
@@ -115,7 +122,21 @@
                 </div>
             </div>
 
-            <div class="table-card">
+            <!-- CONTENEUR CARTE INTERACTIVE -->
+            <div class="map-wrapper-card" id="map-view-container" style="display: none;">
+                <div class="map-toolbar">
+                    <div class="map-legend">
+                        <span class="legend-item"><span class="dot dot-green"></span> Adresse localisée</span>
+                        <span class="legend-item"><span class="dot dot-orange"></span> Baisse de prix</span>
+                        <span class="legend-item"><span class="dot dot-blue"></span> Dans votre tournée</span>
+                    </div>
+                    <span class="map-status-text" id="map-geocode-status">Prêt</span>
+                </div>
+                <div id="prospection-map"></div>
+            </div>
+
+            <!-- CONTENEUR TABLEAU LISTE -->
+            <div class="table-card" id="list-view-container">
                 <div class="table-responsive">
                     <table class="pige-table">
                         <thead>
@@ -150,6 +171,7 @@
         <p>&copy; 2026 Sylvain MATIGNON • Conseiller Immobilier Propriétés-Privées • Nontron &amp; Périgord Vert</p>
     </footer>
 
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script src="app.js"></script>
 </body>
 </html>
