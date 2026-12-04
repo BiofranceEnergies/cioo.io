@@ -31,11 +31,11 @@
         <!-- FILTRES TERRAIN -->
         <section class="filters-card">
             <div class="quick-pills-row" id="quick-mode-pills">
-                <button type="button" class="quick-pill active" data-mode="ALL">📋 Tous les biens actifs</button>
-                <button type="button" class="quick-pill" data-mode="WITH_ADDRESS">📍 Adresse ADEME trouvée (prêt terrain)</button>
+                <button type="button" class="quick-pill active" data-mode="TERRAIN_READY">📍 Prêts pour le terrain (adresse + hors PI)</button>
                 <button type="button" class="quick-pill" data-mode="PRICE_DROP">📉 Baisses de prix</button>
                 <button type="button" class="quick-pill" data-mode="OLD_DPE">⏳ DPE +6 mois (mandats longs)</button>
-                <button type="button" class="quick-pill" data-mode="NO_ADDRESS">🔍 À localiser (sans adresse)</button>
+                <button type="button" class="quick-pill" data-mode="NO_ADDRESS">🔍 Sans adresse (repérage photo)</button>
+                <button type="button" class="quick-pill" data-mode="ALL">📋 Tout afficher (y compris PI)</button>
             </div>
 
             <div class="filters-grid">
@@ -64,10 +64,14 @@
                 </div>
             </div>
 
-            <div style="padding-top: 0.65rem; border-top: 1px solid var(--border-subtle);">
+            <div style="padding-top: 0.65rem; border-top: 1px solid var(--border-subtle); display: flex; flex-wrap: wrap; gap: 1.5rem;">
                 <label style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); cursor: pointer; user-select: none;">
                     <input type="checkbox" id="only-with-photo" checked style="width: 16px; height: 16px; accent-color: var(--color-primary); cursor: pointer;">
-                    <span>Masquer les biens sans photo (annonces retirées / déjà vendues chez le confrère)</span>
+                    <span>Masquer les biens sans photo (annonces retirées / déjà vendues)</span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); cursor: pointer; user-select: none;">
+                    <input type="checkbox" id="hide-pi" checked style="width: 16px; height: 16px; accent-color: var(--color-primary); cursor: pointer;">
+                    <span>Masquer les biens marqués « PI » (Pas intéressé)</span>
                 </label>
             </div>
         </section>
@@ -75,9 +79,9 @@
         <!-- KPI PROSPECTION -->
         <section class="kpi-grid">
             <div class="kpi-card">
-                <span class="kpi-label">Biens affichés</span>
+                <span class="kpi-label">Cibles affichées</span>
                 <span class="kpi-val" id="kpi-total">0</span>
-                <span class="kpi-sub">Annonces actives en vitrine</span>
+                <span class="kpi-sub">Prêtes à prospecter sur cette sélection</span>
             </div>
             <div class="kpi-card success">
                 <span class="kpi-label">Adresses localisées</span>
@@ -102,7 +106,6 @@
                 <h2>Listing de prospection — Secteur Nontron &amp; Périgord Vert</h2>
                 <div class="inventory-controls">
                     <select id="sort-select" class="custom-select sort-select">
-                        <option value="address-first">Trier : Adresses localisées d'abord</option>
                         <option value="dpe-oldest">Trier : DPE les plus anciens d'abord</option>
                         <option value="dpe-newest">Trier : DPE les plus récents d'abord</option>
                         <option value="commune-asc">Trier : Par commune (A → Z)</option>
