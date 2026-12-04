@@ -18,9 +18,28 @@ const state = {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
+    createPhotoModal();
     bindEvents();
     loadData();
 });
+
+function createPhotoModal() {
+    const modal = document.createElement("div");
+    modal.id = "photo-modal";
+    modal.className = "photo-modal";
+    modal.innerHTML = `<img id="photo-modal-img" src="" alt="Aperçu du bien">`;
+    modal.addEventListener("click", () => modal.classList.remove("open"));
+    document.body.appendChild(modal);
+}
+
+window.openPhotoZoom = function(url) {
+    const modal = document.getElementById("photo-modal");
+    const img = document.getElementById("photo-modal-img");
+    if (modal && img && url) {
+        img.src = url;
+        modal.classList.add("open");
+    }
+};
 
 function bindEvents() {
     document.querySelectorAll("#quick-mode-pills .quick-pill").forEach(btn => {
@@ -210,9 +229,11 @@ function renderTable(list) {
         const dpeLetter = (p.dpe || "N").charAt(0).toUpperCase();
 
         const thumbHtml = imgUrl
-            ? `<img src="${imgUrl}" alt="" class="thumb-mini" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-               <div class="thumb-placeholder" style="display:none;">🏠</div>`
-            : `<div class="thumb-placeholder">🏠</div>`;
+            ? `<img src="${imgUrl}" alt="" class="thumb-mini" loading="lazy"
+                    onclick="openPhotoZoom('${escapeAttr(imgUrl)}')" title="Cliquer pour agrandir la photo"
+                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+               <div class="thumb-placeholder" style="display:none;">🏠 Sans photo</div>`
+            : `<div class="thumb-placeholder">🏠 Sans photo</div>`;
 
         const refHtml = p.driveLink
             ? `<a href="${p.driveLink}" target="_blank" rel="noopener noreferrer" class="ref-badge drive-link" title="Ouvrir PDF Drive">📄 ${escapeHtml(p.ref)}</a>`
@@ -257,7 +278,7 @@ function renderTable(list) {
             <td>
                 <div class="cell-ref-wrap">
                     ${thumbHtml}
-                    <div>
+                    <div class="ref-meta-line">
                         ${refHtml}
                         <span class="agence-name">${escapeHtml(p.agence || p.sourceSheet)}</span>
                     </div>
