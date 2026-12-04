@@ -1,5 +1,5 @@
 /**
- * CONSOLE PROSPECTION & PIGE TERRAIN
+ * CONSOLE PROSPECTION & PIGE TERRAIN (VUE LISTE)
  * Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
  */
 
@@ -71,7 +71,6 @@ async function loadData() {
         const data = await res.json();
         if (!data || !Array.isArray(data.properties)) throw new Error("Données invalides");
 
-        // Exclure les doublons explicites
         allProperties = data.properties
             .filter(p => !/\bdoublon\b/i.test(p.desc || "") && !/\bdoublon\b/i.test(p.statut || ""))
             .map(p => ({
@@ -167,7 +166,7 @@ function getFilteredList() {
 function renderAll() {
     const filtered = getFilteredList();
     renderKpis(filtered);
-    renderCards(filtered);
+    renderTable(filtered);
 }
 
 function renderKpis(list) {
@@ -186,126 +185,123 @@ function renderKpis(list) {
     document.getElementById("list-counter").textContent = `${total} cible(s)`;
 }
 
-function renderCards(list) {
-    const grid = document.getElementById("prospection-grid");
-    grid.innerHTML = "";
+function renderTable(list) {
+    const tbody = document.getElementById("prospection-tbody");
+    tbody.innerHTML = "";
 
     if (list.length === 0) {
-        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:3rem; color:var(--text-muted); font-weight:700;">
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:2.5rem; color:var(--text-muted); font-weight:700;">
             Aucune cible ne correspond à ces filtres.
-        </div>`;
+        </td></tr>`;
         return;
     }
 
     list.forEach(p => {
-        const card = document.createElement("div");
+        const tr = document.createElement("tr");
         const isInTour = selectedTourRefs.has(p.ref);
-        card.className = `property-card ${isInTour ? "in-tour" : ""}`;
+
+        const rowClasses = [];
+        if (p.address) rowClasses.push("row-has-address");
+        if (p.isPriceDrop) rowClasses.push("row-price-drop");
+        if (isInTour) rowClasses.push("row-in-tour");
+        tr.className = rowClasses.join(" ");
 
         const imgUrl = p.image ? p.image.split("|")[0].trim() : "";
         const dpeLetter = (p.dpe || "N").charAt(0).toUpperCase();
 
-        const mediaHtml = imgUrl
-            ? `<img src="${imgUrl}" alt="${p.type}" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-               <div class="card-media-placeholder" style="display:none;">🏠 Photo indisponible</div>`
-            : `<div class="card-media-placeholder">🏠 Pas de photo</div>`;
-
-        const ageLabel = p.ageDays > 0 ? `En ligne : ${p.ageDays} j` : (p.dateReleve ? `Relevé : ${p.dateReleve}` : "Récent");
-        const oldClass = p.ageDays >= 60 ? "old-mandate" : "";
+        const thumbHtml = imgUrl
+            ? `<img src="${imgUrl}" alt="" class="thumb-mini" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+               <div class="thumb-placeholder" style="display:none;">🏠</div>`
+            : `<div class="thumb-placeholder">🏠</div>`;
 
         const refHtml = p.driveLink
-            ? `<a href="${p.driveLink}" target="_blank" rel="noopener noreferrer" class="ref-badge drive-link">📄 Réf. ${p.ref}</a>`
-            : `<span class="ref-badge">Réf. ${p.ref}</span>`;
+            ? `<a href="${p.driveLink}" target="_blank" rel="noopener noreferrer" class="ref-badge drive-link" title="Ouvrir PDF Drive">📄 ${escapeHtml(p.ref)}</a>`
+            : `<span class="ref-badge">${escapeHtml(p.ref)}</span>`;
 
-        const agencyBtnHtml = p.agencyLink
-            ? `<a href="${p.agencyLink}" target="_blank" rel="noopener noreferrer" class="agency-link-btn">🌐 Annonce ↗</a>`
+        const addressHtml = p.address
+            ? `<div class="address-pill">
+                 📍 ${escapeHtml(p.address)}
+                 ${p.dateDpe ? `<span class="address-dpe-date">DPE du ${escapeHtml(p.dateDpe)}</span>` : ""}
+               </div>`
+            : `<div class="address-missing">Adresse ADEME non trouvée</div>`;
+
+        const alertNoteHtml = (p.isPriceDrop || p.note)
+            ? `<div class="note-alert">⚠️ ${escapeHtml(p.note || p.statut)}</div>`
+            : "";
+
+        const briefingHtml = p.briefing
+            ? `<div class="briefing-note">💡 ${escapeHtml(p.briefing)}</div>`
             : "";
 
         const mapsQuery = encodeURIComponent(p.address || `${p.cp} ${p.commune}`);
         const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
 
-        const addressHtml = p.address
-            ? `<div class="address-box">
-                 <div class="address-text">📍 ${escapeHtml(p.address)}</div>
-                 ${p.dateDpe ? `<div class="address-meta">Diagnostic DPE du ${escapeHtml(p.dateDpe)}</div>` : ""}
-                 <div class="address-actions">
-                   <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-maps">🗺️ Ouvrir GPS / Maps</a>
-                   <button type="button" class="btn-copy" onclick="copyAddress(this, '${escapeAttr(p.address)}')">📋 Copier l'adresse</button>
-                 </div>
-               </div>`
-            : `<div class="address-box missing">
-                 <div>🔍 Adresse exacte non identifiée (DPE absent ou antérieur à 2021)</div>
-                 <div style="margin-top:0.35rem;">
-                   <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-copy" style="color:#475569; border-color:#cbd5e1;">🗺️ Centrer sur ${escapeHtml(p.commune)}</a>
-                 </div>
-               </div>`;
+        const tourCellHtml = p.address
+            ? `<input type="checkbox" class="tour-check" ${isInTour ? "checked" : ""} onchange="toggleTour('${escapeAttr(p.ref)}')" title="Ajouter à l'itinéraire de tournée">`
+            : `<span style="color:var(--text-muted); font-size:0.75rem;">—</span>`;
 
-        const alertNoteHtml = (p.isPriceDrop || p.note)
-            ? `<div class="alert-note-box">⚠️ ${escapeHtml(p.note || p.statut)}</div>`
+        const actionsHtml = p.address
+            ? `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action btn-gps">🗺️ GPS</a>
+               <button type="button" class="btn-action btn-copy-mini" onclick="copyAddress(this, '${escapeAttr(p.address)}')">📋 Copier</button>`
+            : `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action btn-gps-soft">🗺️ Commune</a>`;
+
+        const annonceBtnHtml = p.agencyLink
+            ? `<a href="${p.agencyLink}" target="_blank" rel="noopener noreferrer" class="btn-action btn-annonce">🌐 Annonce ↗</a>`
             : "";
 
-        const briefingHtml = p.briefing
-            ? `<div class="briefing-box">💡 <strong>Angle d'attaque IA :</strong> ${escapeHtml(p.briefing)}</div>`
-            : "";
+        const ageLabel = p.ageDays > 0 ? `${p.ageDays} j` : "Récent";
+        const ageClass = p.ageDays >= 60 ? "old" : "";
 
-        const tourBtnHtml = p.address
-            ? `<button type="button" class="tour-checkbox-btn ${isInTour ? "selected" : ""}" onclick="toggleTour('${escapeAttr(p.ref)}')">
-                 ${isInTour ? "✅ Dans la tournée" : "+ Tournée"}
-               </button>`
-            : "";
-
-        card.innerHTML = `
-            <div class="card-media">
-                ${mediaHtml}
-                <div class="top-badges-overlay">
-                    <span class="agence-pill">${escapeHtml(p.agence || p.sourceSheet)}</span>
-                    <span class="age-pill ${oldClass}">${ageLabel}</span>
-                </div>
-                <span class="dpe-badge dpe-${dpeLetter} card-dpe-overlay">DPE ${escapeHtml(p.dpe)}</span>
-            </div>
-            <div class="card-body">
-                <div class="card-links-row">
-                    <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+        tr.innerHTML = `
+            <td class="col-tour">${tourCellHtml}</td>
+            <td>
+                <div class="cell-ref-wrap">
+                    ${thumbHtml}
+                    <div>
                         ${refHtml}
-                        ${agencyBtnHtml}
+                        <span class="agence-name">${escapeHtml(p.agence || p.sourceSheet)}</span>
                     </div>
                 </div>
-
-                <div>
-                    <h3 class="card-title">${escapeHtml(p.type)}</h3>
-                    <div class="card-location">🏘️ ${escapeHtml(p.cp)} ${escapeHtml(p.commune)}</div>
-                </div>
-
+            </td>
+            <td class="cell-location">
+                <div class="commune-title">${escapeHtml(p.cp)} ${escapeHtml(p.commune)}</div>
                 ${addressHtml}
+            </td>
+            <td class="cell-desc">
+                <div class="bien-type">${escapeHtml(p.type)}</div>
+                <div class="bien-desc-text" title="${escapeAttr(p.desc)}">${escapeHtml(p.desc)}</div>
                 ${alertNoteHtml}
                 ${briefingHtml}
-
-                <p class="card-desc">${escapeHtml(p.desc)}</p>
-
-                <div class="card-specs">
-                    <span>📐 ${p.surface} m²</span>
-                    <span>🛏️ ${p.rooms} ch.</span>
-                    <span>🌳 ${formatNumber(p.land)} m² terrain</span>
+            </td>
+            <td class="cell-specs">
+                <div>📐 ${p.surface} m² (${p.rooms} ch.)</div>
+                <div>🌳 ${formatNumber(p.land)} m²</div>
+                <span class="dpe-badge dpe-${dpeLetter}">DPE ${escapeHtml(p.dpe)}</span>
+            </td>
+            <td class="cell-price text-right">
+                <span class="price-main">${formatCurrency(p.price)}</span>
+                <span class="price-sqm">${formatNumber(p.sqmPrice)} €/m²</span>
+            </td>
+            <td class="cell-age">
+                <span class="age-badge ${ageClass}">${ageLabel}</span>
+                ${p.dateReleve ? `<span class="date-sub">${escapeHtml(p.dateReleve)}</span>` : ""}
+            </td>
+            <td class="cell-actions text-right">
+                <div class="actions-stack">
+                    ${actionsHtml}
+                    ${annonceBtnHtml}
                 </div>
-
-                <div class="card-footer-row">
-                    <div>
-                        <span class="card-price">${formatCurrency(p.price)}</span>
-                        <span class="card-sqm">${formatNumber(p.sqmPrice)} €/m²</span>
-                    </div>
-                    ${tourBtnHtml}
-                </div>
-            </div>
+            </td>
         `;
 
-        grid.appendChild(card);
+        tbody.appendChild(tr);
     });
 }
 
 window.copyAddress = function(btn, addr) {
     navigator.clipboard.writeText(addr).then(() => {
         const orig = btn.textContent;
-        btn.textContent = "✅ Copiée !";
+        btn.textContent = "✅ Copiée";
         setTimeout(() => { btn.textContent = orig; }, 1800);
     });
 };
@@ -316,6 +312,7 @@ window.toggleTour = function(ref) {
     } else {
         if (selectedTourRefs.size >= 9) {
             alert("Maximum 9 étapes par itinéraire Google Maps.");
+            renderAll();
             return;
         }
         selectedTourRefs.add(ref);
