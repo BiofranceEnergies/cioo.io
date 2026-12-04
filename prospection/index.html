@@ -89,10 +89,10 @@
             </div>
         </section>
 
-        <!-- LISTE DES BIENS À PROSPECTER -->
+        <!-- LISTE TABLEAU DES BIENS À PROSPECTER -->
         <section class="inventory-section">
             <div class="section-header-flex">
-                <h2>Cibles de prospection — Secteur Nontron &amp; Périgord Vert</h2>
+                <h2>Listing de prospection — Secteur Nontron &amp; Périgord Vert</h2>
                 <div class="inventory-controls">
                     <select id="sort-select" class="custom-select sort-select">
                         <option value="address-first">Trier : Adresses localisées d'abord</option>
@@ -105,7 +105,25 @@
                 </div>
             </div>
 
-            <div class="cards-grid" id="prospection-grid"></div>
+            <div class="table-card">
+                <div class="table-responsive">
+                    <table class="pige-table">
+                        <thead>
+                            <tr>
+                                <th class="col-tour">Tournée</th>
+                                <th>Réf. / Agence</th>
+                                <th>Commune &amp; Adresse ADEME</th>
+                                <th>Descriptif &amp; Opportunité</th>
+                                <th>Surfaces / DPE</th>
+                                <th class="text-right">Prix FAI</th>
+                                <th>Ancienneté</th>
+                                <th class="text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="prospection-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
         </section>
     </main>
 
