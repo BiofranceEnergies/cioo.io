@@ -34,7 +34,7 @@
                 <button type="button" class="quick-pill active" data-mode="ALL">📋 Tous les biens actifs</button>
                 <button type="button" class="quick-pill" data-mode="WITH_ADDRESS">📍 Adresse ADEME trouvée (prêt terrain)</button>
                 <button type="button" class="quick-pill" data-mode="PRICE_DROP">📉 Baisses de prix</button>
-                <button type="button" class="quick-pill" data-mode="OLD_MANDATE">⏳ En vente +60 jours</button>
+                <button type="button" class="quick-pill" data-mode="OLD_DPE">⏳ DPE +6 mois (mandats longs)</button>
                 <button type="button" class="quick-pill" data-mode="NO_ADDRESS">🔍 À localiser (sans adresse)</button>
             </div>
 
@@ -90,9 +90,9 @@
                 <span class="kpi-sub">Vendeurs potentiellement ouverts</span>
             </div>
             <div class="kpi-card accent">
-                <span class="kpi-label">Ancienneté moyenne</span>
-                <span class="kpi-val" id="kpi-avg-age">0 j</span>
-                <span class="kpi-sub">Depuis la détection en vitrine</span>
+                <span class="kpi-label">Ancienneté DPE moyenne</span>
+                <span class="kpi-val" id="kpi-avg-age">-</span>
+                <span class="kpi-sub">Depuis la visite du diagnostiqueur</span>
             </div>
         </section>
 
@@ -103,8 +103,8 @@
                 <div class="inventory-controls">
                     <select id="sort-select" class="custom-select sort-select">
                         <option value="address-first">Trier : Adresses localisées d'abord</option>
-                        <option value="age-desc">Trier : Plus anciens mandats d'abord</option>
-                        <option value="age-asc">Trier : Plus récents d'abord</option>
+                        <option value="dpe-oldest">Trier : DPE les plus anciens d'abord</option>
+                        <option value="dpe-newest">Trier : DPE les plus récents d'abord</option>
                         <option value="commune-asc">Trier : Par commune (A → Z)</option>
                         <option value="price-asc">Trier : Prix croissant</option>
                     </select>
@@ -123,7 +123,7 @@
                                 <th>Descriptif &amp; Opportunité</th>
                                 <th>Surfaces / DPE</th>
                                 <th class="text-right">Prix FAI</th>
-                                <th>Ancienneté</th>
+                                <th>Date DPE</th>
                                 <th class="text-right">Actions</th>
                             </tr>
                         </thead>
