@@ -116,7 +116,7 @@ function bindEvents() {
     });
 }
 
-// Normalisation des noms de communes (fusionne MAJUSCULES, tirets/espaces, mentions "(10mn)" et noms abrégés)
+// Normalisation des noms de communes
 function normalizeCommune(rawCommune) {
     if (!rawCommune) return { key: "", label: "" };
 
@@ -164,6 +164,27 @@ function normalizeCommune(rawCommune) {
     return { key, label };
 }
 
+// Calcule l'ancienneté réelle depuis la date du DPE (en jours)
+function computeDpeAgeDays(dateDpeStr) {
+    if (!dateDpeStr) return null;
+    const parts = String(dateDpeStr).split("/");
+    if (parts.length !== 3) return null;
+    const d = new Date(parseInt(parts[2], 10), parseInt(parts[1], 10) - 1, parseInt(parts[0], 10));
+    if (isNaN(d.getTime())) return null;
+    const diff = Math.floor((Date.now() - d.getTime()) / (1000 * 60 * 60 * 24));
+    return Math.max(0, diff);
+}
+
+function formatDpeAgeLabel(days) {
+    if (days === null || days === undefined) return "NC";
+    if (days < 30) return `${days} j`;
+    const months = Math.floor(days / 30.4375);
+    if (months < 24) return `${months} mois`;
+    const years = Math.floor(months / 12);
+    const remMonths = months % 12;
+    return remMonths > 0 ? `${years} an${years > 1 ? "s" : ""} ${remMonths} m.` : `${years} an${years > 1 ? "s" : ""}`;
+}
+
 async function loadData() {
     const statusEl = document.getElementById("sync-status");
     try {
@@ -179,7 +200,7 @@ async function loadData() {
                     ...p,
                     communeKey: normComm.key,
                     communeLabel: normComm.label || p.commune,
-                    ageDays: computeDaysSince(p.dateReleve),
+                    dpeAgeDays: computeDpeAgeDays(p.dateDpe),
                     isPriceDrop: (p.statut || "").toLowerCase().includes("baisse") || (p.note || "").includes("📉")
                 };
             });
@@ -190,16 +211,6 @@ async function loadData() {
         console.error(err);
         statusEl.textContent = "Erreur de synchronisation";
     }
-}
-
-function computeDaysSince(dateStr) {
-    if (!dateStr) return 0;
-    const parts = String(dateStr).split("/");
-    if (parts.length !== 3) return 0;
-    const d = new Date(parseInt(parts[2], 10), parseInt(parts[1], 10) - 1, parseInt(parts[0], 10));
-    if (isNaN(d.getTime())) return 0;
-    const diff = Math.floor((Date.now() - d.getTime()) / (1000 * 60 * 60 * 24));
-    return Math.max(0, diff);
 }
 
 function populateSelects() {
@@ -263,7 +274,7 @@ function getFilteredList() {
         if (state.quickMode === "WITH_ADDRESS" && !p.address) return false;
         if (state.quickMode === "NO_ADDRESS" && p.address) return false;
         if (state.quickMode === "PRICE_DROP" && !p.isPriceDrop) return false;
-        if (state.quickMode === "OLD_MANDATE" && p.ageDays < 60) return false;
+        if (state.quickMode === "OLD_DPE" && (p.dpeAgeDays === null || p.dpeAgeDays < 180)) return false;
 
         if (state.communeKey !== "ALL" && p.communeKey !== state.communeKey) return false;
         if (state.agence !== "ALL" && p.agence !== state.agence) return false;
@@ -278,11 +289,17 @@ function getFilteredList() {
     });
 
     return list.sort((a, b) => {
+        const ageA = a.dpeAgeDays !== null ? a.dpeAgeDays : -1;
+        const ageB = b.dpeAgeDays !== null ? b.dpeAgeDays : -1;
+
         switch (state.sortBy) {
-            case "age-desc":
-                return b.ageDays - a.ageDays;
-            case "age-asc":
-                return a.ageDays - b.ageDays;
+            case "dpe-oldest":
+                return ageB - ageA;
+            case "dpe-newest":
+                if (ageA === -1 && ageB === -1) return 0;
+                if (ageA === -1) return 1;
+                if (ageB === -1) return -1;
+                return ageA - ageB;
             case "commune-asc":
                 return (a.communeLabel || "").localeCompare(b.communeLabel || "", "fr");
             case "price-asc":
@@ -292,7 +309,7 @@ function getFilteredList() {
                 const aHas = a.address ? 1 : 0;
                 const bHas = b.address ? 1 : 0;
                 if (bHas !== aHas) return bHas - aHas;
-                return b.ageDays - a.ageDays;
+                return ageB - ageA;
         }
     });
 }
@@ -307,15 +324,15 @@ function renderKpis(list) {
     const total = list.length;
     const located = list.filter(p => Boolean(p.address)).length;
     const drops = list.filter(p => p.isPriceDrop).length;
-    const validAges = list.filter(p => p.ageDays > 0);
-    const avgAge = validAges.length > 0
-        ? Math.round(validAges.reduce((s, p) => s + p.ageDays, 0) / validAges.length)
-        : 0;
+    const validDpeAges = list.filter(p => p.dpeAgeDays !== null);
+    const avgDpeDays = validDpeAges.length > 0
+        ? Math.round(validDpeAges.reduce((s, p) => s + p.dpeAgeDays, 0) / validDpeAges.length)
+        : null;
 
     document.getElementById("kpi-total").textContent = total;
     document.getElementById("kpi-located").textContent = located;
     document.getElementById("kpi-drops").textContent = drops;
-    document.getElementById("kpi-avg-age").textContent = `${avgAge} j`;
+    document.getElementById("kpi-avg-age").textContent = avgDpeDays !== null ? formatDpeAgeLabel(avgDpeDays) : "-";
     document.getElementById("list-counter").textContent = `${total} cible(s)`;
 }
 
@@ -357,7 +374,6 @@ function renderTable(list) {
         const addressHtml = p.address
             ? `<div class="address-pill">
                  📍 ${escapeHtml(p.address)}
-                 ${p.dateDpe ? `<span class="address-dpe-date">DPE du ${escapeHtml(p.dateDpe)}</span>` : ""}
                </div>`
             : `<div class="address-missing">Adresse ADEME non trouvée</div>`;
 
@@ -385,8 +401,8 @@ function renderTable(list) {
             ? `<a href="${p.agencyLink}" target="_blank" rel="noopener noreferrer" class="btn-action btn-annonce">🌐 Annonce ↗</a>`
             : "";
 
-        const ageLabel = p.ageDays > 0 ? `${p.ageDays} j` : "Récent";
-        const ageClass = p.ageDays >= 60 ? "old" : "";
+        const dpeAgeLabel = formatDpeAgeLabel(p.dpeAgeDays);
+        const isOldDpe = p.dpeAgeDays !== null && p.dpeAgeDays >= 180;
 
         tr.innerHTML = `
             <td class="col-tour">${tourCellHtml}</td>
@@ -419,8 +435,8 @@ function renderTable(list) {
                 <span class="price-sqm">${formatNumber(p.sqmPrice)} €/m²</span>
             </td>
             <td class="cell-age">
-                <span class="age-badge ${ageClass}">${ageLabel}</span>
-                ${p.dateReleve ? `<span class="date-sub">${escapeHtml(p.dateReleve)}</span>` : ""}
+                <span class="age-badge ${isOldDpe ? "old" : ""}">${dpeAgeLabel}</span>
+                ${p.dateDpe ? `<span class="date-sub">${escapeHtml(p.dateDpe)}</span>` : `<span class="date-sub">Non renseigné</span>`}
             </td>
             <td class="cell-actions text-right">
                 <div class="actions-stack">
