@@ -10,13 +10,14 @@ const selectedTourRefs = new Set();
 const brokenImageRefs = new Set();
 
 const state = {
-    quickMode: "ALL",
+    quickMode: "TERRAIN_READY",
     communeKey: "ALL",
     agence: "ALL",
     search: "",
     maxPrice: null,
     onlyWithPhoto: true,
-    sortBy: "address-first"
+    hidePi: true,
+    sortBy: "dpe-oldest"
 };
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -74,6 +75,18 @@ function bindEvents() {
             document.querySelectorAll("#quick-mode-pills .quick-pill").forEach(b => b.classList.remove("active"));
             btn.classList.add("active");
             state.quickMode = btn.dataset.mode;
+
+            // Si l'utilisateur clique sur "Tout afficher (y compris PI)", on décoche temporairement hidePi
+            const hidePiCheckbox = document.getElementById("hide-pi");
+            if (state.quickMode === "ALL") {
+                state.hidePi = false;
+                if (hidePiCheckbox) hidePiCheckbox.checked = false;
+            } else if (state.quickMode === "TERRAIN_READY") {
+                state.hidePi = true;
+                if (hidePiCheckbox) hidePiCheckbox.checked = true;
+            }
+
+            populateSelects();
             renderAll();
         });
     });
@@ -100,6 +113,12 @@ function bindEvents() {
 
     document.getElementById("only-with-photo").addEventListener("change", (e) => {
         state.onlyWithPhoto = e.target.checked;
+        populateSelects();
+        renderAll();
+    });
+
+    document.getElementById("hide-pi").addEventListener("change", (e) => {
+        state.hidePi = e.target.checked;
         populateSelects();
         renderAll();
     });
@@ -194,16 +213,19 @@ async function loadData() {
             .filter(p => !/\bdoublon\b/i.test(p.desc || "") && !/\bdoublon\b/i.test(p.statut || ""))
             .map(p => {
                 const normComm = normalizeCommune(p.commune);
+                const noteClean = String(p.note || "").trim();
+                const isPi = /\bPI\b/i.test(noteClean) || /pas\s+int[ée]ress[ée]/i.test(noteClean);
                 return {
                     ...p,
                     communeKey: normComm.key,
                     communeLabel: normComm.label || p.commune,
                     dpeAgeDays: computeDpeAgeDays(p.dateDpe),
-                    isPriceDrop: (p.statut || "").toLowerCase().includes("baisse") || (p.note || "").includes("📉")
+                    isPriceDrop: (p.statut || "").toLowerCase().includes("baisse") || noteClean.includes("📉"),
+                    isPi: isPi
                 };
             });
 
-        // Détection des mandats multi-agences (même commune + prix ±3% + surface ±8 m²)
+        // Détection des mandats multi-agences
         allProperties = rawList.map(item => {
             const peers = rawList.filter(other => {
                 if (other.ref === item.ref) return false;
@@ -236,15 +258,27 @@ async function loadData() {
     }
 }
 
+function getBasePoolForMode() {
+    return allProperties.filter(p => {
+        if (state.onlyWithPhoto && !hasValidPhoto(p)) return false;
+        if (state.hidePi && p.isPi) return false;
+
+        if (state.quickMode === "TERRAIN_READY" && !p.address) return false;
+        if (state.quickMode === "NO_ADDRESS" && p.address) return false;
+        if (state.quickMode === "PRICE_DROP" && !p.isPriceDrop) return false;
+        if (state.quickMode === "OLD_DPE" && (p.dpeAgeDays === null || p.dpeAgeDays < 180)) return false;
+
+        return true;
+    });
+}
+
 function populateSelects() {
     const communeMap = {};
     const agenceCounts = {};
     const currentComm = state.communeKey;
     const currentAg = state.agence;
 
-    const basePool = state.onlyWithPhoto
-        ? allProperties.filter(p => hasValidPhoto(p))
-        : allProperties;
+    const basePool = getBasePoolForMode();
 
     basePool.forEach(p => {
         if (p.communeKey) {
@@ -259,7 +293,7 @@ function populateSelects() {
     });
 
     const commSelect = document.getElementById("filter-commune");
-    commSelect.innerHTML = `<option value="ALL">Toutes les communes</option>`;
+    commSelect.innerHTML = `<option value="ALL">Toutes les communes (${basePool.length})</option>`;
 
     Object.entries(communeMap)
         .sort((a, b) => a[1].label.localeCompare(b[1].label, "fr"))
@@ -286,19 +320,14 @@ function populateSelects() {
 
     const statusEl = document.getElementById("sync-status");
     if (statusEl) {
-        statusEl.textContent = `Connecté (${basePool.length} biens en vitrine)`;
+        statusEl.textContent = `${basePool.length} cible(s) terrain`;
     }
 }
 
 function getFilteredList() {
-    const list = allProperties.filter(p => {
-        if (state.onlyWithPhoto && !hasValidPhoto(p)) return false;
+    const basePool = getBasePoolForMode();
 
-        if (state.quickMode === "WITH_ADDRESS" && !p.address) return false;
-        if (state.quickMode === "NO_ADDRESS" && p.address) return false;
-        if (state.quickMode === "PRICE_DROP" && !p.isPriceDrop) return false;
-        if (state.quickMode === "OLD_DPE" && (p.dpeAgeDays === null || p.dpeAgeDays < 180)) return false;
-
+    const list = basePool.filter(p => {
         if (state.communeKey !== "ALL" && p.communeKey !== state.communeKey) return false;
         if (state.agence !== "ALL" && p.agence !== state.agence) return false;
         if (state.maxPrice !== null && p.price > state.maxPrice) return false;
@@ -316,8 +345,6 @@ function getFilteredList() {
         const ageB = b.dpeAgeDays !== null ? b.dpeAgeDays : -1;
 
         switch (state.sortBy) {
-            case "dpe-oldest":
-                return ageB - ageA;
             case "dpe-newest":
                 if (ageA === -1 && ageB === -1) return 0;
                 if (ageA === -1) return 1;
@@ -327,7 +354,7 @@ function getFilteredList() {
                 return (a.communeLabel || "").localeCompare(b.communeLabel || "", "fr");
             case "price-asc":
                 return a.price - b.price;
-            case "address-first":
+            case "dpe-oldest":
             default:
                 const aHas = a.address ? 1 : 0;
                 const bHas = b.address ? 1 : 0;
