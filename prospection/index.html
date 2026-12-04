@@ -63,6 +63,13 @@
                     <input type="number" id="filter-max-price" class="custom-input" placeholder="Ex: 250000" step="10000" min="0">
                 </div>
             </div>
+
+            <div style="padding-top: 0.65rem; border-top: 1px solid var(--border-subtle);">
+                <label style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); cursor: pointer; user-select: none;">
+                    <input type="checkbox" id="only-with-photo" checked style="width: 16px; height: 16px; accent-color: var(--color-primary); cursor: pointer;">
+                    <span>Masquer les biens sans photo (annonces retirées / déjà vendues chez le confrère)</span>
+                </label>
+            </div>
         </section>
 
         <!-- KPI PROSPECTION -->
@@ -70,7 +77,7 @@
             <div class="kpi-card">
                 <span class="kpi-label">Biens affichés</span>
                 <span class="kpi-val" id="kpi-total">0</span>
-                <span class="kpi-sub">Sur la sélection en cours</span>
+                <span class="kpi-sub">Annonces actives en vitrine</span>
             </div>
             <div class="kpi-card success">
                 <span class="kpi-label">Adresses localisées</span>
