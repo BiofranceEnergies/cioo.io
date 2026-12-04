@@ -10,13 +10,12 @@ let allProperties = [];
 const selectedTourRefs = new Set();
 const brokenImageRefs = new Set();
 
-// Variables Carte Leaflet
 let leafletMap = null;
 let markersLayer = null;
 let geocodeCache = {};
 
 const state = {
-    viewMode: "list", // "list" ou "map"
+    viewMode: "list",
     quickMode: "TERRAIN_READY",
     communeKey: "ALL",
     agence: "ALL",
@@ -93,7 +92,6 @@ window.handleImageError = function(imgEl, ref) {
 };
 
 function bindEvents() {
-    // Sélecteur Vue Liste / Vue Carte
     document.getElementById("btn-view-list").addEventListener("click", () => switchView("list"));
     document.getElementById("btn-view-map").addEventListener("click", () => switchView("map"));
 
@@ -191,16 +189,13 @@ function switchView(mode) {
 function initLeafletMap() {
     if (leafletMap) return;
 
-    // Centré par défaut sur Nontron (45.529, 0.662)
     leafletMap = L.map("prospection-map").setView([45.529, 0.662], 11);
 
-    // 1. Fond Plan Routier (OpenStreetMap)
     const osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: "&copy; OpenStreetMap"
     });
 
-    // 2. Fond Photo Aérienne / Satellite IGN (Géoplateforme France)
     const ignOrthoLayer = L.tileLayer(
         "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",
         {
@@ -209,7 +204,6 @@ function initLeafletMap() {
         }
     );
 
-    // 3. Surcouche Parcelles Cadastrales IGN
     const ignCadastreLayer = L.tileLayer(
         "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=CADASTRALPARCELS.PARCELLAIRE_EXPRESS&STYLE=PCI%20vecteur&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",
         {
@@ -221,14 +215,11 @@ function initLeafletMap() {
 
     osmLayer.addTo(leafletMap);
 
-    const baseMaps = {
-        "🗺️ Plan routier": osmLayer,
-        "🛰️ Satellite / Photo IGN": ignOrthoLayer
-    };
-    const overlayMaps = {
-        "📐 Parcelles Cadastre IGN": ignCadastreLayer
-    };
-    L.control.layers(baseMaps, overlayMaps, { collapsed: false }).addTo(leafletMap);
+    L.control.layers(
+        { "🗺️ Plan routier": osmLayer, "🛰️ Satellite / Photo IGN": ignOrthoLayer },
+        { "📐 Parcelles Cadastre IGN": ignCadastreLayer },
+        { collapsed: false }
+    ).addTo(leafletMap);
 
     markersLayer = L.layerGroup().addTo(leafletMap);
 }
@@ -254,15 +245,7 @@ async function geocodeAddress(address) {
 function buildMarkerIcon(colorHex) {
     return L.divIcon({
         className: "custom-pin-icon",
-        html: `<div style="
-            width: 24px;
-            height: 24px;
-            background-color: ${colorHex};
-            border: 3px solid #ffffff;
-            border-radius: 50% 50% 50% 0;
-            transform: rotate(-45deg);
-            box-shadow: 0 3px 8px rgba(0,0,0,0.35);
-        "></div>`,
+        html: `<div style="width:24px;height:24px;background-color:${colorHex};border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 3px 8px rgba(0,0,0,0.35);"></div>`,
         iconSize: [24, 24],
         iconAnchor: [12, 24],
         popupAnchor: [0, -24]
@@ -294,12 +277,11 @@ async function renderMap(list) {
         bounds.push([coords.lat, coords.lon]);
 
         const isInTour = selectedTourRefs.has(p.ref);
-        let pinColor = "#059669"; // Vert (adresse localisée)
-        if (p.isPriceDrop) pinColor = "#d97706"; // Orange (baisse de prix)
-        if (isInTour) pinColor = "#1e3a8a"; // Bleu foncé (dans la tournée)
+        let pinColor = "#059669";
+        if (p.isPriceDrop) pinColor = "#d97706";
+        if (isInTour) pinColor = "#1e3a8a";
 
         const marker = L.marker([coords.lat, coords.lon], { icon: buildMarkerIcon(pinColor) });
-
         const imgUrl = p.image ? p.image.split("|")[0].trim() : "";
         const imgTag = imgUrl
             ? `<img src="${imgUrl}" alt="" class="map-popup-img" onclick="openPhotoZoom('${escapeAttr(imgUrl)}')" style="cursor:zoom-in;">`
@@ -308,7 +290,7 @@ async function renderMap(list) {
         const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address)}`;
         const dpeAge = formatDpeAgeLabel(p.dpeAgeDays);
 
-        const popupHtml = `
+        marker.bindPopup(`
             <div class="map-popup-card">
                 ${imgTag}
                 <div class="map-popup-body">
@@ -328,29 +310,20 @@ async function renderMap(list) {
                     </div>
                 </div>
             </div>
-        `;
-
-        marker.bindPopup(popupHtml);
+        `);
         marker.addTo(markersLayer);
     }
 
     if (bounds.length > 0) {
         leafletMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
     }
-    if (statusEl) {
-        statusEl.textContent = `${plotted} bien(s) affiché(s) sur la carte`;
-    }
+    if (statusEl) statusEl.textContent = `${plotted} bien(s) affiché(s) sur la carte`;
 }
 
 function normalizeCommune(rawCommune) {
     if (!rawCommune) return { key: "", label: "" };
-
     let clean = String(rawCommune).replace(/\([^)]*\)/g, "").trim();
-
-    let key = clean
-        .toLowerCase()
-        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]/g, "");
+    let key = clean.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
 
     const aliases = {
         "javerlhac": { key: "javerlhacetlachapellesaintrobert", label: "Javerlhac-et-la-Chapelle-Saint-Robert" },
@@ -369,22 +342,14 @@ function normalizeCommune(rawCommune) {
         "saintephe": { key: "saintestephe", label: "Saint-Estèphe" },
         "saintestephe": { key: "saintestephe", label: "Saint-Estèphe" }
     };
-
-    if (aliases[key]) {
-        return aliases[key];
-    }
+    if (aliases[key]) return aliases[key];
 
     const lowerWords = new Set(["de", "du", "des", "la", "le", "les", "et", "sur", "sous", "en"]);
-    const label = clean
-        .toLowerCase()
-        .replace(/\s+/g, "-")
-        .split("-")
-        .map((part, idx) => {
-            if (!part) return "";
-            if (idx > 0 && lowerWords.has(part)) return part;
-            return part.charAt(0).toUpperCase() + part.slice(1);
-        })
-        .join("-");
+    const label = clean.toLowerCase().replace(/\s+/g, "-").split("-").map((part, idx) => {
+        if (!part) return "";
+        if (idx > 0 && lowerWords.has(part)) return part;
+        return part.charAt(0).toUpperCase() + part.slice(1);
+    }).join("-");
 
     return { key, label };
 }
@@ -395,8 +360,7 @@ function computeDpeAgeDays(dateDpeStr) {
     if (parts.length !== 3) return null;
     const d = new Date(parseInt(parts[2], 10), parseInt(parts[1], 10) - 1, parseInt(parts[0], 10));
     if (isNaN(d.getTime())) return null;
-    const diff = Math.floor((Date.now() - d.getTime()) / (1000 * 60 * 60 * 24));
-    return Math.max(0, diff);
+    return Math.max(0, Math.floor((Date.now() - d.getTime()) / (1000 * 60 * 60 * 24)));
 }
 
 function formatDpeAgeLabel(days) {
@@ -432,28 +396,19 @@ async function loadData() {
                 };
             });
 
-        // Détection des mandats multi-agences
         allProperties = rawList.map(item => {
             const peers = rawList.filter(other => {
-                if (other.ref === item.ref) return false;
-                if (other.communeKey !== item.communeKey) return false;
+                if (other.ref === item.ref || other.communeKey !== item.communeKey) return false;
                 if (!item.price || !other.price) return false;
                 const priceDiffPct = Math.abs(other.price - item.price) / item.price;
                 const surfDiff = Math.abs((other.surface || 0) - (item.surface || 0));
                 return priceDiffPct <= 0.03 && surfDiff <= 8;
             });
 
-            const peerAgences = [...new Set(peers.map(p => `${p.agence} (${p.ref})`))];
-            const conflictAddresses = [...new Set(
-                peers
-                    .map(p => p.address)
-                    .filter(a => a && a.toLowerCase() !== (item.address || "").toLowerCase())
-            )];
-
             return {
                 ...item,
-                multiAgences: peerAgences,
-                conflictAddresses: conflictAddresses
+                multiAgences: [...new Set(peers.map(p => `${p.agence} (${p.ref})`))],
+                conflictAddresses: [...new Set(peers.map(p => p.address).filter(a => a && a.toLowerCase() !== (item.address || "").toLowerCase()))]
             };
         });
 
@@ -461,7 +416,7 @@ async function loadData() {
         renderAll();
     } catch (err) {
         console.error(err);
-        statusEl.textContent = "Erreur de synchronisation";
+        if (statusEl) statusEl.textContent = "Erreur de synchronisation";
     }
 }
 
@@ -469,12 +424,10 @@ function getBasePoolForMode() {
     return allProperties.filter(p => {
         if (state.onlyWithPhoto && !hasValidPhoto(p)) return false;
         if (state.hidePi && p.isPi) return false;
-
         if (state.quickMode === "TERRAIN_READY" && !p.address) return false;
         if (state.quickMode === "NO_ADDRESS" && p.address) return false;
         if (state.quickMode === "PRICE_DROP" && !p.isPriceDrop) return false;
         if (state.quickMode === "OLD_DPE" && (p.dpeAgeDays === null || p.dpeAgeDays < 180)) return false;
-
         return true;
     });
 }
@@ -484,73 +437,55 @@ function populateSelects() {
     const agenceCounts = {};
     const currentComm = state.communeKey;
     const currentAg = state.agence;
-
     const basePool = getBasePoolForMode();
 
     basePool.forEach(p => {
         if (p.communeKey) {
-            if (!communeMap[p.communeKey]) {
-                communeMap[p.communeKey] = { label: p.communeLabel, count: 0 };
-            }
+            if (!communeMap[p.communeKey]) communeMap[p.communeKey] = { label: p.communeLabel, count: 0 };
             communeMap[p.communeKey].count++;
         }
-        if (p.agence) {
-            agenceCounts[p.agence] = (agenceCounts[p.agence] || 0) + 1;
-        }
+        if (p.agence) agenceCounts[p.agence] = (agenceCounts[p.agence] || 0) + 1;
     });
 
     const commSelect = document.getElementById("filter-commune");
     commSelect.innerHTML = `<option value="ALL">Toutes les communes (${basePool.length})</option>`;
-
-    Object.entries(communeMap)
-        .sort((a, b) => a[1].label.localeCompare(b[1].label, "fr"))
-        .forEach(([key, info]) => {
-            const opt = document.createElement("option");
-            opt.value = key;
-            opt.textContent = `${info.label} (${info.count})`;
-            if (key === currentComm) opt.selected = true;
-            commSelect.appendChild(opt);
-        });
+    Object.entries(communeMap).sort((a, b) => a[1].label.localeCompare(b[1].label, "fr")).forEach(([key, info]) => {
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = `${info.label} (${info.count})`;
+        if (key === currentComm) opt.selected = true;
+        commSelect.appendChild(opt);
+    });
 
     const agSelect = document.getElementById("filter-agence");
     agSelect.innerHTML = `<option value="ALL">Toutes les agences</option>`;
-
-    Object.keys(agenceCounts)
-        .sort((a, b) => a.localeCompare(b, "fr"))
-        .forEach(a => {
-            const opt = document.createElement("option");
-            opt.value = a;
-            opt.textContent = `${a} (${agenceCounts[a]})`;
-            if (a === currentAg) opt.selected = true;
-            agSelect.appendChild(opt);
-        });
+    Object.keys(agenceCounts).sort((a, b) => a.localeCompare(b, "fr")).forEach(a => {
+        const opt = document.createElement("option");
+        opt.value = a;
+        opt.textContent = `${a} (${agenceCounts[a]})`;
+        if (a === currentAg) opt.selected = true;
+        agSelect.appendChild(opt);
+    });
 
     const statusEl = document.getElementById("sync-status");
-    if (statusEl) {
-        statusEl.textContent = `${basePool.length} cible(s) terrain`;
-    }
+    if (statusEl) statusEl.textContent = `${basePool.length} cible(s) terrain`;
 }
 
 function getFilteredList() {
-    const basePool = getBasePoolForMode();
-
-    const list = basePool.filter(p => {
+    const list = getBasePoolForMode().filter(p => {
         if (state.communeKey !== "ALL" && p.communeKey !== state.communeKey) return false;
         if (state.agence !== "ALL" && p.agence !== state.agence) return false;
         if (state.maxPrice !== null && p.price > state.maxPrice) return false;
-
         if (state.search) {
             const haystack = `${p.ref} ${p.communeLabel} ${p.commune} ${p.cp} ${p.address} ${p.agence} ${p.type} ${p.desc} ${p.note} ${p.briefing}`.toLowerCase();
             if (!haystack.includes(state.search)) return false;
         }
-
         return true;
     });
 
     return list.sort((a, b) => {
         const ageA = a.dpeAgeDays !== null ? a.dpeAgeDays : -1;
         const ageB = b.dpeAgeDays !== null ? b.dpeAgeDays : -1;
-
         switch (state.sortBy) {
             case "dpe-newest":
                 if (ageA === -1 && ageB === -1) return 0;
@@ -592,4 +527,136 @@ function renderKpis(list) {
 
     document.getElementById("kpi-total").textContent = total;
     document.getElementById("kpi-located").textContent = located;
-    document
+    document.getElementById("kpi-drops").textContent = drops;
+    document.getElementById("kpi-avg-age").textContent = avgDpeDays !== null ? formatDpeAgeLabel(avgDpeDays) : "-";
+    document.getElementById("list-counter").textContent = `${total} cible(s)`;
+}
+
+function renderTable(list) {
+    const tbody = document.getElementById("prospection-tbody");
+    tbody.innerHTML = "";
+
+    if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:2.5rem; color:var(--text-muted); font-weight:700;">Aucune cible ne correspond à ces filtres.</td></tr>`;
+        return;
+    }
+
+    list.forEach(p => {
+        const tr = document.createElement("tr");
+        const isInTour = selectedTourRefs.has(p.ref);
+        const rowClasses = [];
+        if (p.address) rowClasses.push("row-has-address");
+        if (p.isPriceDrop) rowClasses.push("row-price-drop");
+        if (isInTour) rowClasses.push("row-in-tour");
+        tr.className = rowClasses.join(" ");
+
+        const imgUrl = p.image ? p.image.split("|")[0].trim() : "";
+        const dpeLetter = (p.dpe || "N").charAt(0).toUpperCase();
+
+        const thumbHtml = imgUrl && !brokenImageRefs.has(p.ref)
+            ? `<img src="${imgUrl}" alt="" class="thumb-mini" loading="lazy" onclick="openPhotoZoom('${escapeAttr(imgUrl)}')" title="Cliquer pour agrandir la photo" onerror="handleImageError(this, '${escapeAttr(p.ref)}')"><div class="thumb-placeholder" style="display:none;">🏠 Annonce retirée</div>`
+            : `<div class="thumb-placeholder">🏠 Annonce retirée</div>`;
+
+        const refHtml = p.driveLink
+            ? `<a href="${p.driveLink}" target="_blank" rel="noopener noreferrer" class="ref-badge drive-link" title="Ouvrir PDF Drive">📄 ${escapeHtml(p.ref)}</a>`
+            : `<span class="ref-badge">${escapeHtml(p.ref)}</span>`;
+
+        const isVeryOldDpe = p.dpeAgeDays !== null && p.dpeAgeDays > 730;
+        const addressHtml = p.address
+            ? `<div class="address-pill">📍 ${escapeHtml(p.address)}${isVeryOldDpe ? `<span class="address-dpe-date" style="color:#b45309;">⚠️ DPE &gt; 2 ans (à confirmer)</span>` : ""}</div>`
+            : `<div class="address-missing">Adresse ADEME non trouvée</div>`;
+
+        const multiAgenceHtml = (p.multiAgences && p.multiAgences.length > 0)
+            ? `<div class="briefing-note" style="background:#f3e8ff; color:#6b21a8; border-left:3px solid #7e22ce;">🤝 <strong>Aussi chez :</strong> ${escapeHtml(p.multiAgences.join(", "))}${p.conflictAddresses.length > 0 ? `<br>📌 Autre adresse détectée : <strong>${escapeHtml(p.conflictAddresses.join(" / "))}</strong>` : ""}</div>`
+            : "";
+
+        const alertNoteHtml = (p.isPriceDrop || p.note) ? `<div class="note-alert">⚠️ ${escapeHtml(p.note || p.statut)}</div>` : "";
+        const briefingHtml = p.briefing ? `<div class="briefing-note">💡 ${escapeHtml(p.briefing)}</div>` : "";
+        const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address || `${p.cp} ${p.communeLabel}`)}`;
+
+        const tourCellHtml = p.address
+            ? `<input type="checkbox" class="tour-check" ${isInTour ? "checked" : ""} onchange="toggleTour('${escapeAttr(p.ref)}')" title="Ajouter à l'itinéraire de tournée">`
+            : `<span style="color:var(--text-muted); font-size:0.75rem;">—</span>`;
+
+        const actionsHtml = p.address
+            ? `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action btn-gps">🗺️ GPS</a><button type="button" class="btn-action btn-copy-mini" onclick="copyAddress(this, '${escapeAttr(p.address)}')">📋 Copier</button>`
+            : `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action btn-gps-soft">🗺️ Commune</a>`;
+
+        const annonceBtnHtml = p.agencyLink ? `<a href="${p.agencyLink}" target="_blank" rel="noopener noreferrer" class="btn-action btn-annonce">🌐 Annonce ↗</a>` : "";
+        const dpeAgeLabel = formatDpeAgeLabel(p.dpeAgeDays);
+        const isOldDpe = p.dpeAgeDays !== null && p.dpeAgeDays >= 180;
+
+        tr.innerHTML = `
+            <td class="col-tour">${tourCellHtml}</td>
+            <td><div class="cell-ref-wrap">${thumbHtml}<div class="ref-meta-line">${refHtml}<span class="agence-name">${escapeHtml(p.agence || p.sourceSheet)}</span></div></div></td>
+            <td class="cell-location"><div class="commune-title">${escapeHtml(p.cp)} ${escapeHtml(p.communeLabel)}</div>${addressHtml}</td>
+            <td class="cell-desc"><div class="bien-type">${escapeHtml(p.type)}</div><div class="bien-desc-text" title="${escapeAttr(p.desc)}">${escapeHtml(p.desc)}</div>${multiAgenceHtml}${alertNoteHtml}${briefingHtml}</td>
+            <td class="cell-specs"><div>📐 ${p.surface} m² (${p.rooms} ch.)</div><div>🌳 ${formatNumber(p.land)} m²</div><span class="dpe-badge dpe-${dpeLetter}">DPE ${escapeHtml(p.dpe)}</span></td>
+            <td class="cell-price text-right"><span class="price-main">${formatCurrency(p.price)}</span><span class="price-sqm">${formatNumber(p.sqmPrice)} €/m²</span></td>
+            <td class="cell-age"><span class="age-badge ${isOldDpe ? "old" : ""}">${dpeAgeLabel}</span>${p.dateDpe ? `<span class="date-sub">${escapeHtml(p.dateDpe)}</span>` : `<span class="date-sub">Non renseigné</span>`}</td>
+            <td class="cell-actions text-right"><div class="actions-stack">${actionsHtml}${annonceBtnHtml}</div></td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+window.copyAddress = function(btn, addr) {
+    navigator.clipboard.writeText(addr).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = "✅ Copiée";
+        setTimeout(() => { btn.textContent = orig; }, 1800);
+    });
+};
+
+window.toggleTour = function(ref) {
+    if (selectedTourRefs.has(ref)) {
+        selectedTourRefs.delete(ref);
+    } else {
+        if (selectedTourRefs.size >= 9) {
+            alert("Maximum 9 étapes par itinéraire Google Maps.");
+            renderAll();
+            return;
+        }
+        selectedTourRefs.add(ref);
+    }
+    updateTourBar();
+    renderAll();
+};
+
+function updateTourBar() {
+    const bar = document.getElementById("tour-bar");
+    const label = document.getElementById("tour-count-label");
+    const link = document.getElementById("btn-open-gmaps-tour");
+
+    const selectedProps = allProperties.filter(p => selectedTourRefs.has(p.ref) && p.address);
+    if (selectedProps.length === 0) {
+        bar.classList.remove("visible");
+        return;
+    }
+
+    bar.classList.add("visible");
+    label.textContent = `${selectedProps.length} adresse(s) dans votre tournée`;
+
+    const addresses = selectedProps.map(p => encodeURIComponent(p.address));
+    const destination = addresses[addresses.length - 1];
+    const waypoints = addresses.slice(0, -1).join("|");
+    let gmapsDirUrl = `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=driving`;
+    if (waypoints) gmapsDirUrl += `&waypoints=${waypoints}`;
+    link.href = gmapsDirUrl;
+}
+
+function formatCurrency(val) {
+    return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(val || 0);
+}
+
+function formatNumber(val) {
+    return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(val || 0);
+}
+
+function escapeHtml(str) {
+    return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function escapeAttr(str) {
+    return String(str || "").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+}
