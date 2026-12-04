@@ -116,7 +116,6 @@ function bindEvents() {
     });
 }
 
-// Normalisation des noms de communes
 function normalizeCommune(rawCommune) {
     if (!rawCommune) return { key: "", label: "" };
 
@@ -164,7 +163,6 @@ function normalizeCommune(rawCommune) {
     return { key, label };
 }
 
-// Calcule l'ancienneté réelle depuis la date du DPE (en jours)
 function computeDpeAgeDays(dateDpeStr) {
     if (!dateDpeStr) return null;
     const parts = String(dateDpeStr).split("/");
@@ -192,7 +190,7 @@ async function loadData() {
         const data = await res.json();
         if (!data || !Array.isArray(data.properties)) throw new Error("Données invalides");
 
-        allProperties = data.properties
+        const rawList = data.properties
             .filter(p => !/\bdoublon\b/i.test(p.desc || "") && !/\bdoublon\b/i.test(p.statut || ""))
             .map(p => {
                 const normComm = normalizeCommune(p.commune);
@@ -204,6 +202,31 @@ async function loadData() {
                     isPriceDrop: (p.statut || "").toLowerCase().includes("baisse") || (p.note || "").includes("📉")
                 };
             });
+
+        // Détection des mandats multi-agences (même commune + prix ±3% + surface ±8 m²)
+        allProperties = rawList.map(item => {
+            const peers = rawList.filter(other => {
+                if (other.ref === item.ref) return false;
+                if (other.communeKey !== item.communeKey) return false;
+                if (!item.price || !other.price) return false;
+                const priceDiffPct = Math.abs(other.price - item.price) / item.price;
+                const surfDiff = Math.abs((other.surface || 0) - (item.surface || 0));
+                return priceDiffPct <= 0.03 && surfDiff <= 8;
+            });
+
+            const peerAgences = [...new Set(peers.map(p => `${p.agence} (${p.ref})`))];
+            const conflictAddresses = [...new Set(
+                peers
+                    .map(p => p.address)
+                    .filter(a => a && a.toLowerCase() !== (item.address || "").toLowerCase())
+            )];
+
+            return {
+                ...item,
+                multiAgences: peerAgences,
+                conflictAddresses: conflictAddresses
+            };
+        });
 
         populateSelects();
         renderAll();
@@ -371,11 +394,20 @@ function renderTable(list) {
             ? `<a href="${p.driveLink}" target="_blank" rel="noopener noreferrer" class="ref-badge drive-link" title="Ouvrir PDF Drive">📄 ${escapeHtml(p.ref)}</a>`
             : `<span class="ref-badge">${escapeHtml(p.ref)}</span>`;
 
+        const isVeryOldDpe = p.dpeAgeDays !== null && p.dpeAgeDays > 730;
         const addressHtml = p.address
             ? `<div class="address-pill">
                  📍 ${escapeHtml(p.address)}
+                 ${isVeryOldDpe ? `<span class="address-dpe-date" style="color:#b45309;">⚠️ DPE &gt; 2 ans (à confirmer)</span>` : ""}
                </div>`
             : `<div class="address-missing">Adresse ADEME non trouvée</div>`;
+
+        const multiAgenceHtml = (p.multiAgences && p.multiAgences.length > 0)
+            ? `<div class="briefing-note" style="background:#f3e8ff; color:#6b21a8; border-left:3px solid #7e22ce;">
+                 🤝 <strong>Aussi chez :</strong> ${escapeHtml(p.multiAgences.join(", "))}
+                 ${p.conflictAddresses.length > 0 ? `<br>📌 Autre adresse détectée : <strong>${escapeHtml(p.conflictAddresses.join(" / "))}</strong>` : ""}
+               </div>`
+            : "";
 
         const alertNoteHtml = (p.isPriceDrop || p.note)
             ? `<div class="note-alert">⚠️ ${escapeHtml(p.note || p.statut)}</div>`
@@ -422,6 +454,7 @@ function renderTable(list) {
             <td class="cell-desc">
                 <div class="bien-type">${escapeHtml(p.type)}</div>
                 <div class="bien-desc-text" title="${escapeAttr(p.desc)}">${escapeHtml(p.desc)}</div>
+                ${multiAgenceHtml}
                 ${alertNoteHtml}
                 ${briefingHtml}
             </td>
