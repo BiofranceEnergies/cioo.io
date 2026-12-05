@@ -407,7 +407,7 @@ input:focus, select:focus, textarea:focus {
   flex-shrink: 0;
 }
 
-/* TAGS HUISSERIES / VITRAGES / VOLETS */
+/* TAGS HUISSERIES & SOLS */
 .glazing-tags {
   display: flex;
   flex-wrap: wrap;
@@ -433,6 +433,19 @@ input:focus, select:focus, textarea:focus {
 .tag-chip.active {
   background: var(--pp-blue);
   border-color: var(--pp-blue);
+  color: #fff;
+}
+
+/* Couleur distincte pour les revêtements de sol */
+.tag-chip.tag-floor {
+  background: #fefce8;
+  border-color: #fde047;
+  color: #854d0e;
+}
+
+.tag-chip.tag-floor.active {
+  background: #b45309;
+  border-color: #b45309;
   color: #fff;
 }
 
