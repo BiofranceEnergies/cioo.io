@@ -13,26 +13,26 @@
   ];
 
   const GLAZING_OPTIONS = [
-    "Fenêtre",
-    "Baie vitrée",
-    "Porte-fenêtre",
-    "Velux",
-    "PVC",
-    "Alu",
-    "Bois",
-    "Simple vitrage",
-    "Double vitrage",
-    "Triple vitrage",
-    "VR Élec",
-    "VR Manuel",
-    "Volets battants",
-    "Sol carrelage",
-    "Sol parquet massif",
-    "Sol parquet flottant",
-    "Sol PVC / Lino",
-    "Sol moquette",
-    "Sol tomettes / pierre",
-    "Sol béton / dalle"
+    { label: "Fenêtre", cat: "glazing" },
+    { label: "Baie vitrée", cat: "glazing" },
+    { label: "Porte-fenêtre", cat: "glazing" },
+    { label: "Velux", cat: "glazing" },
+    { label: "PVC", cat: "glazing" },
+    { label: "Alu", cat: "glazing" },
+    { label: "Bois", cat: "glazing" },
+    { label: "Simple vitrage", cat: "glazing" },
+    { label: "Double vitrage", cat: "glazing" },
+    { label: "Triple vitrage", cat: "glazing" },
+    { label: "VR Élec", cat: "glazing" },
+    { label: "VR Manuel", cat: "glazing" },
+    { label: "Volets battants", cat: "glazing" },
+    { label: "Sol carrelage", cat: "floor" },
+    { label: "Sol parquet massif", cat: "floor" },
+    { label: "Sol parquet flottant", cat: "floor" },
+    { label: "Sol PVC / Lino", cat: "floor" },
+    { label: "Sol moquette", cat: "floor" },
+    { label: "Sol tomettes / pierre", cat: "floor" },
+    { label: "Sol béton / dalle", cat: "floor" }
   ];
 
   const TYPE_CYCLE = ["hab", "ann", "pool"];
@@ -334,12 +334,13 @@
       const tagsHtml =
         room.type !== "pool"
           ? `<div class="glazing-tags">
-              ${GLAZING_OPTIONS.map(
-                (tag) =>
-                  `<button type="button" class="tag-chip ${
-                    room.tags.includes(tag) ? "active" : ""
-                  }" data-tag="${escapeHtml(tag)}">${escapeHtml(tag)}</button>`
-              ).join("")}
+              ${GLAZING_OPTIONS.map((opt) => {
+                const isFloor = opt.cat === "floor";
+                const isActive = room.tags.includes(opt.label);
+                return `<button type="button" class="tag-chip ${isFloor ? "tag-floor" : ""} ${
+                  isActive ? "active" : ""
+                }" data-tag="${escapeHtml(opt.label)}">${escapeHtml(opt.label)}</button>`;
+              }).join("")}
             </div>`
           : "";
 
