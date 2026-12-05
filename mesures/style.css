@@ -156,6 +156,48 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 0 0 2px rgba(0, 78, 137, 0.15);
 }
 
+/* PENSE-BÊTE DOCUMENTS VENDEUR */
+.docs-memo {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed #cbd5e1;
+}
+
+.docs-memo-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--pp-blue);
+  margin-bottom: 7px;
+}
+
+.docs-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.doc-pill {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  touch-action: manipulation;
+  transition: all 0.12s;
+}
+
+.doc-pill.checked {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+}
+
 /* BOUTONS TACTILES PIÈCES */
 .category-group {
   margin-bottom: 12px;
