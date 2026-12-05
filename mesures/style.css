@@ -11,6 +11,8 @@
   --hab-text: #0369a1;
   --ann-bg: #fef3c7;
   --ann-text: #b45309;
+  --pool-bg: #ccfbf1;
+  --pool-text: #0f766e;
   --danger: #dc2626;
 }
 
@@ -202,6 +204,12 @@ input:focus, select:focus, textarea:focus {
   color: #92400e;
 }
 
+.room-btn.btn-pool {
+  background: #f0fdfa;
+  border-color: #99f6e4;
+  color: #0f766e;
+}
+
 .room-btn.btn-custom {
   background: var(--pp-blue);
   color: #fff;
@@ -226,6 +234,10 @@ input:focus, select:focus, textarea:focus {
 
 .room-card.is-annexe {
   border-left-color: #d97706;
+}
+
+.room-card.is-pool {
+  border-left-color: #0d9488;
 }
 
 .room-top-row {
@@ -266,12 +278,12 @@ input:focus, select:focus, textarea:focus {
   display: flex;
   gap: 8px;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .surface-box {
   position: relative;
-  width: 130px;
+  width: 125px;
   flex-shrink: 0;
 }
 
@@ -297,10 +309,10 @@ input:focus, select:focus, textarea:focus {
 }
 
 .type-toggle {
-  padding: 9px 12px;
+  padding: 9px 11px;
   border-radius: 8px;
   border: none;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
   flex-shrink: 0;
@@ -316,6 +328,11 @@ input:focus, select:focus, textarea:focus {
   color: var(--ann-text);
 }
 
+.type-toggle.pool {
+  background: var(--pool-bg);
+  color: var(--pool-text);
+}
+
 .photo-actions {
   margin-left: auto;
   display: flex;
@@ -328,7 +345,7 @@ input:focus, select:focus, textarea:focus {
   border: 1px solid #cbd5e1;
   color: var(--pp-text);
   border-radius: 8px;
-  padding: 8px 12px;
+  padding: 8px 11px;
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
@@ -346,6 +363,35 @@ input:focus, select:focus, textarea:focus {
   border: 1px solid var(--pp-border);
   cursor: pointer;
   flex-shrink: 0;
+}
+
+/* TAGS HUISSERIES / VITRAGES / VOLETS */
+.glazing-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.tag-chip {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: all 0.1s;
+}
+
+.tag-chip.active {
+  background: var(--pp-blue);
+  border-color: var(--pp-blue);
+  color: #fff;
 }
 
 .room-obs-input {
@@ -372,7 +418,7 @@ input:focus, select:focus, textarea:focus {
   right: 0;
   background: #fff;
   border-top: 2px solid var(--pp-blue);
-  padding: 10px 14px;
+  padding: 10px 12px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -383,7 +429,7 @@ input:focus, select:focus, textarea:focus {
 .totals-group {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .total-item {
@@ -392,14 +438,14 @@ input:focus, select:focus, textarea:focus {
 }
 
 .total-lbl {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   text-transform: uppercase;
   font-weight: 700;
   color: var(--pp-muted);
 }
 
 .total-val {
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 800;
 }
 
@@ -411,9 +457,13 @@ input:focus, select:focus, textarea:focus {
   color: #b45309;
 }
 
+.total-val.pool {
+  color: #0f766e;
+}
+
 .total-sep {
   width: 1px;
-  height: 28px;
+  height: 26px;
   background: var(--pp-border);
 }
 
@@ -422,11 +472,12 @@ input:focus, select:focus, textarea:focus {
   color: #fff;
   border: none;
   border-radius: 10px;
-  padding: 11px 16px;
-  font-size: 0.92rem;
+  padding: 11px 14px;
+  font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 2px 5px rgba(230, 81, 0, 0.3);
+  flex-shrink: 0;
 }
 
 /* MODALE PHOTO */
@@ -523,7 +574,6 @@ input:focus, select:focus, textarea:focus {
     padding: 0;
   }
 
-  /* En-tête PDF */
   .print-header {
     display: flex !important;
     justify-content: space-between;
@@ -563,7 +613,6 @@ input:focus, select:focus, textarea:focus {
     margin-top: 4px;
   }
 
-  /* Carte Bien en impression */
   .property-card {
     border: 1px solid #cbd5e1;
     box-shadow: none;
@@ -584,7 +633,6 @@ input:focus, select:focus, textarea:focus {
     resize: none;
   }
 
-  /* Encadrés Totaux PDF */
   .print-summary {
     display: grid !important;
     grid-template-columns: repeat(4, 1fr);
@@ -618,7 +666,6 @@ input:focus, select:focus, textarea:focus {
     margin-top: 2px;
   }
 
-  /* Tableau PDF */
   .print-table {
     width: 100%;
     border-collapse: collapse;
@@ -667,6 +714,11 @@ input:focus, select:focus, textarea:focus {
 
   .badge-print-ann {
     color: #b45309;
+    font-weight: 700;
+  }
+
+  .badge-print-pool {
+    color: #0f766e;
     font-weight: 700;
   }
 
