@@ -1,6 +1,17 @@
 (() => {
   const STORAGE_KEY = "pp_releve_mesures_v1";
 
+  const DOCS_MEMO_LIST = [
+    "Acte de propriété",
+    "CNI / Passeport vendeur(s)",
+    "Livret de famille / Contrat",
+    "Taxe foncière",
+    "Facture électricité / gaz",
+    "Diagnostics (DDT)",
+    "Assainissement (SPANC)",
+    "Factures travaux / Permis"
+  ];
+
   const GLAZING_OPTIONS = [
     "Fenêtre",
     "Baie vitrée",
@@ -29,6 +40,7 @@
     owner: "",
     date: new Date().toISOString().slice(0, 10),
     notes: "",
+    checkedDocs: [],
     rooms: []
   };
 
@@ -39,6 +51,7 @@
   const propOwner = document.getElementById("propOwner");
   const propDate = document.getElementById("propDate");
   const propNotes = document.getElementById("propNotes");
+  const docsChecklist = document.getElementById("docsChecklist");
   const roomsList = document.getElementById("roomsList");
   const emptyState = document.getElementById("emptyState");
   const roomCountBadge = document.getElementById("roomCountBadge");
@@ -54,6 +67,7 @@
   function init() {
     loadFromStorage();
     bindGlobalEvents();
+    renderDocsMemo();
     render();
   }
 
@@ -63,6 +77,7 @@
       if (saved) {
         const parsed = JSON.parse(saved);
         state = { ...state, ...parsed };
+        if (!Array.isArray(state.checkedDocs)) state.checkedDocs = [];
       }
     } catch (e) {
       console.warn("Impossible de lire le stockage local :", e);
@@ -79,6 +94,31 @@
     } catch (e) {
       alert("⚠️ Mémoire du navigateur pleine (trop de photos). Exportez le dossier en JSON.");
     }
+  }
+
+  function renderDocsMemo() {
+    if (!docsChecklist) return;
+    docsChecklist.innerHTML = "";
+
+    DOCS_MEMO_LIST.forEach((docName) => {
+      const isChecked = state.checkedDocs.includes(docName);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `doc-pill ${isChecked ? "checked" : ""}`;
+      btn.innerHTML = `<span>${isChecked ? "☑" : "☐"}</span><span>${escapeHtml(docName)}</span>`;
+
+      btn.addEventListener("click", () => {
+        if (state.checkedDocs.includes(docName)) {
+          state.checkedDocs = state.checkedDocs.filter((d) => d !== docName);
+        } else {
+          state.checkedDocs.push(docName);
+        }
+        saveToStorage();
+        renderDocsMemo();
+      });
+
+      docsChecklist.appendChild(btn);
+    });
   }
 
   function bindGlobalEvents() {
@@ -107,6 +147,7 @@
           owner: "",
           date: new Date().toISOString().slice(0, 10),
           notes: "",
+          checkedDocs: [],
           rooms: []
         };
         propAddress.value = "";
@@ -114,6 +155,7 @@
         propDate.value = state.date;
         propNotes.value = "";
         saveToStorage();
+        renderDocsMemo();
         render();
       }
     });
@@ -150,7 +192,7 @@
       name: finalName,
       level: type === "pool" ? "Extérieur" : "RDC",
       surface: "",
-      type: type, // 'hab', 'ann' ou 'pool'
+      type: type,
       tags: [],
       obs: "",
       photo: null
@@ -200,7 +242,6 @@
     render();
   }
 
-  // Compression photo automatique (max 800px, JPEG 0.72 -> ~90 Ko)
   function handlePhotoCapture(id, file) {
     if (!file) return;
     const reader = new FileReader();
@@ -380,7 +421,6 @@
     updateTotals();
   }
 
-  // Préparation du tableau PDF et déclenchement impression
   function prepareAndPrintPdf() {
     const totals = updateTotals();
 
@@ -459,11 +499,13 @@
         const parsed = JSON.parse(ev.target.result);
         if (parsed && Array.isArray(parsed.rooms)) {
           state = parsed;
+          if (!Array.isArray(state.checkedDocs)) state.checkedDocs = [];
           propAddress.value = state.address || "";
           propOwner.value = state.owner || "";
           propDate.value = state.date || "";
           propNotes.value = state.notes || "";
           saveToStorage();
+          renderDocsMemo();
           render();
         } else {
           alert("Fichier JSON non reconnu.");
