@@ -132,8 +132,6 @@
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       name: finalName,
       level: "RDC",
-      length: "",
-      width: "",
       surface: "",
       type: type, // 'hab' ou 'ann'
       obs: "",
@@ -144,11 +142,14 @@
     saveToStorage();
     render();
 
-    // Défilement doux vers la nouvelle pièce ajoutée
+    // Focus automatique sur le champ m² de la nouvelle pièce
     setTimeout(() => {
       const cards = document.querySelectorAll(".room-card");
       if (cards.length) {
-        cards[cards.length - 1].scrollIntoView({ behavior: "smooth", block: "center" });
+        const lastCard = cards[cards.length - 1];
+        lastCard.scrollIntoView({ behavior: "smooth", block: "center" });
+        const surfInput = lastCard.querySelector(".surface-input");
+        if (surfInput) surfInput.focus();
       }
     }, 60);
   }
@@ -158,16 +159,6 @@
     if (!room) return;
 
     room[field] = value;
-
-    // Recalcul automatique L x l -> surface
-    if (field === "length" || field === "width") {
-      const l = parseFloat(String(room.length).replace(",", "."));
-      const w = parseFloat(String(room.width).replace(",", "."));
-      if (!isNaN(l) && !isNaN(w) && l > 0 && w > 0) {
-        room.surface = (l * w).toFixed(2);
-      }
-    }
-
     saveToStorage();
     updateTotals();
   }
@@ -258,41 +249,29 @@
           <button type="button" class="btn-del-room" title="Supprimer">✕</button>
         </div>
 
-        <div class="room-measure-row">
-          <div class="dim-box">
-            <span>Long. (m)</span>
-            <input type="number" step="0.01" inputmode="decimal" class="len-input" value="${room.length}" placeholder="0.00">
+        <div class="room-main-row">
+          <div class="surface-box">
+            <input type="number" step="0.01" inputmode="decimal" class="surface-input" value="${room.surface}" placeholder="0,00">
+            <span class="surface-unit">m²</span>
           </div>
-          <span class="math-sign">×</span>
-          <div class="dim-box">
-            <span>Larg. (m)</span>
-            <input type="number" step="0.01" inputmode="decimal" class="wid-input" value="${room.width}" placeholder="0.00">
-          </div>
-          <span class="math-sign">=</span>
-          <div class="dim-box">
-            <span>Surface (m²)</span>
-            <input type="number" step="0.01" inputmode="decimal" class="surface-input" value="${room.surface}" placeholder="0.00">
-          </div>
-        </div>
-
-        <div class="room-bottom-row">
           <button type="button" class="type-toggle ${room.type}">
             ${room.type === "hab" ? "Habitable" : "Annexe"}
           </button>
-          <input type="text" class="room-obs-input" value="${escapeHtml(room.obs)}" placeholder="Obs. (sol, placard, expo...)">
-          <label class="photo-btn-label" title="Prendre une photo">
-            📷
-            <input type="file" accept="image/*" capture="environment" class="photo-input" hidden>
-          </label>
-          ${room.photo ? `<img src="${room.photo}" class="room-thumb" alt="Aperçu">` : ""}
+          <div class="photo-actions">
+            <label class="photo-btn-label" title="Prendre une photo">
+              📷 Photo
+              <input type="file" accept="image/*" capture="environment" class="photo-input" hidden>
+            </label>
+            ${room.photo ? `<img src="${room.photo}" class="room-thumb" alt="Aperçu">` : ""}
+          </div>
         </div>
+
+        <input type="text" class="room-obs-input" value="${escapeHtml(room.obs)}" placeholder="Obs. (sol, placard, exposition...)">
       `;
 
       // Événements de la carte
       const nameInput = card.querySelector(".room-name-input");
       const levelSelect = card.querySelector(".room-level-select");
-      const lenInput = card.querySelector(".len-input");
-      const widInput = card.querySelector(".wid-input");
       const surfInput = card.querySelector(".surface-input");
       const typeBtn = card.querySelector(".type-toggle");
       const obsInput = card.querySelector(".room-obs-input");
@@ -302,20 +281,7 @@
 
       nameInput.addEventListener("input", (e) => updateRoom(room.id, "name", e.target.value));
       levelSelect.addEventListener("change", (e) => updateRoom(room.id, "level", e.target.value));
-
-      lenInput.addEventListener("input", (e) => {
-        updateRoom(room.id, "length", e.target.value);
-        surfInput.value = room.surface;
-      });
-
-      widInput.addEventListener("input", (e) => {
-        updateRoom(room.id, "width", e.target.value);
-        surfInput.value = room.surface;
-      });
-
-      surfInput.addEventListener("input", (e) => {
-        updateRoom(room.id, "surface", e.target.value);
-      });
+      surfInput.addEventListener("input", (e) => updateRoom(room.id, "surface", e.target.value));
 
       typeBtn.addEventListener("click", () => {
         room.type = room.type === "hab" ? "ann" : "hab";
@@ -351,7 +317,6 @@
   function prepareAndPrintPdf() {
     const totals = updateTotals();
 
-    // Formatage date FR
     let dateFr = state.date;
     if (state.date && state.date.includes("-")) {
       const parts = state.date.split("-");
@@ -370,16 +335,11 @@
     state.rooms.forEach((r) => {
       const s = parseFloat(String(r.surface).replace(",", "."));
       const surfText = !isNaN(s) && s > 0 ? formatFr(s) : "-";
-      const dimText =
-        r.length && r.width
-          ? `${String(r.length).replace(".", ",")} × ${String(r.width).replace(".", ",")} m`
-          : "Saisie directe";
 
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td><strong>${escapeHtml(r.level)}</strong></td>
         <td><strong>${escapeHtml(r.name)}</strong></td>
-        <td>${dimText}</td>
         <td><strong>${surfText}</strong></td>
         <td>
           <span class="${r.type === "hab" ? "badge-print-hab" : "badge-print-ann"}">
