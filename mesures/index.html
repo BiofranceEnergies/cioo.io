@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Relevé de Surfaces & Pièces — Sylvain MATIGNON</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- BARRE SUPÉRIEURE (ÉCRAN) -->
+  <header class="top-bar no-print">
+    <div class="brand">
+      <span class="badge-pp">PROPRIÉTÉS-PRIVÉES</span>
+      <h1>Relevé de Mesures</h1>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="btnExportJson" class="btn-outline" title="Sauvegarder le dossier JSON">💾 JSON</button>
+      <label class="btn-outline" title="Charger un dossier JSON">
+        📂 Ouvrir
+        <input type="file" id="inputImportJson" accept=".json" hidden>
+      </label>
+      <button type="button" id="btnReset" class="btn-danger-outline" title="Nouveau bien">🗑️</button>
+    </div>
+  </header>
+
+  <!-- EN-TÊTE SPÉCIFIQUE IMPRESSION / PDF -->
+  <div class="print-header print-only">
+    <div class="print-header-left">
+      <div class="print-logo">PROPRIÉTÉS-PRIVÉES.COM</div>
+      <div class="print-agent">
+        <strong>Sylvain MATIGNON</strong> — Conseiller Immobilier Indépendant<br>
+        06 48 89 34 80 • s.matignon@proprietes-privees.com<br>
+        Secteur Nontron & Périgord Vert • RSAC 422 231 928 Evreux
+      </div>
+    </div>
+    <div class="print-header-right">
+      <div class="print-doc-title">RELEVÉ DES SURFACES</div>
+      <div class="print-date">Date du relevé : <span id="printDate"></span></div>
+    </div>
+  </div>
+
+  <main class="container">
+
+    <!-- INFORMATIONS DU BIEN -->
+    <section class="card property-card">
+      <h2 class="section-title no-print">1. Identification du bien</h2>
+      <div class="grid-info">
+        <div class="field">
+          <label for="propAddress">Adresse / Commune du bien</label>
+          <input type="text" id="propAddress" placeholder="Ex : 12 route de Nontron, 24300 St-Martial-de-Valette">
+        </div>
+        <div class="field">
+          <label for="propOwner">Propriétaire(s) / Réf. dossier</label>
+          <input type="text" id="propOwner" placeholder="Ex : M. et Mme Dupont — Mandat 472...">
+        </div>
+        <div class="field field-small">
+          <label for="propDate">Date de visite</label>
+          <input type="date" id="propDate">
+        </div>
+      </div>
+      <div class="field" style="margin-top: 10px;">
+        <label for="propNotes">Observations générales (exposition, état global, travaux, chauffage...)</label>
+        <textarea id="propNotes" rows="2" placeholder="Notes rapides sur l'ensemble du bien..."></textarea>
+      </div>
+    </section>
+
+    <!-- RÉCAPITULATIF POUR L'IMPRESSION PDF -->
+    <section class="print-summary print-only">
+      <div class="summary-box">
+        <span class="summary-label">Surface Habitable</span>
+        <span class="summary-value" id="printTotalHab">0,00 m²</span>
+      </div>
+      <div class="summary-box">
+        <span class="summary-label">Surfaces Annexes</span>
+        <span class="summary-value" id="printTotalAnn">0,00 m²</span>
+      </div>
+      <div class="summary-box">
+        <span class="summary-label">Surface Totale Relevée</span>
+        <span class="summary-value" id="printTotalAll">0,00 m²</span>
+      </div>
+      <div class="summary-box">
+        <span class="summary-label">Nombre de pièces</span>
+        <span class="summary-value" id="printRoomCount">0</span>
+      </div>
+    </section>
+
+    <!-- BOUTONS TACTILES D'AJOUT RAPIDE (ÉCRAN UNIQUEMENT) -->
+    <section class="card quick-add-card no-print">
+      <h2 class="section-title">2. Ajouter une pièce (1 clic)</h2>
+
+      <div class="category-group">
+        <div class="cat-label">Pièces de vie</div>
+        <div class="btn-grid">
+          <button type="button" class="room-btn" data-name="Entrée" data-type="hab">Entrée</button>
+          <button type="button" class="room-btn" data-name="Couloir / Dégagement" data-type="hab">Couloir</button>
+          <button type="button" class="room-btn" data-name="Salon" data-type="hab">Salon</button>
+          <button type="button" class="room-btn" data-name="Séjour" data-type="hab">Séjour</button>
+          <button type="button" class="room-btn" data-name="Salon / Séjour" data-type="hab">Salon / Séjour</button>
+          <button type="button" class="room-btn" data-name="Cuisine" data-type="hab">Cuisine</button>
+          <button type="button" class="room-btn" data-name="Cuisine ouverte" data-type="hab">Cuisine ouverte</button>
+          <button type="button" class="room-btn" data-name="Arrière-cuisine / Cellier" data-type="hab">Cellier</button>
+          <button type="button" class="room-btn" data-name="Véranda" data-type="hab">Véranda</button>
+          <button type="button" class="room-btn" data-name="Bureau" data-type="hab">Bureau</button>
+          <button type="button" class="room-btn" data-name="Mezzanine" data-type="hab">Mezzanine</button>
+        </div>
+      </div>
+
+      <div class="category-group">
+        <div class="cat-label">Espace nuit & Sanitaires</div>
+        <div class="btn-grid">
+          <button type="button" class="room-btn" data-name="Chambre" data-type="hab" data-inc="true">Chambre</button>
+          <button type="button" class="room-btn" data-name="Suite parentale" data-type="hab">Suite parentale</button>
+          <button type="button" class="room-btn" data-name="Dressing" data-type="hab">Dressing</button>
+          <button type="button" class="room-btn" data-name="Salle d'eau" data-type="hab" data-inc="true">Salle d'eau</button>
+          <button type="button" class="room-btn" data-name="Salle de bain" data-type="hab" data-inc="true">Salle de bain</button>
+          <button type="button" class="room-btn" data-name="WC" data-type="hab" data-inc="true">WC</button>
+          <button type="button" class="room-btn" data-name="Buanderie" data-type="hab">Buanderie</button>
+        </div>
+      </div>
+
+      <div class="category-group">
+        <div class="cat-label">Annexes & Dépendances (classées en Annexe auto)</div>
+        <div class="btn-grid">
+          <button type="button" class="room-btn btn-annexe" data-name="Garage" data-type="ann">Garage</button>
+          <button type="button" class="room-btn btn-annexe" data-name="Atelier" data-type="ann">Atelier</button>
+          <button type="button" class="room-btn btn-annexe" data-name="Cave" data-type="ann">Cave</button>
+          <button type="button" class="room-btn btn-annexe" data-name="Chaufferie" data-type="ann">Chaufferie</button>
+          <button type="button" class="room-btn btn-annexe" data-name="Grenier / Combles" data-type="ann">Grenier / Combles</button>
+          <button type="button" class="room-btn btn-annexe" data-name="Grange / Dépendance" data-type="ann">Grange / Dép.</button>
+          <button type="button" class="room-btn btn-annexe" data-name="Terrasse" data-type="ann">Terrasse</button>
+          <button type="button" class="room-btn btn-annexe" data-name="Balcon" data-type="ann">Balcon</button>
+          <button type="button" class="room-btn btn-annexe" data-name="Loggia" data-type="ann">Loggia</button>
+          <button type="button" class="room-btn btn-annexe" data-name="Préau / Carport" data-type="ann">Préau / Carport</button>
+          <button type="button" class="room-btn btn-annexe" data-name="Local piscine" data-type="ann">Local piscine</button>
+          <button type="button" class="room-btn btn-custom" data-name="Autre pièce" data-type="hab">+ Autre pièce</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LISTE DES PIÈCES RELEVÉES (ÉCRAN) -->
+    <section class="rooms-section no-print">
+      <div class="rooms-header">
+        <h2 class="section-title">3. Pièces relevées (<span id="roomCountBadge">0</span>)</h2>
+      </div>
+      <div id="roomsList" class="rooms-list"></div>
+      <div id="emptyState" class="empty-state">
+        Appuyez sur un bouton ci-dessus pour ajouter votre première pièce.
+      </div>
+    </section>
+
+    <!-- TABLEAU PROPRE POUR L'IMPRESSION / PDF -->
+    <section class="print-table-section print-only">
+      <table class="print-table">
+        <thead>
+          <tr>
+            <th style="width: 11%;">Niveau</th>
+            <th style="width: 22%;">Désignation</th>
+            <th style="width: 15%;">Dimensions</th>
+            <th style="width: 12%;">Surface</th>
+            <th style="width: 10%;">Type</th>
+            <th style="width: 18%;">Observations</th>
+            <th style="width: 12%;">Photo</th>
+          </tr>
+        </thead>
+        <tbody id="printTableBody"></tbody>
+      </table>
+      <div class="print-disclaimer">
+        Document de travail interne établi lors de la visite du bien — Surfaces relevées à titre indicatif (non contractuel, ne se substitue pas à un certificat de mesurage loi Carrez).
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BARRE FIXE EN BAS DE L'ÉCRAN -->
+  <footer class="bottom-bar no-print">
+    <div class="totals-group">
+      <div class="total-item">
+        <span class="total-lbl">Habitable</span>
+        <span class="total-val hab" id="totalHab">0,00 m²</span>
+      </div>
+      <div class="total-sep"></div>
+      <div class="total-item">
+        <span class="total-lbl">Annexes</span>
+        <span class="total-val ann" id="totalAnn">0,00 m²</span>
+      </div>
+    </div>
+    <button type="button" id="btnPrintPdf" class="btn-primary-pdf">📄 Générer PDF</button>
+  </footer>
+
+  <!-- VISIONNEUSE PHOTO PLEIN ÉCRAN -->
+  <div id="photoModal" class="photo-modal no-print" hidden>
+    <div class="photo-modal-content">
+      <img id="modalImg" src="" alt="Photo pièce">
+      <div class="photo-modal-actions">
+        <button type="button" id="btnDeleteModalPhoto" class="btn-danger">Supprimer la photo</button>
+        <button type="button" id="btnCloseModal" class="btn-secondary">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
