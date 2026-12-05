@@ -25,7 +25,14 @@
     "Triple vitrage",
     "VR Élec",
     "VR Manuel",
-    "Volets battants"
+    "Volets battants",
+    "Sol carrelage",
+    "Sol parquet massif",
+    "Sol parquet flottant",
+    "Sol PVC / Lino",
+    "Sol moquette",
+    "Sol tomettes / pierre",
+    "Sol béton / dalle"
   ];
 
   const TYPE_CYCLE = ["hab", "ann", "pool"];
@@ -369,7 +376,7 @@
         <input type="text" class="room-obs-input" value="${escapeHtml(room.obs)}" placeholder="${
           room.type === "pool"
             ? "Ex : 8x4m, liner, traitement sel, volet roulant..."
-            : "Autres obs. (sol, placard, exposition...)"
+            : "Autres obs. (placard, exposition, état...)"
         }">
       `;
 
