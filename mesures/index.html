@@ -72,15 +72,15 @@
         <span class="summary-value" id="printTotalHab">0,00 m²</span>
       </div>
       <div class="summary-box">
-        <span class="summary-label">Surfaces Annexes</span>
+        <span class="summary-label">Annexes Bâties</span>
         <span class="summary-value" id="printTotalAnn">0,00 m²</span>
       </div>
-      <div class="summary-box">
-        <span class="summary-label">Surface Totale Relevée</span>
-        <span class="summary-value" id="printTotalAll">0,00 m²</span>
+      <div class="summary-box" id="printPoolBox">
+        <span class="summary-label">Bassin Piscine</span>
+        <span class="summary-value" id="printTotalPool">0,00 m²</span>
       </div>
       <div class="summary-box">
-        <span class="summary-label">Nombre de pièces</span>
+        <span class="summary-label">Pièces relevées</span>
         <span class="summary-value" id="printRoomCount">0</span>
       </div>
     </section>
@@ -120,7 +120,7 @@
       </div>
 
       <div class="category-group">
-        <div class="cat-label">Annexes & Dépendances (classées en Annexe auto)</div>
+        <div class="cat-label">Annexes, Dépendances & Extérieurs</div>
         <div class="btn-grid">
           <button type="button" class="room-btn btn-annexe" data-name="Garage" data-type="ann">Garage</button>
           <button type="button" class="room-btn btn-annexe" data-name="Atelier" data-type="ann">Atelier</button>
@@ -133,6 +133,7 @@
           <button type="button" class="room-btn btn-annexe" data-name="Loggia" data-type="ann">Loggia</button>
           <button type="button" class="room-btn btn-annexe" data-name="Préau / Carport" data-type="ann">Préau / Carport</button>
           <button type="button" class="room-btn btn-annexe" data-name="Local piscine" data-type="ann">Local piscine</button>
+          <button type="button" class="room-btn btn-pool" data-name="Piscine" data-type="pool">🏊 Piscine</button>
           <button type="button" class="room-btn btn-custom" data-name="Autre pièce" data-type="hab">+ Autre pièce</button>
         </div>
       </div>
@@ -154,11 +155,11 @@
       <table class="print-table">
         <thead>
           <tr>
-            <th style="width: 12%;">Niveau</th>
-            <th style="width: 26%;">Désignation</th>
-            <th style="width: 14%;">Surface</th>
-            <th style="width: 12%;">Type</th>
-            <th style="width: 23%;">Observations</th>
+            <th style="width: 11%;">Niveau</th>
+            <th style="width: 22%;">Désignation</th>
+            <th style="width: 13%;">Surface</th>
+            <th style="width: 11%;">Type</th>
+            <th style="width: 30%;">Huisseries & Observations</th>
             <th style="width: 13%;">Photo</th>
           </tr>
         </thead>
@@ -182,6 +183,11 @@
       <div class="total-item">
         <span class="total-lbl">Annexes</span>
         <span class="total-val ann" id="totalAnn">0,00 m²</span>
+      </div>
+      <div class="total-sep" id="poolSep" hidden></div>
+      <div class="total-item" id="poolTotalItem" hidden>
+        <span class="total-lbl">Piscine</span>
+        <span class="total-val pool" id="totalPool">0,00 m²</span>
       </div>
     </div>
     <button type="button" id="btnPrintPdf" class="btn-primary-pdf">📄 Générer PDF</button>
