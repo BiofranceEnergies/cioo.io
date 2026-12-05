@@ -1,6 +1,29 @@
 (() => {
   const STORAGE_KEY = "pp_releve_mesures_v1";
 
+  const GLAZING_OPTIONS = [
+    "Fenêtre",
+    "Baie vitrée",
+    "Porte-fenêtre",
+    "Velux",
+    "PVC",
+    "Alu",
+    "Bois",
+    "Simple vitrage",
+    "Double vitrage",
+    "Triple vitrage",
+    "VR Élec",
+    "VR Manuel",
+    "Volets battants"
+  ];
+
+  const TYPE_CYCLE = ["hab", "ann", "pool"];
+  const TYPE_LABELS = {
+    hab: "Habitable",
+    ann: "Annexe",
+    pool: "Piscine"
+  };
+
   let state = {
     address: "",
     owner: "",
@@ -21,11 +44,13 @@
   const roomCountBadge = document.getElementById("roomCountBadge");
   const totalHabEl = document.getElementById("totalHab");
   const totalAnnEl = document.getElementById("totalAnn");
+  const totalPoolEl = document.getElementById("totalPool");
+  const poolSep = document.getElementById("poolSep");
+  const poolTotalItem = document.getElementById("poolTotalItem");
 
   const photoModal = document.getElementById("photoModal");
   const modalImg = document.getElementById("modalImg");
 
-  // Initialisation
   function init() {
     loadFromStorage();
     bindGlobalEvents();
@@ -62,7 +87,6 @@
     propDate.addEventListener("change", (e) => { state.date = e.target.value; saveToStorage(); });
     propNotes.addEventListener("input", (e) => { state.notes = e.target.value; saveToStorage(); });
 
-    // Boutons d'ajout rapide de pièces
     document.querySelectorAll(".room-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const baseName = btn.dataset.name;
@@ -72,16 +96,10 @@
       });
     });
 
-    // Export PDF / Impression
     document.getElementById("btnPrintPdf").addEventListener("click", prepareAndPrintPdf);
-
-    // Export JSON
     document.getElementById("btnExportJson").addEventListener("click", exportJson);
-
-    // Import JSON
     document.getElementById("inputImportJson").addEventListener("change", importJson);
 
-    // Réinitialiser
     document.getElementById("btnReset").addEventListener("click", () => {
       if (confirm("Effacer toutes les pièces et démarrer un nouveau bien ?")) {
         state = {
@@ -100,7 +118,6 @@
       }
     });
 
-    // Modale Photo
     document.getElementById("btnCloseModal").addEventListener("click", () => {
       photoModal.hidden = true;
       activeModalRoomId = null;
@@ -131,9 +148,10 @@
     const newRoom = {
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       name: finalName,
-      level: "RDC",
+      level: type === "pool" ? "Extérieur" : "RDC",
       surface: "",
-      type: type, // 'hab' ou 'ann'
+      type: type, // 'hab', 'ann' ou 'pool'
+      tags: [],
       obs: "",
       photo: null
     };
@@ -142,7 +160,6 @@
     saveToStorage();
     render();
 
-    // Focus automatique sur le champ m² de la nouvelle pièce
     setTimeout(() => {
       const cards = document.querySelectorAll(".room-card");
       if (cards.length) {
@@ -161,6 +178,20 @@
     room[field] = value;
     saveToStorage();
     updateTotals();
+  }
+
+  function toggleTag(id, tag) {
+    const room = state.rooms.find((r) => r.id === id);
+    if (!room) return;
+    if (!Array.isArray(room.tags)) room.tags = [];
+
+    if (room.tags.includes(tag)) {
+      room.tags = room.tags.filter((t) => t !== tag);
+    } else {
+      room.tags.push(tag);
+    }
+    saveToStorage();
+    render();
   }
 
   function deleteRoom(id) {
@@ -214,20 +245,30 @@
   function updateTotals() {
     let hab = 0;
     let ann = 0;
+    let pool = 0;
+    let hasPoolRoom = false;
 
     state.rooms.forEach((r) => {
+      if (r.type === "pool") hasPoolRoom = true;
       const s = parseFloat(String(r.surface).replace(",", "."));
       if (!isNaN(s) && s > 0) {
         if (r.type === "hab") hab += s;
+        else if (r.type === "pool") pool += s;
         else ann += s;
       }
     });
 
     totalHabEl.textContent = formatFr(hab);
     totalAnnEl.textContent = formatFr(ann);
+    totalPoolEl.textContent = formatFr(pool);
+
+    const showPool = hasPoolRoom || pool > 0;
+    poolSep.hidden = !showPool;
+    poolTotalItem.hidden = !showPool;
+
     roomCountBadge.textContent = state.rooms.length;
 
-    return { hab, ann, total: hab + ann };
+    return { hab, ann, pool, showPool };
   }
 
   function render() {
@@ -235,8 +276,24 @@
     emptyState.style.display = state.rooms.length === 0 ? "block" : "none";
 
     state.rooms.forEach((room) => {
+      if (!Array.isArray(room.tags)) room.tags = [];
+
       const card = document.createElement("div");
-      card.className = `room-card ${room.type === "ann" ? "is-annexe" : ""}`;
+      const cardClass =
+        room.type === "ann" ? "is-annexe" : room.type === "pool" ? "is-pool" : "";
+      card.className = `room-card ${cardClass}`;
+
+      const tagsHtml =
+        room.type !== "pool"
+          ? `<div class="glazing-tags">
+              ${GLAZING_OPTIONS.map(
+                (tag) =>
+                  `<button type="button" class="tag-chip ${
+                    room.tags.includes(tag) ? "active" : ""
+                  }" data-tag="${escapeHtml(tag)}">${escapeHtml(tag)}</button>`
+              ).join("")}
+            </div>`
+          : "";
 
       card.innerHTML = `
         <div class="room-top-row">
@@ -255,7 +312,7 @@
             <span class="surface-unit">m²</span>
           </div>
           <button type="button" class="type-toggle ${room.type}">
-            ${room.type === "hab" ? "Habitable" : "Annexe"}
+            ${TYPE_LABELS[room.type] || "Habitable"}
           </button>
           <div class="photo-actions">
             <label class="photo-btn-label" title="Prendre une photo">
@@ -266,10 +323,15 @@
           </div>
         </div>
 
-        <input type="text" class="room-obs-input" value="${escapeHtml(room.obs)}" placeholder="Obs. (sol, placard, exposition...)">
+        ${tagsHtml}
+
+        <input type="text" class="room-obs-input" value="${escapeHtml(room.obs)}" placeholder="${
+          room.type === "pool"
+            ? "Ex : 8x4m, liner, traitement sel, volet roulant..."
+            : "Autres obs. (sol, placard, exposition...)"
+        }">
       `;
 
-      // Événements de la carte
       const nameInput = card.querySelector(".room-name-input");
       const levelSelect = card.querySelector(".room-level-select");
       const surfInput = card.querySelector(".surface-input");
@@ -284,9 +346,14 @@
       surfInput.addEventListener("input", (e) => updateRoom(room.id, "surface", e.target.value));
 
       typeBtn.addEventListener("click", () => {
-        room.type = room.type === "hab" ? "ann" : "hab";
+        const idx = TYPE_CYCLE.indexOf(room.type);
+        room.type = TYPE_CYCLE[(idx + 1) % TYPE_CYCLE.length];
         saveToStorage();
         render();
+      });
+
+      card.querySelectorAll(".tag-chip").forEach((chip) => {
+        chip.addEventListener("click", () => toggleTag(room.id, chip.dataset.tag));
       });
 
       obsInput.addEventListener("input", (e) => updateRoom(room.id, "obs", e.target.value));
@@ -326,7 +393,9 @@
 
     document.getElementById("printTotalHab").textContent = formatFr(totals.hab);
     document.getElementById("printTotalAnn").textContent = formatFr(totals.ann);
-    document.getElementById("printTotalAll").textContent = formatFr(totals.total);
+    document.getElementById("printTotalPool").textContent = totals.showPool
+      ? formatFr(totals.pool)
+      : "Aucune";
     document.getElementById("printRoomCount").textContent = state.rooms.length;
 
     const tbody = document.getElementById("printTableBody");
@@ -336,17 +405,27 @@
       const s = parseFloat(String(r.surface).replace(",", "."));
       const surfText = !isNaN(s) && s > 0 ? formatFr(s) : "-";
 
+      const tagsStr = Array.isArray(r.tags) && r.tags.length ? r.tags.join(" • ") : "";
+      const fullObs = [tagsStr, r.obs].filter(Boolean).join(" — ") || "-";
+
+      const badgeClass =
+        r.type === "hab"
+          ? "badge-print-hab"
+          : r.type === "pool"
+          ? "badge-print-pool"
+          : "badge-print-ann";
+
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td><strong>${escapeHtml(r.level)}</strong></td>
         <td><strong>${escapeHtml(r.name)}</strong></td>
         <td><strong>${surfText}</strong></td>
         <td>
-          <span class="${r.type === "hab" ? "badge-print-hab" : "badge-print-ann"}">
-            ${r.type === "hab" ? "Habitable" : "Annexe"}
+          <span class="${badgeClass}">
+            ${TYPE_LABELS[r.type] || "Habitable"}
           </span>
         </td>
-        <td>${escapeHtml(r.obs || "-")}</td>
+        <td>${escapeHtml(fullObs)}</td>
         <td>${r.photo ? `<img src="${r.photo}" class="print-photo" alt="Photo">` : "-"}</td>
       `;
       tbody.appendChild(tr);
@@ -355,7 +434,6 @@
     window.print();
   }
 
-  // Export / Import JSON pour sauvegarde Drive
   function exportJson() {
     const slug = (state.address || "releve-surfaces")
       .toLowerCase()
