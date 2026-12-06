@@ -1,5 +1,5 @@
 /**
-- OBSERVATOIRE IMMOBILIER & DVF (IMMO-MÈTRE CALIBRÉ €/M² + GRILLE + CARTE IGN)
+- OBSERVATOIRE IMMOBILIER & DVF (IMMO-MÈTRE + GRILLE + CARTE IGN)
 - Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
  */
 
@@ -599,7 +599,7 @@ function renderImmometre(target, pool) {
 
     const competitors = pool.filter(p => p.ref !== target.ref);
 
-    // Bornes resserrées autour du bien (-45 % à +30 % autour du prix affiché) pour un curseur précis et réaliste
+    // Bornes resserrées autour du bien (-45 % à +30 % autour du prix affiché)
     const sliderMin = Math.max(30000, Math.floor((target.originalPrice * 0.55) / 5000) * 5000);
     const sliderMax = Math.max(sliderMin + 20000, Math.ceil((target.originalPrice * 1.30) / 5000) * 5000);
 
@@ -626,25 +626,25 @@ function renderImmometre(target, pool) {
         resetBtn.style.display = target.isSimulated ? "inline-flex" : "none";
     }
 
-    // Calibrage de l'aiguille sur le classement réel en €/m² face aux concurrents filtrés
-    const sqmSorted = [...pool].sort((a, b) => a.sqmPrice - b.sqmPrice);
-    const rankSqm = sqmSorted.findIndex(p => p.ref === target.ref) + 1;
-    const totalPool = pool.length;
+    // Comptage exact des concurrents moins chers vs plus chers en prix global FAI
+    const cheaperCount = competitors.filter(c => c.price < target.price).length;
+    const pricierCount = competitors.filter(c => c.price >= target.price).length;
 
-    const sqmRatio = totalPool > 1 ? (rankSqm - 1) / (totalPool - 1) : 0.5;
-    const angleDeg = -85 + (sqmRatio * 170);
+    // Aiguille synchronisée avec le classement en prix global FAI (cohérente avec le curseur et les compteurs)
+    const priceRatio = competitors.length > 0 ? (cheaperCount / competitors.length) : 0.5;
+    const angleDeg = -85 + (priceRatio * 170);
     if (needleEl) {
         needleEl.setAttribute("transform", `rotate(${angleDeg.toFixed(1)}, 130, 125)`);
     }
 
+    // Rappel du rang en €/m² dans le badge sous la jauge
+    const sqmSorted = [...pool].sort((a, b) => a.sqmPrice - b.sqmPrice);
+    const rankSqm = sqmSorted.findIndex(p => p.ref === target.ref) + 1;
+    const totalPool = pool.length;
     if (sqmRankBadgeEl) {
         const rankLabel = rankSqm === 1 ? "1er" : `${rankSqm}e`;
         sqmRankBadgeEl.textContent = `Position prix/m² : ${rankLabel} / ${totalPool} (${formatNumber(target.sqmPrice)} €/m²)`;
     }
-
-    // Comptage exact des concurrents moins chers vs plus chers en prix global FAI
-    const cheaperCount = competitors.filter(c => c.price < target.price).length;
-    const pricierCount = competitors.filter(c => c.price >= target.price).length;
 
     if (simPriceEl) simPriceEl.textContent = formatNumber(target.price);
     if (simSqmEl) simSqmEl.textContent = `${formatNumber(target.sqmPrice)} €/m²`;
