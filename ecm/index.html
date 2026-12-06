@@ -3,10 +3,11 @@
 <head> 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Observatoire Immobilier & DVF — Sylvain MATIGNON</title>
+    <title>Observatoire Immobilier &amp; DVF — Sylvain MATIGNON</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,6 +19,7 @@
                 <p class="subtitle">Sylvain MATIGNON • Propriétés-Privées • Bassin Nontronnais</p>
             </div>
             <div class="header-actions">
+                <a href="../prospection/index.html" class="btn-nav" title="Basculer vers la Console Prospection & Pige">📍 Console Prospection</a>
                 <button type="button" id="btn-export-html" class="btn-export-html" title="Télécharger cette étude complète en fichier HTML autonome">
                     💾 Exporter l'analyse (.html)
                 </button>
@@ -191,10 +193,16 @@
             </div>
         </section>
 
-        <!-- LISTE DES BIENS CONCURRENTS EN VENTE -->
+        <!-- LISTE & CARTE DES BIENS CONCURRENTS EN VENTE -->
         <section class="inventory-section">
             <div class="section-header-flex">
-                <h2>Vos concurrents directs actuellement en vente — Secteur Nontron</h2>
+                <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                    <h2>Vos concurrents directs actuellement en vente — Secteur Nontron</h2>
+                    <div class="view-switcher" id="ecm-view-switcher" role="group" aria-label="Mode d'affichage">
+                        <button type="button" class="view-btn active" id="btn-view-grid" data-view="grid">🗂️ Vue Grille</button>
+                        <button type="button" class="view-btn" id="btn-view-map" data-view="map">🗺️ Vue Carte (IGN)</button>
+                    </div>
+                </div>
                 <div class="inventory-controls">
                     <select id="sort-select" class="custom-select sort-select" aria-label="Trier les annonces">
                         <option value="price-asc">Trier : Prix FAI croissant</option>
@@ -205,6 +213,22 @@
                     <span class="counter-badge" id="list-counter">0 bien(s)</span>
                 </div>
             </div>
+
+            <!-- CONTENEUR CARTE INTERACTIVE -->
+            <div class="map-wrapper-card" id="map-view-container" style="display: none;">
+                <div class="map-toolbar">
+                    <div class="map-legend">
+                        <span class="legend-item"><span class="dot dot-blue"></span> Bien analysé (cible)</span>
+                        <span class="legend-item"><span class="dot dot-orange"></span> Concurrent moins cher/m²</span>
+                        <span class="legend-item"><span class="dot dot-green"></span> Concurrent plus cher/m²</span>
+                        <span class="legend-item"><span class="dot dot-gray"></span> Centre commune (sans adresse)</span>
+                    </div>
+                    <span class="map-status-text" id="map-geocode-status">Prêt</span>
+                </div>
+                <div id="ecm-map"></div>
+            </div>
+
+            <!-- CONTENEUR GRILLE DE CARTES -->
             <div class="cards-grid" id="properties-grid">
                 <!-- Les cartes sont générées dynamiquement par app.js -->
             </div>
@@ -215,6 +239,7 @@
         <p>&copy; 2026 Sylvain MATIGNON • Conseiller Immobilier Propriétés-Privées • Nontron &amp; Périgord Vert</p>
     </footer>
 
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script src="app.js"></script>
 </body>
 </html>
