@@ -1,9 +1,10 @@
 /**
-- OBSERVATOIRE IMMOBILIER & DVF
+- OBSERVATOIRE IMMOBILIER & DVF (GRILLE + CARTE IGN)
 - Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
  */
 
 const GOOGLE_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbzN6ClYq7pAmRDkDZq3IIBbYcSFcDvepkT-X-G4145lmlvr36KzGpnoYZMdu87VqGB54g/exec";
+const GEOCODE_CACHE_KEY = "ecm_geocode_cache_v1";
 
 const DVF_BASSIN_DATA = {
     years: ["2021", "2022", "2023", "2024", "2025", "2026"],
@@ -15,7 +16,12 @@ const DVF_BASSIN_DATA = {
 let propertiesData = [];
 const brokenImageRefs = new Set();
 
+let leafletMap = null;
+let markersLayer = null;
+let geocodeCache = {};
+
 let appState = {
+    viewMode: "grid",
     minPrice: null,
     maxPrice: null,
     minRooms: 0,
@@ -26,6 +32,8 @@ let appState = {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
+    loadGeocodeCache();
+    createPhotoModal();
     initFilters();
     renderDvfTable();
     loadPropertiesFromSheets();
@@ -35,6 +43,39 @@ document.addEventListener("DOMContentLoaded", () => {
         exportBtn.addEventListener("click", exportSnapshotHtml);
     }
 });
+
+function loadGeocodeCache() {
+    try {
+        const raw = localStorage.getItem(GEOCODE_CACHE_KEY);
+        if (raw) geocodeCache = JSON.parse(raw);
+    } catch (e) {
+        geocodeCache = {};
+    }
+}
+
+function saveGeocodeCache() {
+    try {
+        localStorage.setItem(GEOCODE_CACHE_KEY, JSON.stringify(geocodeCache));
+    } catch (e) {}
+}
+
+function createPhotoModal() {
+    const modal = document.createElement("div");
+    modal.id = "photo-modal";
+    modal.className = "photo-modal";
+    modal.innerHTML = `<img id="photo-modal-img" src="" alt="Aperçu du bien">`;
+    modal.addEventListener("click", () => modal.classList.remove("open"));
+    document.body.appendChild(modal);
+}
+
+window.openPhotoZoom = function(url) {
+    const modal = document.getElementById("photo-modal");
+    const img = document.getElementById("photo-modal-img");
+    if (modal && img && url) {
+        img.src = url;
+        modal.classList.add("open");
+    }
+};
 
 async function loadPropertiesFromSheets() {
     const statusEl = document.getElementById("sync-status");
@@ -72,6 +113,9 @@ function initFilters() {
     const onlyPhotoCheckbox = document.getElementById("only-with-photo");
     const sortSelect = document.getElementById("sort-select");
 
+    document.getElementById("btn-view-grid").addEventListener("click", () => switchView("grid"));
+    document.getElementById("btn-view-map").addEventListener("click", () => switchView("map"));
+
     minInput.addEventListener("input", (e) => {
         appState.minPrice = e.target.value ? parseFloat(e.target.value) : null;
         updateBudgetLabel();
@@ -99,7 +143,7 @@ function initFilters() {
     if (sortSelect) {
         sortSelect.addEventListener("change", (e) => {
             appState.sortBy = e.target.value;
-            renderProperties();
+            if (appState.viewMode === "grid") renderProperties();
         });
     }
 
@@ -117,6 +161,220 @@ function initFilters() {
         renderAll();
     });
 }
+
+function switchView(mode) {
+    appState.viewMode = mode;
+    const gridContainer = document.getElementById("properties-grid");
+    const mapContainer = document.getElementById("map-view-container");
+    const btnGrid = document.getElementById("btn-view-grid");
+    const btnMap = document.getElementById("btn-view-map");
+
+    if (mode === "map") {
+        gridContainer.style.display = "none";
+        mapContainer.style.display = "flex";
+        btnGrid.classList.remove("active");
+        btnMap.classList.add("active");
+
+        initLeafletMap();
+        setTimeout(() => {
+            if (leafletMap) leafletMap.invalidateSize();
+            renderMap(getFilteredProperties());
+        }, 80);
+    } else {
+        mapContainer.style.display = "none";
+        gridContainer.style.display = "grid";
+        btnMap.classList.remove("active");
+        btnGrid.classList.add("active");
+        renderProperties(getFilteredProperties());
+    }
+}
+
+function initLeafletMap() {
+    if (leafletMap) return;
+
+    leafletMap = L.map("ecm-map").setView([45.529, 0.662], 11);
+
+    const osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap"
+    });
+
+    const ignOrthoLayer = L.tileLayer(
+        "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",
+        {
+            maxZoom: 19,
+            attribution: "&copy; IGN Géoplateforme"
+        }
+    );
+
+    const ignCadastreLayer = L.tileLayer(
+        "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=CADASTRALPARCELS.PARCELLAIRE_EXPRESS&STYLE=PCI%20vecteur&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",
+        {
+            maxZoom: 19,
+            opacity: 0.75,
+            attribution: "&copy; Cadastre IGN"
+        }
+    );
+
+    osmLayer.addTo(leafletMap);
+
+    L.control.layers(
+        { "🗺️ Plan routier": osmLayer, "🛰️ Satellite / Photo IGN": ignOrthoLayer },
+        { "📐 Parcelles Cadastre IGN": ignCadastreLayer },
+        { collapsed: false }
+    ).addTo(leafletMap);
+
+    markersLayer = L.layerGroup().addTo(leafletMap);
+}
+
+async function geocodeQuery(queryStr) {
+    const key = queryStr.trim().toLowerCase();
+    if (!key) return null;
+    if (geocodeCache[key]) return geocodeCache[key];
+
+    try {
+        const res = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(queryStr)}&limit=1`);
+        const json = await res.json();
+        if (json && json.features && json.features.length > 0) {
+            const [lon, lat] = json.features[0].geometry.coordinates;
+            const coords = { lat, lon };
+            geocodeCache[key] = coords;
+            saveGeocodeCache();
+            return coords;
+        }
+    } catch (e) {}
+    return null;
+}
+
+function buildMarkerIcon(colorHex, isTarget = false, isApprox = false) {
+    const size = isTarget ? 30 : 24;
+    const half = size / 2;
+    const opacity = isApprox ? "0.78" : "1";
+    const borderStyle = isApprox ? "2px dashed #fff" : "3px solid #fff";
+    const zBoost = isTarget ? "z-index: 900;" : "";
+
+    return L.divIcon({
+        className: "custom-pin-icon",
+        html: `<div style="width:${size}px;height:${size}px;background-color:${colorHex};border:${borderStyle};opacity:${opacity};border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 3px 8px rgba(0,0,0,0.38);${zBoost}"></div>`,
+        iconSize: [size, size],
+        iconAnchor: [half, size],
+        popupAnchor: [0, -size]
+    });
+}
+
+async function renderMap(filteredList) {
+    if (!leafletMap || !markersLayer) return;
+
+    markersLayer.clearLayers();
+    const statusEl = document.getElementById("map-geocode-status");
+    const target = propertiesData.find(p => p.ref === appState.selectedTargetRef);
+
+    // On s'assure que le bien cible est inclus dans l'affichage carte même hors filtres
+    const pool = (target && !filteredList.some(p => p.ref === target.ref))
+        ? [target, ...filteredList]
+        : [...filteredList];
+
+    if (pool.length === 0) {
+        if (statusEl) statusEl.textContent = "Aucun bien à afficher sur cette sélection";
+        return;
+    }
+
+    if (statusEl) statusEl.textContent = `Localisation de ${pool.length} bien(s)...`;
+
+    const bounds = [];
+    const approxCounts = {};
+    let plotted = 0;
+
+    for (const p of pool) {
+        const hasExactAddress = Boolean(p.address && String(p.address).trim());
+        const query = hasExactAddress
+            ? String(p.address).trim()
+            : `${p.cp || "24300"} ${p.commune || ""}`.trim();
+
+        const baseCoords = await geocodeQuery(query);
+        if (!baseCoords) continue;
+
+        let lat = baseCoords.lat;
+        let lon = baseCoords.lon;
+
+        // Légère dispersion circulaire pour les biens sans adresse exacte afin d'éviter la superposition au centre-bourg
+        if (!hasExactAddress) {
+            const cKey = query.toLowerCase();
+            const idx = approxCounts[cKey] || 0;
+            approxCounts[cKey] = idx + 1;
+            if (idx > 0) {
+                const angle = idx * 1.15;
+                const radius = 0.0014 + (idx * 0.0003);
+                lat += Math.cos(angle) * radius;
+                lon += Math.sin(angle) * radius;
+            }
+        }
+
+        plotted++;
+        bounds.push([lat, lon]);
+
+        const isTarget = p.ref === appState.selectedTargetRef;
+        let pinColor = "#059669"; // Concurrent plus cher au m²
+        if (!hasExactAddress) {
+            pinColor = "#64748b"; // Centre commune approximatif
+        } else if (target && p.sqmPrice <= target.sqmPrice) {
+            pinColor = "#d97706"; // Concurrent plus compétitif au m²
+        }
+        if (isTarget) {
+            pinColor = "#1d4ed8"; // Bien analysé
+        }
+
+        const marker = L.marker([lat, lon], {
+            icon: buildMarkerIcon(pinColor, isTarget, !hasExactAddress),
+            zIndexOffset: isTarget ? 1000 : 0
+        });
+
+        const imgUrl = p.image ? p.image.split("|")[0].trim() : "";
+        const imgTag = imgUrl && !brokenImageRefs.has(p.ref)
+            ? `<img src="${imgUrl}" alt="" class="map-popup-img" onclick="openPhotoZoom('${escapeAttr(imgUrl)}')" style="cursor:zoom-in;">`
+            : "";
+
+        const locationBadge = hasExactAddress
+            ? `<div class="map-popup-addr">📍 ${escapeHtml(p.address)}</div>`
+            : `<div class="map-popup-addr approx">📌 ${escapeHtml(p.commune)} (adresse non précisée)</div>`;
+
+        marker.bindPopup(`
+            <div class="map-popup-card">
+                ${imgTag}
+                <div class="map-popup-body">
+                    <div class="map-popup-header">
+                        <span class="map-popup-ref">${isTarget ? "🎯 Cible • " : ""}Réf. ${escapeHtml(p.ref)}</span>
+                        <span class="map-popup-price">${formatCurrency(p.price)}</span>
+                    </div>
+                    <div class="map-popup-title">${escapeHtml(p.type)} — ${formatNumber(p.sqmPrice)} €/m²</div>
+                    ${locationBadge}
+                    <div class="map-popup-specs">📐 ${p.surface} m² (${p.rooms} ch.) • 🌳 ${formatNumber(p.land)} m² • DPE ${escapeHtml(p.dpe)}</div>
+                    <div class="map-popup-actions">
+                        <button type="button" class="popup-btn popup-btn-target ${isTarget ? "active" : ""}" onclick="selectTargetFromMap('${escapeAttr(p.ref)}')">
+                            ${isTarget ? "🎯 Bien analysé" : "🎯 Analyser ce bien"}
+                        </button>
+                        ${p.agencyLink ? `<a href="${p.agencyLink}" target="_blank" rel="noopener noreferrer" class="popup-btn popup-btn-link">🌐 Annonce ↗</a>` : ""}
+                    </div>
+                </div>
+            </div>
+        `);
+
+        marker.addTo(markersLayer);
+        if (isTarget) marker.openPopup();
+    }
+
+    if (bounds.length > 0) {
+        leafletMap.fitBounds(bounds, { padding: [45, 45], maxZoom: 14 });
+    }
+    if (statusEl) statusEl.textContent = `${plotted} bien(s) affiché(s) sur la carte`;
+}
+
+window.selectTargetFromMap = function(ref) {
+    appState.selectedTargetRef = ref;
+    const select = document.getElementById("target-select");
+    if (select) select.value = ref;
+    renderAll();
+};
 
 function hasValidPhoto(prop) {
     if (brokenImageRefs.has(prop.ref)) return false;
@@ -228,7 +486,11 @@ function renderAll() {
     const filtered = getFilteredProperties();
     renderKpis(filtered);
     renderTargetBenchmark(filtered);
-    renderProperties(filtered);
+    if (appState.viewMode === "map") {
+        renderMap(filtered);
+    } else {
+        renderProperties(filtered);
+    }
 }
 
 function renderKpis(filtered) {
@@ -282,9 +544,6 @@ function renderTargetBenchmark(filteredList = null) {
     renderCompetitiveSummary(target, filtered);
 }
 
-/**
-- GÉNÉRATION DU RÉSUMÉ & CLASSEMENT CONCURRENTIEL SOUS LE TABLEAU DVF
- */
 function renderCompetitiveSummary(target, filtered) {
     const container = document.getElementById("competitive-summary");
     if (!container) return;
@@ -495,9 +754,11 @@ window.selectPropertyFromSummary = function(ref) {
     const select = document.getElementById("target-select");
     if (select) select.value = ref;
     renderAll();
-    const card = document.getElementById(`card-prop-${ref}`);
-    if (card) {
-        card.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (appState.viewMode === "grid") {
+        const card = document.getElementById(`card-prop-${ref}`);
+        if (card) {
+            card.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
     }
 };
 
@@ -626,10 +887,22 @@ function formatNumber(val) {
     return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(val);
 }
 
+function escapeHtml(str) {
+    return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function escapeAttr(str) {
+    return String(str || "").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+}
+
 /**
- * EXPORT AUTONOME EN FICHIER HTML STATIQUE (POUR ANALYSE IA / ARCHIVE)
+- EXPORT AUTONOME EN FICHIER HTML STATIQUE (POUR ANALYSE IA / ARCHIVE)
  */
 async function exportSnapshotHtml() {
+    if (appState.viewMode !== "grid") {
+        switchView("grid");
+    }
+
     const target = propertiesData.find(p => p.ref === appState.selectedTargetRef);
     const communeSlug = (target ? target.commune : "Secteur-Nontron")
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -673,7 +946,15 @@ async function exportSnapshotHtml() {
         }
     }
 
+    // Nettoyage des éléments dynamiques (Leaflet, modale, switcher, scripts) pour archive 100% statique
     clone.querySelectorAll("script").forEach(s => s.remove());
+    clone.querySelectorAll('link[href*="leaflet"]').forEach(l => l.remove());
+    const mapContainerClone = clone.querySelector("#map-view-container");
+    if (mapContainerClone) mapContainerClone.remove();
+    const switcherClone = clone.querySelector("#ecm-view-switcher");
+    if (switcherClone) switcherClone.remove();
+    const photoModalClone = clone.querySelector("#photo-modal");
+    if (photoModalClone) photoModalClone.remove();
     const exportBtnClone = clone.querySelector("#btn-export-html");
     if (exportBtnClone) exportBtnClone.remove();
 
