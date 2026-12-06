@@ -131,7 +131,7 @@
                     </div>
                 </div>
 
-                <!-- TABLEAU DVF SIMPLIFIÉ & PÉDAGOGIQUE -->
+                <!-- TABLEAU DVF ÉPURÉ -->
                 <div class="table-responsive">
                     <table class="benchmark-table">
                         <thead>
@@ -147,7 +147,7 @@
                         </thead>
                         <tbody>
                             <tr class="row-highlight">
-                                <td><span class="icon">🏛️</span> <strong>Prix réel de vente (€/m²)</strong></td>
+                                <td><span class="icon">🏛️</span> <strong>Prix médian signé (€/m²)</strong></td>
                                 <td id="dvf-median-2021">-</td>
                                 <td id="dvf-median-2022">-</td>
                                 <td id="dvf-median-2023">-</td>
@@ -155,17 +155,8 @@
                                 <td id="dvf-median-2025">-</td>
                                 <td id="dvf-median-2026">-</td>
                             </tr>
-                            <tr>
-                                <td><span class="icon">📊</span> Moyenne du secteur (€/m²)</td>
-                                <td id="dvf-avg-2021">-</td>
-                                <td id="dvf-avg-2022">-</td>
-                                <td id="dvf-avg-2023">-</td>
-                                <td id="dvf-avg-2024">-</td>
-                                <td id="dvf-avg-2025">-</td>
-                                <td id="dvf-avg-2026">-</td>
-                            </tr>
                             <tr class="row-gap">
-                                <td><span class="icon">🎯</span> <strong>Votre bien vs le marché</strong></td>
+                                <td><span class="icon">🎯</span> <strong>Votre bien vs prix signé</strong></td>
                                 <td id="dvf-gap-2021">-</td>
                                 <td id="dvf-gap-2022">-</td>
                                 <td id="dvf-gap-2023">-</td>
@@ -173,8 +164,8 @@
                                 <td id="dvf-gap-2025">-</td>
                                 <td id="dvf-gap-2026">-</td>
                             </tr>
-                            <tr class="row-muted">
-                                <td><span class="icon">📈</span> Nombre de maisons vendues</td>
+                            <tr class="row-volumes">
+                                <td><span class="icon">📈</span> <strong>Nombre de maisons vendues</strong></td>
                                 <td id="dvf-vol-2021">-</td>
                                 <td id="dvf-vol-2022">-</td>
                                 <td id="dvf-vol-2023">-</td>
@@ -203,7 +194,7 @@
                         </button>
                     </div>
 
-                    <!-- Jauge demi-cercle SVG indexée sur le positionnement €/m² -->
+                    <!-- Jauge demi-cercle SVG indexée sur le classement Prix FAI -->
                     <div class="immometre-gauge-wrap">
                         <svg viewBox="0 0 260 142" class="immometre-svg" aria-hidden="true">
                             <!-- Arcs colorés (Vert, Jaune, Orange, Rouge) -->
@@ -215,24 +206,26 @@
                             <line x1="55.05" y1="50.05" x2="64" y2="59" stroke="#ffffff" stroke-width="2"/>
                             <line x1="130" y1="19" x2="130" y2="32" stroke="#ffffff" stroke-width="2"/>
                             <line x1="204.95" y1="50.05" x2="196" y2="59" stroke="#ffffff" stroke-width="2"/>
-                            <!-- Aiguille pivotante (-85° = très compétitif €/m², +85° = le plus cher €/m²) -->
+                            <!-- Aiguille pivotante -->
                             <g id="immo-needle" transform="rotate(0, 130, 125)" style="transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);">
                                 <polygon points="126.5,125 130,24 133.5,125" fill="#0f172a"/>
                                 <circle cx="130" cy="125" r="8" fill="#0f172a" stroke="#ffffff" stroke-width="2.5"/>
                             </g>
                         </svg>
-                        <div class="gauge-sqm-rank-pill" id="immo-sqm-rank-badge">Position prix/m² : -</div>
-                        <div class="gauge-bounds-row">
+                        <div class="gauge-sqm-rank-pill" id="immo-rank-badge">Position prix FAI : -</div>
+                    </div>
+
+                    <!-- Curseur linéaire avec bornes Min / Max alignées dessous -->
+                    <div class="immometre-slider-block">
+                        <div class="immometre-slider-row">
+                            <button type="button" class="step-btn" id="btn-price-minus" title="Baisser de 2 000 €">− 2 000 €</button>
+                            <input type="range" id="immo-price-slider" class="immo-slider" min="50000" max="500000" step="1000" value="200000" aria-label="Simuler le prix de vente">
+                            <button type="button" class="step-btn" id="btn-price-plus" title="Augmenter de 2 000 €">+ 2 000 €</button>
+                        </div>
+                        <div class="slider-bounds-row">
                             <span class="gauge-bound-pill min" id="immo-min-bound">Min - €</span>
                             <span class="gauge-bound-pill max" id="immo-max-bound">Max - €</span>
                         </div>
-                    </div>
-
-                    <!-- Curseur linéaire avec boutons d'ajustement fin -->
-                    <div class="immometre-slider-row">
-                        <button type="button" class="step-btn" id="btn-price-minus" title="Baisser de 2 000 €">− 2 000 €</button>
-                        <input type="range" id="immo-price-slider" class="immo-slider" min="50000" max="500000" step="1000" value="200000" aria-label="Simuler le prix de vente">
-                        <button type="button" class="step-btn" id="btn-price-plus" title="Augmenter de 2 000 €">+ 2 000 €</button>
                     </div>
 
                     <!-- Compteur central façon Immo-Mètre -->
