@@ -1,5 +1,5 @@
 /**
-- OBSERVATOIRE IMMOBILIER & DVF (GRILLE + CARTE IGN)
+- OBSERVATOIRE IMMOBILIER & DVF (IMMO-MÈTRE + GRILLE + CARTE IGN)
 - Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
  */
 
@@ -28,13 +28,15 @@ let appState = {
     dpeMax: "ALL",
     onlyWithPhoto: true,
     sortBy: "price-asc",
-    selectedTargetRef: null
+    selectedTargetRef: null,
+    simulatedPrice: null
 };
 
 document.addEventListener("DOMContentLoaded", () => {
     loadGeocodeCache();
     createPhotoModal();
     initFilters();
+    initImmometreControls();
     renderDvfTable();
     loadPropertiesFromSheets();
 
@@ -90,6 +92,7 @@ async function loadPropertiesFromSheets() {
             
             const defaultTarget = propertiesData.find(p => p.ref === "2112309") || propertiesData[0];
             appState.selectedTargetRef = defaultTarget.ref;
+            appState.simulatedPrice = defaultTarget.price;
 
             populateTargetDropdown();
             renderAll();
@@ -157,9 +160,84 @@ function initFilters() {
     });
 
     targetSelect.addEventListener("change", (e) => {
-        appState.selectedTargetRef = e.target.value;
-        renderAll();
+        selectTargetProperty(e.target.value);
     });
+}
+
+function initImmometreControls() {
+    const slider = document.getElementById("immo-price-slider");
+    const btnMinus = document.getElementById("btn-price-minus");
+    const btnPlus = document.getElementById("btn-price-plus");
+    const btnReset = document.getElementById("btn-reset-sim-price");
+
+    if (slider) {
+        slider.addEventListener("input", (e) => {
+            appState.simulatedPrice = parseInt(e.target.value, 10);
+            renderTargetBenchmark();
+            if (appState.viewMode === "map") {
+                renderMap(getFilteredProperties());
+            } else {
+                renderProperties(getFilteredProperties());
+            }
+        });
+    }
+
+    if (btnMinus) {
+        btnMinus.addEventListener("click", () => {
+            if (!slider) return;
+            const minVal = parseInt(slider.min, 10);
+            const current = appState.simulatedPrice || parseInt(slider.value, 10);
+            appState.simulatedPrice = Math.max(minVal, current - 2000);
+            renderAll();
+        });
+    }
+
+    if (btnPlus) {
+        btnPlus.addEventListener("click", () => {
+            if (!slider) return;
+            const maxVal = parseInt(slider.max, 10);
+            const current = appState.simulatedPrice || parseInt(slider.value, 10);
+            appState.simulatedPrice = Math.min(maxVal, current + 2000);
+            renderAll();
+        });
+    }
+
+    if (btnReset) {
+        btnReset.addEventListener("click", () => {
+            const target = propertiesData.find(p => p.ref === appState.selectedTargetRef);
+            if (target) {
+                appState.simulatedPrice = target.price;
+                renderAll();
+            }
+        });
+    }
+}
+
+function selectTargetProperty(ref) {
+    appState.selectedTargetRef = ref;
+    const target = propertiesData.find(p => p.ref === ref);
+    appState.simulatedPrice = target ? target.price : null;
+    const select = document.getElementById("target-select");
+    if (select) select.value = ref;
+    renderAll();
+}
+
+function getEffectiveTarget(rawTarget) {
+    if (!rawTarget) return null;
+    const activePrice = (appState.simulatedPrice !== null && appState.simulatedPrice > 0)
+        ? appState.simulatedPrice
+        : rawTarget.price;
+    const activeSqmPrice = rawTarget.surface > 0
+        ? Math.round(activePrice / rawTarget.surface)
+        : rawTarget.sqmPrice;
+
+    return {
+        ...rawTarget,
+        price: activePrice,
+        sqmPrice: activeSqmPrice,
+        originalPrice: rawTarget.price,
+        isSimulated: activePrice !== rawTarget.price
+    };
 }
 
 function switchView(mode) {
@@ -267,12 +345,12 @@ async function renderMap(filteredList) {
 
     markersLayer.clearLayers();
     const statusEl = document.getElementById("map-geocode-status");
-    const target = propertiesData.find(p => p.ref === appState.selectedTargetRef);
+    const rawTarget = propertiesData.find(p => p.ref === appState.selectedTargetRef);
+    const target = getEffectiveTarget(rawTarget);
 
-    // On s'assure que le bien cible est inclus dans l'affichage carte même hors filtres
     const pool = (target && !filteredList.some(p => p.ref === target.ref))
-        ? [target, ...filteredList]
-        : [...filteredList];
+        ? [target, ...filteredList.map(p => p.ref === target.ref ? target : p)]
+        : filteredList.map(p => (target && p.ref === target.ref) ? target : p);
 
     if (pool.length === 0) {
         if (statusEl) statusEl.textContent = "Aucun bien à afficher sur cette sélection";
@@ -297,7 +375,6 @@ async function renderMap(filteredList) {
         let lat = baseCoords.lat;
         let lon = baseCoords.lon;
 
-        // Légère dispersion circulaire pour les biens sans adresse exacte afin d'éviter la superposition au centre-bourg
         if (!hasExactAddress) {
             const cKey = query.toLowerCase();
             const idx = approxCounts[cKey] || 0;
@@ -314,14 +391,14 @@ async function renderMap(filteredList) {
         bounds.push([lat, lon]);
 
         const isTarget = p.ref === appState.selectedTargetRef;
-        let pinColor = "#059669"; // Concurrent plus cher au m²
+        let pinColor = "#059669";
         if (!hasExactAddress) {
-            pinColor = "#64748b"; // Centre commune approximatif
+            pinColor = "#64748b";
         } else if (target && p.sqmPrice <= target.sqmPrice) {
-            pinColor = "#d97706"; // Concurrent plus compétitif au m²
+            pinColor = "#d97706";
         }
         if (isTarget) {
-            pinColor = "#1d4ed8"; // Bien analysé
+            pinColor = "#1d4ed8";
         }
 
         const marker = L.marker([lat, lon], {
@@ -370,10 +447,7 @@ async function renderMap(filteredList) {
 }
 
 window.selectTargetFromMap = function(ref) {
-    appState.selectedTargetRef = ref;
-    const select = document.getElementById("target-select");
-    if (select) select.value = ref;
-    renderAll();
+    selectTargetProperty(ref);
 };
 
 function hasValidPhoto(prop) {
@@ -468,16 +542,21 @@ function getFilteredProperties() {
     });
 
     return filtered.sort((a, b) => {
+        const priceA = (a.ref === appState.selectedTargetRef && appState.simulatedPrice) ? appState.simulatedPrice : a.price;
+        const priceB = (b.ref === appState.selectedTargetRef && appState.simulatedPrice) ? appState.simulatedPrice : b.price;
+        const sqmA = (a.ref === appState.selectedTargetRef && appState.simulatedPrice && a.surface) ? Math.round(appState.simulatedPrice / a.surface) : a.sqmPrice;
+        const sqmB = (b.ref === appState.selectedTargetRef && appState.simulatedPrice && b.surface) ? Math.round(appState.simulatedPrice / b.surface) : b.sqmPrice;
+
         switch (appState.sortBy) {
             case "sqm-asc":
-                return a.sqmPrice - b.sqmPrice;
+                return sqmA - sqmB;
             case "sqm-desc":
-                return b.sqmPrice - a.sqmPrice;
+                return sqmB - sqmA;
             case "surface-desc":
                 return b.surface - a.surface;
             case "price-asc":
             default:
-                return a.price - b.price;
+                return priceA - priceB;
         }
     });
 }
@@ -504,20 +583,92 @@ function renderKpis(filtered) {
     document.getElementById("list-counter").textContent = `${count} bien(s) en vente`;
 }
 
+function renderImmometre(target, competitors) {
+    const slider = document.getElementById("immo-price-slider");
+    const minBoundEl = document.getElementById("immo-min-bound");
+    const maxBoundEl = document.getElementById("immo-max-bound");
+    const baseLabelEl = document.getElementById("immo-base-price-label");
+    const resetBtn = document.getElementById("btn-reset-sim-price");
+    const needleEl = document.getElementById("immo-needle");
+
+    const simPriceEl = document.getElementById("immo-sim-price");
+    const simSqmEl = document.getElementById("immo-sim-sqm");
+    const cheaperCountEl = document.getElementById("immo-cheaper-count");
+    const pricierCountEl = document.getElementById("immo-pricier-count");
+
+    const allPrices = [...competitors.map(c => c.price), target.originalPrice, target.price].filter(v => v > 0);
+    const rawMin = allPrices.length > 0 ? Math.min(...allPrices) : Math.round(target.originalPrice * 0.6);
+    const rawMax = allPrices.length > 0 ? Math.max(...allPrices) : Math.round(target.originalPrice * 1.4);
+
+    // Bornes propres arrondies aux 5 000 € avec marge de manœuvre
+    const sliderMin = Math.max(20000, Math.floor((rawMin * 0.9) / 5000) * 5000);
+    const sliderMax = Math.max(sliderMin + 20000, Math.ceil((rawMax * 1.1) / 5000) * 5000);
+
+    if (slider) {
+        slider.min = sliderMin;
+        slider.max = sliderMax;
+        slider.value = Math.min(sliderMax, Math.max(sliderMin, target.price));
+    }
+
+    if (minBoundEl) minBoundEl.textContent = `Min ${formatCurrency(sliderMin)}`;
+    if (maxBoundEl) maxBoundEl.textContent = `Max ${formatCurrency(sliderMax)}`;
+
+    if (baseLabelEl) {
+        if (target.isSimulated) {
+            const diff = target.price - target.originalPrice;
+            const sign = diff > 0 ? "+" : "";
+            baseLabelEl.innerHTML = `Prix réel affiché : <strong>${formatCurrency(target.originalPrice)}</strong> (simulation : <strong style="color:#1d4ed8;">${sign}${formatCurrency(diff)}</strong>)`;
+        } else {
+            baseLabelEl.innerHTML = `Prix réel affiché : <strong>${formatCurrency(target.originalPrice)}</strong> (glissez le curseur pour simuler)`;
+        }
+    }
+
+    if (resetBtn) {
+        resetBtn.style.display = target.isSimulated ? "inline-flex" : "none";
+    }
+
+    // Calcul de l'angle de l'aiguille (-85° à +85°)
+    const ratio = sliderMax > sliderMin ? (target.price - sliderMin) / (sliderMax - sliderMin) : 0.5;
+    const clampedRatio = Math.max(0, Math.min(1, ratio));
+    const angleDeg = -85 + (clampedRatio * 170);
+    if (needleEl) {
+        needleEl.setAttribute("transform", `rotate(${angleDeg.toFixed(1)}, 130, 125)`);
+    }
+
+    // Comptage exact des concurrents moins chers vs plus chers que le prix simulé
+    const cheaperCount = competitors.filter(c => c.price < target.price).length;
+    const pricierCount = competitors.filter(c => c.price >= target.price).length;
+
+    if (simPriceEl) simPriceEl.textContent = formatNumber(target.price);
+    if (simSqmEl) simSqmEl.textContent = `${formatNumber(target.sqmPrice)} €/m²`;
+    if (cheaperCountEl) cheaperCountEl.textContent = cheaperCount;
+    if (pricierCountEl) pricierCountEl.textContent = pricierCount;
+}
+
 function renderTargetBenchmark(filteredList = null) {
     const filtered = filteredList || getFilteredProperties();
-    const target = propertiesData.find(p => p.ref === appState.selectedTargetRef);
+    const rawTarget = propertiesData.find(p => p.ref === appState.selectedTargetRef);
+    const target = getEffectiveTarget(rawTarget);
 
     if (!target) return;
 
+    const pool = filtered.some(p => p.ref === target.ref)
+        ? filtered.map(p => p.ref === target.ref ? target : p)
+        : [target, ...filtered];
+    const competitors = pool.filter(p => p.ref !== target.ref);
+
+    renderImmometre(target, competitors);
+
     document.getElementById("target-commune").textContent = target.commune;
     document.getElementById("target-surface").textContent = `${target.surface} m² (${target.rooms} ch.)`;
+    const priceLbl = document.getElementById("target-price-lbl");
+    if (priceLbl) priceLbl.textContent = target.isSimulated ? "Prix FAI (Simulé)" : "Prix FAI";
     document.getElementById("target-price").textContent = formatCurrency(target.price);
     document.getElementById("target-sqm").textContent = `${formatNumber(target.sqmPrice)} €/m²`;
 
     const vsMarketBadge = document.getElementById("target-vs-market");
-    if (filtered.length > 0) {
-        const avgFilteredSqm = filtered.reduce((s, p) => s + p.sqmPrice, 0) / filtered.length;
+    if (pool.length > 0) {
+        const avgFilteredSqm = pool.reduce((s, p) => s + p.sqmPrice, 0) / pool.length;
         const diffEuro = Math.round(target.sqmPrice - avgFilteredSqm);
         const diffPct = Math.round(((target.sqmPrice - avgFilteredSqm) / avgFilteredSqm) * 100);
 
@@ -541,14 +692,13 @@ function renderTargetBenchmark(filteredList = null) {
     }
 
     updateDvfGaps(target.sqmPrice);
-    renderCompetitiveSummary(target, filtered);
+    renderCompetitiveSummary(target, pool);
 }
 
-function renderCompetitiveSummary(target, filtered) {
+function renderCompetitiveSummary(target, pool) {
     const container = document.getElementById("competitive-summary");
     if (!container) return;
 
-    const pool = filtered.some(p => p.ref === target.ref) ? [...filtered] : [target, ...filtered];
     const competitors = pool.filter(p => p.ref !== target.ref);
 
     if (competitors.length === 0) {
@@ -705,7 +855,7 @@ function renderCompetitiveSummary(target, filtered) {
 
     container.innerHTML = `
         <div class="summary-header">
-            <span class="summary-badge">Synthèse Concurrence Directe (Votre bien inclus dans le classement)</span>
+            <span class="summary-badge">Synthèse Concurrence Directe ${target.isSimulated ? "(Simulation à " + formatCurrency(target.price) + ")" : "(Votre bien inclus dans le classement)"}</span>
             <p class="summary-headline">${positioningAlert}</p>
         </div>
 
@@ -750,10 +900,7 @@ function renderCompetitiveSummary(target, filtered) {
 }
 
 window.selectPropertyFromSummary = function(ref) {
-    appState.selectedTargetRef = ref;
-    const select = document.getElementById("target-select");
-    if (select) select.value = ref;
-    renderAll();
+    selectTargetProperty(ref);
     if (appState.viewMode === "grid") {
         const card = document.getElementById(`card-prop-${ref}`);
         if (card) {
@@ -775,7 +922,7 @@ function renderDvfTable() {
     });
 
     if (appState.selectedTargetRef) {
-        const target = propertiesData.find(p => p.ref === appState.selectedTargetRef);
+        const target = getEffectiveTarget(propertiesData.find(p => p.ref === appState.selectedTargetRef));
         if (target) updateDvfGaps(target.sqmPrice);
     }
 }
@@ -806,8 +953,10 @@ function renderProperties(filteredList = null) {
         return;
     }
 
-    list.forEach(prop => {
-        const isTarget = prop.ref === appState.selectedTargetRef;
+    list.forEach(rawProp => {
+        const isTarget = rawProp.ref === appState.selectedTargetRef;
+        const prop = isTarget ? getEffectiveTarget(rawProp) : rawProp;
+
         const card = document.createElement("div");
         card.className = `property-card ${isTarget ? "is-target" : ""}`;
         card.id = `card-prop-${prop.ref}`;
@@ -839,7 +988,7 @@ function renderProperties(filteredList = null) {
             : "";
 
         const targetBadgeMarkup = isTarget 
-            ? `<span class="target-indicator-badge">🎯 Bien analysé</span>` 
+            ? `<span class="target-indicator-badge">${prop.isSimulated ? "🎯 Bien analysé (Simulé)" : "🎯 Bien analysé"}</span>` 
             : "";
 
         card.innerHTML = `
@@ -870,9 +1019,7 @@ function renderProperties(filteredList = null) {
         `;
 
         card.addEventListener("click", () => {
-            appState.selectedTargetRef = prop.ref;
-            document.getElementById("target-select").value = prop.ref;
-            renderAll();
+            selectTargetProperty(prop.ref);
         });
 
         grid.appendChild(card);
@@ -903,7 +1050,8 @@ async function exportSnapshotHtml() {
         switchView("grid");
     }
 
-    const target = propertiesData.find(p => p.ref === appState.selectedTargetRef);
+    const rawTarget = propertiesData.find(p => p.ref === appState.selectedTargetRef);
+    const target = getEffectiveTarget(rawTarget);
     const communeSlug = (target ? target.commune : "Secteur-Nontron")
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -946,7 +1094,7 @@ async function exportSnapshotHtml() {
         }
     }
 
-    // Nettoyage des éléments dynamiques (Leaflet, modale, switcher, scripts) pour archive 100% statique
+    // Nettoyage des éléments interactifs pour archive 100% statique
     clone.querySelectorAll("script").forEach(s => s.remove());
     clone.querySelectorAll('link[href*="leaflet"]').forEach(l => l.remove());
     const mapContainerClone = clone.querySelector("#map-view-container");
@@ -957,6 +1105,10 @@ async function exportSnapshotHtml() {
     if (photoModalClone) photoModalClone.remove();
     const exportBtnClone = clone.querySelector("#btn-export-html");
     if (exportBtnClone) exportBtnClone.remove();
+    const sliderRowClone = clone.querySelector(".immometre-slider-row");
+    if (sliderRowClone) sliderRowClone.remove();
+    const resetBtnClone = clone.querySelector("#btn-reset-sim-price");
+    if (resetBtnClone) resetBtnClone.remove();
 
     const syncStatusClone = clone.querySelector("#sync-status");
     if (syncStatusClone) {
