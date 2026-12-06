@@ -20,6 +20,7 @@ let markersLayer = null;
 let geocodeCache = {};
 
 let appState = {
+    scopeMode: "direct", // "direct" (±20% budget & ±30% surface autour de la cible) ou "all"
     viewMode: "grid",
     minPrice: null,
     maxPrice: null,
@@ -94,6 +95,7 @@ async function loadPropertiesFromSheets() {
             appState.simulatedPrice = defaultTarget.price;
 
             populateTargetDropdown();
+            updateScopeUI();
             renderAll();
 
             if (statusEl) statusEl.textContent = `Base connectée (${propertiesData.length} biens)`;
@@ -114,6 +116,12 @@ function initFilters() {
     const targetSelect = document.getElementById("target-select");
     const onlyPhotoCheckbox = document.getElementById("only-with-photo");
     const sortSelect = document.getElementById("sort-select");
+
+    const btnScopeDirect = document.getElementById("btn-scope-direct");
+    const btnScopeAll = document.getElementById("btn-scope-all");
+
+    if (btnScopeDirect) btnScopeDirect.addEventListener("click", () => switchScope("direct"));
+    if (btnScopeAll) btnScopeAll.addEventListener("click", () => switchScope("all"));
 
     document.getElementById("btn-view-grid").addEventListener("click", () => switchView("grid"));
     document.getElementById("btn-view-map").addEventListener("click", () => switchView("map"));
@@ -161,6 +169,38 @@ function initFilters() {
     targetSelect.addEventListener("change", (e) => {
         selectTargetProperty(e.target.value);
     });
+}
+
+function switchScope(mode) {
+    appState.scopeMode = mode;
+    updateScopeUI();
+    renderAll();
+}
+
+function updateScopeUI() {
+    const btnDirect = document.getElementById("btn-scope-direct");
+    const btnAll = document.getElementById("btn-scope-all");
+    const infoLabel = document.getElementById("scope-info-label");
+    const rawTarget = propertiesData.find(p => p.ref === appState.selectedTargetRef);
+
+    if (btnDirect && btnAll) {
+        btnDirect.classList.toggle("active", appState.scopeMode === "direct");
+        btnAll.classList.toggle("active", appState.scopeMode === "all");
+    }
+
+    if (infoLabel) {
+        if (appState.scopeMode === "direct" && rawTarget) {
+            const pMin = Math.round((rawTarget.price * 0.80) / 1000) * 1000;
+            const pMax = Math.round((rawTarget.price * 1.20) / 1000) * 1000;
+            const sMin = Math.round(rawTarget.surface * 0.70);
+            const sMax = Math.round(rawTarget.surface * 1.30);
+            infoLabel.textContent = `Cadrage actif : ${formatCurrency(pMin)} – ${formatCurrency(pMax)} • Surface ${sMin} – ${sMax} m²`;
+        } else {
+            infoLabel.textContent = "Vue élargie : toutes surfaces et tous budgets selon vos filtres";
+        }
+    }
+
+    updateBudgetLabel();
 }
 
 function initImmometreControls() {
@@ -218,6 +258,7 @@ function selectTargetProperty(ref) {
     appState.simulatedPrice = target ? target.price : null;
     const select = document.getElementById("target-select");
     if (select) select.value = ref;
+    updateScopeUI();
     renderAll();
 }
 
@@ -475,6 +516,13 @@ window.handleImageError = function(imgEl, ref) {
 
 function updateBudgetLabel() {
     const lbl = document.getElementById("budget-val");
+    if (!lbl) return;
+
+    if (appState.minPrice === null && appState.maxPrice === null && appState.scopeMode === "direct") {
+        lbl.textContent = "Auto (± 20 %)";
+        return;
+    }
+
     const minStr = appState.minPrice ? formatCurrency(appState.minPrice) : "0 €";
     const maxStr = appState.maxPrice ? formatCurrency(appState.maxPrice) : "Sans max";
     lbl.textContent = `${minStr} – ${maxStr}`;
@@ -514,9 +562,16 @@ function getTargetDuplicateRefs() {
     return refs;
 }
 
+function isNonResidential(prop) {
+    const t = (prop.type || "").toLowerCase();
+    return t.includes("commercial") || t.includes("tertiaire") || t.includes("terrain") || t.includes("immeuble");
+}
+
 function getFilteredProperties() {
     const dpeRank = { "A": 1, "B": 2, "C": 3, "D": 4, "E": 5, "F": 6, "G": 7 };
     const duplicateRefsOfTarget = getTargetDuplicateRefs();
+    const rawTarget = propertiesData.find(p => p.ref === appState.selectedTargetRef);
+    const targetIsResidential = rawTarget ? !isNonResidential(rawTarget) : true;
 
     const filtered = propertiesData.filter(item => {
         const isTarget = item.ref === appState.selectedTargetRef;
@@ -527,14 +582,33 @@ function getFilteredProperties() {
         }
 
         if (appState.onlyWithPhoto && !isTarget && !hasValidPhoto(item)) return false;
-        if (appState.minPrice !== null && item.price < appState.minPrice) return false;
-        if (appState.maxPrice !== null && item.price > appState.maxPrice) return false;
-        if (item.rooms < appState.minRooms) return false;
 
-        if (appState.dpeMax !== "ALL") {
-            const maxRank = dpeRank[appState.dpeMax] || 99;
-            const itemRank = dpeRank[(item.dpe || "").charAt(0)] || 99;
-            if (itemRank > maxRank) return false;
+        // Mode "Comparables directs" : ±20% budget & ±30% surface autour du bien analysé + cohérence résidentielle
+        if (appState.scopeMode === "direct" && rawTarget && !isTarget) {
+            if (targetIsResidential && isNonResidential(item)) return false;
+
+            const autoMinPrice = rawTarget.price * 0.80;
+            const autoMaxPrice = rawTarget.price * 1.20;
+            if (item.price < autoMinPrice || item.price > autoMaxPrice) return false;
+
+            if (rawTarget.surface > 0 && item.surface > 0) {
+                const autoMinSurf = rawTarget.surface * 0.70;
+                const autoMaxSurf = rawTarget.surface * 1.30;
+                if (item.surface < autoMinSurf || item.surface > autoMaxSurf) return false;
+            }
+        }
+
+        // Filtres manuels éventuels saisis par l'utilisateur
+        if (!isTarget) {
+            if (appState.minPrice !== null && item.price < appState.minPrice) return false;
+            if (appState.maxPrice !== null && item.price > appState.maxPrice) return false;
+            if (item.rooms < appState.minRooms) return false;
+
+            if (appState.dpeMax !== "ALL") {
+                const maxRank = dpeRank[appState.dpeMax] || 99;
+                const itemRank = dpeRank[(item.dpe || "").charAt(0)] || 99;
+                if (itemRank > maxRank) return false;
+            }
         }
 
         return true;
@@ -599,13 +673,13 @@ function renderImmometre(target, pool) {
     const competitors = pool.filter(p => p.ref !== target.ref);
 
     // Bornes calibrées sur le prix nécessaire pour atteindre le concurrent le moins cher au m² (Min)
-    // jusqu'à +15 % au-dessus du prix affiché (Max), pour que le curseur et l'aiguille €/m² balaient toute la plage
+    // jusqu'à +15 % au-dessus du prix affiché (Max)
     const compSqms = competitors.map(c => c.sqmPrice).filter(v => v > 0);
-    const minCompSqm = compSqms.length > 0 ? Math.min(...compSqms) : Math.round(target.sqmPrice * 0.55);
+    const minCompSqm = compSqms.length > 0 ? Math.min(...compSqms) : Math.round(target.sqmPrice * 0.65);
 
     const priceForMinSqm = (target.surface > 0 && compSqms.length > 0)
         ? Math.floor((minCompSqm * target.surface - 5000) / 5000) * 5000
-        : Math.floor((target.originalPrice * 0.55) / 5000) * 5000;
+        : Math.floor((target.originalPrice * 0.65) / 5000) * 5000;
 
     const sliderMin = Math.max(25000, Math.min(priceForMinSqm, Math.floor((target.originalPrice * 0.85) / 5000) * 5000));
     const sliderMax = Math.max(sliderMin + 20000, Math.ceil((target.originalPrice * 1.15) / 5000) * 5000);
@@ -633,18 +707,15 @@ function renderImmometre(target, pool) {
         resetBtn.style.display = target.isSimulated ? "inline-flex" : "none";
     }
 
-    // Comptage exact des concurrents moins chers vs plus chers en €/m²
     const cheaperSqmCount = competitors.filter(c => c.sqmPrice < target.sqmPrice).length;
     const pricierSqmCount = competitors.filter(c => c.sqmPrice >= target.sqmPrice).length;
 
-    // Aiguille calibrée sur la compétitivité réelle en €/m² (-85° = le moins cher au m², +85° = le plus cher au m²)
     const sqmRatio = competitors.length > 0 ? (cheaperSqmCount / competitors.length) : 0.5;
     const angleDeg = -85 + (sqmRatio * 170);
     if (needleEl) {
         needleEl.setAttribute("transform", `rotate(${angleDeg.toFixed(1)}, 130, 125)`);
     }
 
-    // Badge sous la jauge indiquant uniquement la position €/m² (100 % cohérent avec l'aiguille)
     const totalPool = pool.length;
     const rankSqm = cheaperSqmCount + 1;
     if (rankBadgeEl) {
@@ -715,7 +786,7 @@ function renderCompetitiveSummary(target, pool) {
     if (competitors.length === 0) {
         container.innerHTML = `
             <div class="summary-empty">
-                Aucune autre annonce actuellement en vente dans cette fourchette de critères pour établir un classement concurrentiel.
+                Aucune autre annonce actuellement en vente dans ce gabarit comparable. Cliquez sur <strong>« 🌍 Tout le marché »</strong> ci-dessus pour élargir la recherche.
             </div>
         `;
         return;
@@ -777,45 +848,42 @@ function renderCompetitiveSummary(target, pool) {
 
     if (biggerSurface.length > 0) {
         advantageBullets.push(
-            `<strong>Surface habitable :</strong> <strong>${biggerSurface.length} concurrent(s) en vente sur ${compCount}</strong> offrent plus de surface habitable (jusqu'à <strong>${maxSurfaceComp.surface} m²</strong> à ${maxSurfaceComp.commune} pour ${formatCurrency(maxSurfaceComp.price)}).`
+            `<strong>Surface habitable :</strong> <strong>${biggerSurface.length} comparable(s) sur ${compCount}</strong> offrent plus de surface habitable (jusqu'à <strong>${maxSurfaceComp.surface} m²</strong> à ${maxSurfaceComp.commune} pour ${formatCurrency(maxSurfaceComp.price)}).`
         );
     } else {
         advantageBullets.push(
-            `<strong>Surface habitable :</strong> Votre bien offre la <strong>plus grande surface habitable</strong> actuellement en vente sur ce budget (${target.surface} m²).`
+            `<strong>Surface habitable :</strong> Votre bien offre la <strong>plus grande surface habitable</strong> de ce gabarit (${target.surface} m²).`
         );
     }
 
     if (moreRooms.length > 0) {
         advantageBullets.push(
-            `<strong>Capacité d'accueil :</strong> <strong>${moreRooms.length} concurrent(s) en vente</strong> proposent davantage de chambres (jusqu'à <strong>${maxRoomsComp.rooms} ch.</strong> contre ${target.rooms} ch.).`
+            `<strong>Capacité d'accueil :</strong> <strong>${moreRooms.length} comparable(s)</strong> proposent davantage de chambres (jusqu'à <strong>${maxRoomsComp.rooms} ch.</strong> contre ${target.rooms} ch.).`
         );
     }
 
     if (biggerLand.length > 0) {
         advantageBullets.push(
-            `<strong>Terrain extérieur :</strong> <strong>${biggerLand.length} concurrent(s) en vente</strong> disposent d'un terrain plus vaste (jusqu'à <strong>${formatNumber(maxLandComp.land)} m²</strong> à ${maxLandComp.commune}).`
+            `<strong>Terrain extérieur :</strong> <strong>${biggerLand.length} comparable(s)</strong> disposent d'un terrain plus vaste (jusqu'à <strong>${formatNumber(maxLandComp.land)} m²</strong> à ${maxLandComp.commune}).`
         );
     }
 
     if (betterDpe.length > 0) {
         const bestDpeLetter = betterDpe.map(c => c.dpe.charAt(0)).sort()[0];
         advantageBullets.push(
-            `<strong>Performance énergétique :</strong> <strong>${betterDpe.length} concurrent(s) en vente</strong> affichent une meilleure étiquette DPE (classe ${bestDpeLetter} ou mieux contre DPE ${target.dpe}).`
+            `<strong>Performance énergétique :</strong> <strong>${betterDpe.length} comparable(s)</strong> affichent une meilleure étiquette DPE (classe ${bestDpeLetter} ou mieux contre DPE ${target.dpe}).`
         );
     }
 
     if (detectedExtras.length > 0) {
         advantageBullets.push(
-            `<strong>Prestations proposées par les biens concurrents :</strong> ${detectedExtras.join(" • ")}.`
+            `<strong>Prestations proposées par les biens comparables :</strong> ${detectedExtras.join(" • ")}.`
         );
     }
 
     const bulletsHtml = advantageBullets.map(item => `<li>${item}</li>`).join("");
 
-    const residentialCompetitors = competitors.filter(c => {
-        const t = (c.type || "").toLowerCase();
-        return !t.includes("commercial") && !t.includes("tertiaire") && !t.includes("terrain") && !t.includes("immeuble");
-    });
+    const residentialCompetitors = competitors.filter(c => !isNonResidential(c));
     const poolForTop3 = residentialCompetitors.length > 0 ? residentialCompetitors : competitors;
 
     const scoredCompetitors = poolForTop3.map(c => {
@@ -850,15 +918,15 @@ function renderCompetitiveSummary(target, pool) {
         `;
     }).join("");
 
-    // Phrase d'accroche alignée sur la compétitivité réelle €/m² (comme l'aiguille de la jauge)
-    const compLabel = compCount > 1 ? `${compCount} maisons concurrentes` : `1 maison concurrente`;
+    const compLabel = compCount > 1 ? `${compCount} biens comparables` : `1 bien comparable`;
+    const scopeTag = appState.scopeMode === "direct" ? "de gabarit et budget proches" : "sur l'ensemble du marché filtré";
     let positioningAlert = "";
     if (rankSqm === total && total > 1) {
-        positioningAlert = `Face aux <strong>${compLabel}</strong> actuellement en vente sur ces critères, votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m² (<strong>le plus élevé</strong>).`;
+        positioningAlert = `Face aux <strong>${compLabel}</strong> (${scopeTag}), votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m² (<strong>le plus élevé</strong>).`;
     } else if (rankSqm > Math.ceil(total / 2)) {
-        positioningAlert = `Face aux <strong>${compLabel}</strong> actuellement en vente sur ces critères, votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m² (moitié haute du marché).`;
+        positioningAlert = `Face aux <strong>${compLabel}</strong> (${scopeTag}), votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m² (moitié haute du marché).`;
     } else {
-        positioningAlert = `Face aux <strong>${compLabel}</strong> actuellement en vente sur ces critères, votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m² (positionnement compétitif).`;
+        positioningAlert = `Face aux <strong>${compLabel}</strong> (${scopeTag}), votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m² (positionnement compétitif).`;
     }
 
     const topColTitle = scoredCompetitors.length > 1
@@ -896,7 +964,7 @@ function renderCompetitiveSummary(target, pool) {
 
         <div class="summary-columns">
             <div class="summary-col">
-                <h4>⚖️ Ce que vos concurrents en vente offrent en plus aujourd'hui</h4>
+                <h4>⚖️ Ce que vos concurrents comparables offrent en plus</h4>
                 <ul class="advantages-list">
                     ${bulletsHtml}
                 </ul>
@@ -1103,7 +1171,6 @@ async function exportSnapshotHtml() {
         }
     }
 
-    // Nettoyage des éléments interactifs pour archive 100% statique
     clone.querySelectorAll("script").forEach(s => s.remove());
     clone.querySelectorAll('link[href*="leaflet"]').forEach(l => l.remove());
     const mapContainerClone = clone.querySelector("#map-view-container");
