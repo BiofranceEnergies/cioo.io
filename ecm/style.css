@@ -200,7 +200,7 @@ body {
 }
 
 /* ==========================================================================
-   FILTRES CARD
+   FILTRES CARD & BOUTON PÉRIMÈTRE
    ========================================================================== */
 .filters-card {
     background: var(--bg-surface);
@@ -212,6 +212,58 @@ body {
     gap: 1.25rem 1.5rem;
     box-shadow: var(--shadow-sm);
     align-items: flex-end;
+}
+
+.filter-scope-banner {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.scope-toggle-group {
+    display: inline-flex;
+    background-color: var(--border-subtle);
+    padding: 0.25rem;
+    border-radius: var(--radius-full);
+    gap: 0.25rem;
+    flex-wrap: wrap;
+}
+
+.scope-btn {
+    border: none;
+    background: transparent;
+    padding: 0.45rem 1rem;
+    border-radius: var(--radius-full);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.scope-btn:hover {
+    color: var(--text-primary);
+}
+
+.scope-btn.active {
+    background-color: var(--color-primary);
+    color: #ffffff;
+    box-shadow: var(--shadow-sm);
+}
+
+.scope-info-text {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    background-color: var(--color-primary-light);
+    padding: 0.35rem 0.85rem;
+    border-radius: var(--radius-full);
 }
 
 .filter-checkbox-row {
