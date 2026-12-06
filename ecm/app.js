@@ -778,20 +778,28 @@ function renderImmometre(target, pool) {
 
     const competitors = pool.filter(p => p.ref !== target.ref);
 
+    // Bornes Min et Max calibrées sur le prix nécessaire pour atteindre le concurrent le moins cher au m² et le plus cher au m²
     const compSqms = competitors.map(c => c.sqmPrice).filter(v => v > 0);
-    const minCompSqm = compSqms.length > 0 ? Math.min(...compSqms) : Math.round(target.sqmPrice * 0.65);
+    const minCompSqm = compSqms.length > 0 ? Math.min(...compSqms) : Math.round(target.sqmPrice * 0.70);
+    const maxCompSqm = compSqms.length > 0 ? Math.max(...compSqms) : Math.round(target.sqmPrice * 1.15);
 
     const priceForMinSqm = (target.surface > 0 && compSqms.length > 0)
         ? Math.floor((minCompSqm * target.surface - 5000) / 5000) * 5000
-        : Math.floor((target.originalPrice * 0.65) / 5000) * 5000;
+        : Math.floor((target.originalPrice * 0.70) / 5000) * 5000;
+
+    const priceForMaxSqm = (target.surface > 0 && compSqms.length > 0)
+        ? Math.ceil((Math.max(maxCompSqm * target.surface, target.originalPrice * 1.10) + 5000) / 5000) * 5000
+        : Math.ceil((target.originalPrice * 1.15) / 5000) * 5000;
 
     const sliderMin = Math.max(25000, Math.min(priceForMinSqm, Math.floor((target.originalPrice * 0.85) / 5000) * 5000));
-    const sliderMax = Math.max(sliderMin + 20000, Math.ceil((target.originalPrice * 1.15) / 5000) * 5000);
+    const sliderMax = Math.max(sliderMin + 20000, priceForMaxSqm);
+
+    const clampedPrice = Math.min(sliderMax, Math.max(sliderMin, target.price));
 
     if (slider) {
         slider.min = sliderMin;
         slider.max = sliderMax;
-        slider.value = Math.min(sliderMax, Math.max(sliderMin, target.price));
+        slider.value = clampedPrice;
     }
 
     if (minBoundEl) minBoundEl.textContent = `Min ${formatCurrency(sliderMin)}`;
@@ -814,8 +822,9 @@ function renderImmometre(target, pool) {
     const cheaperSqmCount = competitors.filter(c => c.sqmPrice < target.sqmPrice).length;
     const pricierSqmCount = competitors.filter(c => c.sqmPrice >= target.sqmPrice).length;
 
-    const sqmRatio = competitors.length > 0 ? (cheaperSqmCount / competitors.length) : 0.5;
-    const angleDeg = -85 + (sqmRatio * 170);
+    // Aiguille synchronisée à 100 % avec la position du curseur (0% = -85° vert, 50% = 0°, 100% = +85° rouge)
+    const sliderRatio = (sliderMax > sliderMin) ? ((clampedPrice - sliderMin) / (sliderMax - sliderMin)) : 0.5;
+    const angleDeg = -85 + (sliderRatio * 170);
     if (needleEl) {
         needleEl.setAttribute("transform", `rotate(${angleDeg.toFixed(1)}, 130, 125)`);
     }
