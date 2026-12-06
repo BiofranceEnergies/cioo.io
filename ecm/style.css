@@ -1054,7 +1054,7 @@ body {
 }
 
 /* ==========================================================================
-   INVENTORY, VIEW SWITCHER & CARTE IGN
+   INVENTORY, VIEW SWITCHER, BULK SELECT & CARTE IGN
    ========================================================================== */
 .inventory-section {
     display: flex;
@@ -1110,7 +1110,33 @@ body {
 .inventory-controls {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+.bulk-select-group {
+    display: inline-flex;
+    gap: 0.35rem;
+}
+
+.bulk-btn {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 0.38rem 0.7rem;
+    border-radius: var(--radius-full);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+
+.bulk-btn:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+    background-color: var(--color-primary-light);
 }
 
 .sort-select {
@@ -1335,7 +1361,7 @@ body {
 }
 
 /* ==========================================================================
-   PROPERTY CARDS GRID
+   PROPERTY CARDS GRID & CASE À COCHER PAR CARTE
    ========================================================================== */
 .cards-grid {
     display: grid;
@@ -1353,14 +1379,68 @@ body {
     display: flex;
     flex-direction: column;
     gap: 0;
-    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s, opacity 0.2s;
     cursor: pointer;
+    position: relative;
 }
 
 .property-card:hover {
     transform: translateY(-2px);
     box-shadow: var(--shadow-md);
     border-color: var(--color-accent);
+}
+
+/* Carte décochée (écartée de l'étude) */
+.property-card.is-excluded {
+    opacity: 0.52;
+    filter: grayscale(65%);
+    background-color: #f8fafc;
+    border-style: dashed;
+}
+
+.property-card.is-excluded:hover {
+    opacity: 0.85;
+    filter: grayscale(20%);
+}
+
+/* Case à cocher flottante en haut à droite de la photo */
+.card-select-pill {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background-color: rgba(255, 255, 255, 0.96);
+    border: 1.5px solid #cbd5e1;
+    color: var(--text-primary);
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 0.25rem 0.6rem;
+    border-radius: var(--radius-full);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s;
+}
+
+.card-select-pill:hover {
+    border-color: var(--color-primary);
+    background-color: #eff6ff;
+}
+
+.card-select-pill input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+}
+
+.card-select-pill.excluded {
+    background-color: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
 }
 
 .card-media {
