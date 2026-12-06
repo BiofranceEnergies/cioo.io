@@ -1,5 +1,5 @@
 /**
-- OBSERVATOIRE IMMOBILIER & DVF (IMMO-MÈTRE + GRILLE + CARTE IGN)
+- OBSERVATOIRE IMMOBILIER & DVF (IMMO-MÈTRE CALIBRÉ €/M² + GRILLE + CARTE IGN)
 - Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
  */
 
@@ -583,26 +583,25 @@ function renderKpis(filtered) {
     document.getElementById("list-counter").textContent = `${count} bien(s) en vente`;
 }
 
-function renderImmometre(target, competitors) {
+function renderImmometre(target, pool) {
     const slider = document.getElementById("immo-price-slider");
     const minBoundEl = document.getElementById("immo-min-bound");
     const maxBoundEl = document.getElementById("immo-max-bound");
     const baseLabelEl = document.getElementById("immo-base-price-label");
     const resetBtn = document.getElementById("btn-reset-sim-price");
     const needleEl = document.getElementById("immo-needle");
+    const sqmRankBadgeEl = document.getElementById("immo-sqm-rank-badge");
 
     const simPriceEl = document.getElementById("immo-sim-price");
     const simSqmEl = document.getElementById("immo-sim-sqm");
     const cheaperCountEl = document.getElementById("immo-cheaper-count");
     const pricierCountEl = document.getElementById("immo-pricier-count");
 
-    const allPrices = [...competitors.map(c => c.price), target.originalPrice, target.price].filter(v => v > 0);
-    const rawMin = allPrices.length > 0 ? Math.min(...allPrices) : Math.round(target.originalPrice * 0.6);
-    const rawMax = allPrices.length > 0 ? Math.max(...allPrices) : Math.round(target.originalPrice * 1.4);
+    const competitors = pool.filter(p => p.ref !== target.ref);
 
-    // Bornes propres arrondies aux 5 000 € avec marge de manœuvre
-    const sliderMin = Math.max(20000, Math.floor((rawMin * 0.9) / 5000) * 5000);
-    const sliderMax = Math.max(sliderMin + 20000, Math.ceil((rawMax * 1.1) / 5000) * 5000);
+    // Bornes resserrées autour du bien (-45 % à +30 % autour du prix affiché) pour un curseur précis et réaliste
+    const sliderMin = Math.max(30000, Math.floor((target.originalPrice * 0.55) / 5000) * 5000);
+    const sliderMax = Math.max(sliderMin + 20000, Math.ceil((target.originalPrice * 1.30) / 5000) * 5000);
 
     if (slider) {
         slider.min = sliderMin;
@@ -627,15 +626,23 @@ function renderImmometre(target, competitors) {
         resetBtn.style.display = target.isSimulated ? "inline-flex" : "none";
     }
 
-    // Calcul de l'angle de l'aiguille (-85° à +85°)
-    const ratio = sliderMax > sliderMin ? (target.price - sliderMin) / (sliderMax - sliderMin) : 0.5;
-    const clampedRatio = Math.max(0, Math.min(1, ratio));
-    const angleDeg = -85 + (clampedRatio * 170);
+    // Calibrage de l'aiguille sur le classement réel en €/m² face aux concurrents filtrés
+    const sqmSorted = [...pool].sort((a, b) => a.sqmPrice - b.sqmPrice);
+    const rankSqm = sqmSorted.findIndex(p => p.ref === target.ref) + 1;
+    const totalPool = pool.length;
+
+    const sqmRatio = totalPool > 1 ? (rankSqm - 1) / (totalPool - 1) : 0.5;
+    const angleDeg = -85 + (sqmRatio * 170);
     if (needleEl) {
         needleEl.setAttribute("transform", `rotate(${angleDeg.toFixed(1)}, 130, 125)`);
     }
 
-    // Comptage exact des concurrents moins chers vs plus chers que le prix simulé
+    if (sqmRankBadgeEl) {
+        const rankLabel = rankSqm === 1 ? "1er" : `${rankSqm}e`;
+        sqmRankBadgeEl.textContent = `Position prix/m² : ${rankLabel} / ${totalPool} (${formatNumber(target.sqmPrice)} €/m²)`;
+    }
+
+    // Comptage exact des concurrents moins chers vs plus chers en prix global FAI
     const cheaperCount = competitors.filter(c => c.price < target.price).length;
     const pricierCount = competitors.filter(c => c.price >= target.price).length;
 
@@ -655,9 +662,6 @@ function renderTargetBenchmark(filteredList = null) {
     const pool = filtered.some(p => p.ref === target.ref)
         ? filtered.map(p => p.ref === target.ref ? target : p)
         : [target, ...filtered];
-    const competitors = pool.filter(p => p.ref !== target.ref);
-
-    renderImmometre(target, competitors);
 
     document.getElementById("target-commune").textContent = target.commune;
     document.getElementById("target-surface").textContent = `${target.surface} m² (${target.rooms} ch.)`;
@@ -693,6 +697,7 @@ function renderTargetBenchmark(filteredList = null) {
 
     updateDvfGaps(target.sqmPrice);
     renderCompetitiveSummary(target, pool);
+    renderImmometre(target, pool);
 }
 
 function renderCompetitiveSummary(target, pool) {
