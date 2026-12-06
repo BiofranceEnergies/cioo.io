@@ -108,70 +108,6 @@
                     </div>
                 </div>
 
-                <!-- IMMO-MÈTRE : SIMULATEUR DE PRIX EN TEMPS RÉEL -->
-                <div class="immometre-panel" id="immometre-panel">
-                    <div class="immometre-top-bar">
-                        <div class="immometre-title-wrap">
-                            <span class="immometre-badge">🌡️ IMMO-MÈTRE • SIMULATEUR DE PRIX</span>
-                            <span class="immometre-sub" id="immo-base-price-label">Prix affiché : -</span>
-                        </div>
-                        <button type="button" class="btn-reset-price" id="btn-reset-sim-price" style="display: none;">
-                            ↺ Revenir au prix réel
-                        </button>
-                    </div>
-
-                    <!-- Jauge demi-cercle SVG -->
-                    <div class="immometre-gauge-wrap">
-                        <svg viewBox="0 0 260 142" class="immometre-svg" aria-hidden="true">
-                            <!-- Arcs colorés (Vert, Jaune, Orange, Rouge) -->
-                            <path d="M 24 125 A 106 106 0 0 1 55.05 50.05" fill="none" stroke="#10b981" stroke-width="22" stroke-linecap="butt"/>
-                            <path d="M 55.05 50.05 A 106 106 0 0 1 130 19" fill="none" stroke="#facc15" stroke-width="22" stroke-linecap="butt"/>
-                            <path d="M 130 19 A 106 106 0 0 1 204.95 50.05" fill="none" stroke="#f97316" stroke-width="22" stroke-linecap="butt"/>
-                            <path d="M 204.95 50.05 A 106 106 0 0 1 236 125" fill="none" stroke="#ef4444" stroke-width="22" stroke-linecap="butt"/>
-                            <!-- Séparateurs blancs -->
-                            <line x1="55.05" y1="50.05" x2="64" y2="59" stroke="#ffffff" stroke-width="2"/>
-                            <line x1="130" y1="19" x2="130" y2="32" stroke="#ffffff" stroke-width="2"/>
-                            <line x1="204.95" y1="50.05" x2="196" y2="59" stroke="#ffffff" stroke-width="2"/>
-                            <!-- Aiguille pivotante (-90° = gauche, 0° = haut, +90° = droite) -->
-                            <g id="immo-needle" transform="rotate(0, 130, 125)" style="transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);">
-                                <polygon points="126.5,125 130,24 133.5,125" fill="#0f172a"/>
-                                <circle cx="130" cy="125" r="8" fill="#0f172a" stroke="#ffffff" stroke-width="2.5"/>
-                            </g>
-                        </svg>
-                        <div class="gauge-bounds-row">
-                            <span class="gauge-bound-pill min" id="immo-min-bound">Min - €</span>
-                            <span class="gauge-bound-pill max" id="immo-max-bound">Max - €</span>
-                        </div>
-                    </div>
-
-                    <!-- Curseur linéaire avec boutons d'ajustement fin -->
-                    <div class="immometre-slider-row">
-                        <button type="button" class="step-btn" id="btn-price-minus" title="Baisser de 2 000 €">− 2 000 €</button>
-                        <input type="range" id="immo-price-slider" class="immo-slider" min="50000" max="500000" step="1000" value="200000" aria-label="Simuler le prix de vente">
-                        <button type="button" class="step-btn" id="btn-price-plus" title="Augmenter de 2 000 €">+ 2 000 €</button>
-                    </div>
-
-                    <!-- Compteur central façon Immo-Mètre -->
-                    <div class="immometre-scoreboard">
-                        <div class="score-side left">
-                            <span class="score-num" id="immo-cheaper-count">0</span>
-                            <span class="score-lbl">biens moins chers</span>
-                        </div>
-
-                        <div class="score-center-box">
-                            <div class="score-price-display">
-                                <span id="immo-sim-price">0</span> <span class="euro-sign">€</span>
-                            </div>
-                            <div class="score-sqm-sub" id="immo-sim-sqm">0 €/m²</div>
-                        </div>
-
-                        <div class="score-side right">
-                            <span class="score-num" id="immo-pricier-count">0</span>
-                            <span class="score-lbl">biens plus chers</span>
-                        </div>
-                    </div>
-                </div>
-
                 <div class="target-details-grid" id="target-summary">
                     <div class="target-info-pill">
                         <span class="lbl">Commune</span>
@@ -253,6 +189,71 @@
                 <!-- RÉSUMÉ & POSITIONNEMENT CONCURRENTIEL AUTOMATIQUE -->
                 <div class="competitive-summary-box" id="competitive-summary">
                     <!-- Généré dynamiquement par app.js -->
+                </div>
+
+                <!-- IMMO-MÈTRE : SIMULATEUR DE PRIX EN TEMPS RÉEL (SOUS LA SYNTHÈSE) -->
+                <div class="immometre-panel" id="immometre-panel">
+                    <div class="immometre-top-bar">
+                        <div class="immometre-title-wrap">
+                            <span class="immometre-badge">🌡️ IMMO-MÈTRE • SIMULATEUR DE PRIX</span>
+                            <span class="immometre-sub" id="immo-base-price-label">Prix affiché : -</span>
+                        </div>
+                        <button type="button" class="btn-reset-price" id="btn-reset-sim-price" style="display: none;">
+                            ↺ Revenir au prix réel
+                        </button>
+                    </div>
+
+                    <!-- Jauge demi-cercle SVG indexée sur le positionnement €/m² -->
+                    <div class="immometre-gauge-wrap">
+                        <svg viewBox="0 0 260 142" class="immometre-svg" aria-hidden="true">
+                            <!-- Arcs colorés (Vert, Jaune, Orange, Rouge) -->
+                            <path d="M 24 125 A 106 106 0 0 1 55.05 50.05" fill="none" stroke="#10b981" stroke-width="22" stroke-linecap="butt"/>
+                            <path d="M 55.05 50.05 A 106 106 0 0 1 130 19" fill="none" stroke="#facc15" stroke-width="22" stroke-linecap="butt"/>
+                            <path d="M 130 19 A 106 106 0 0 1 204.95 50.05" fill="none" stroke="#f97316" stroke-width="22" stroke-linecap="butt"/>
+                            <path d="M 204.95 50.05 A 106 106 0 0 1 236 125" fill="none" stroke="#ef4444" stroke-width="22" stroke-linecap="butt"/>
+                            <!-- Séparateurs blancs -->
+                            <line x1="55.05" y1="50.05" x2="64" y2="59" stroke="#ffffff" stroke-width="2"/>
+                            <line x1="130" y1="19" x2="130" y2="32" stroke="#ffffff" stroke-width="2"/>
+                            <line x1="204.95" y1="50.05" x2="196" y2="59" stroke="#ffffff" stroke-width="2"/>
+                            <!-- Aiguille pivotante (-85° = très compétitif €/m², +85° = le plus cher €/m²) -->
+                            <g id="immo-needle" transform="rotate(0, 130, 125)" style="transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);">
+                                <polygon points="126.5,125 130,24 133.5,125" fill="#0f172a"/>
+                                <circle cx="130" cy="125" r="8" fill="#0f172a" stroke="#ffffff" stroke-width="2.5"/>
+                            </g>
+                        </svg>
+                        <div class="gauge-sqm-rank-pill" id="immo-sqm-rank-badge">Position prix/m² : -</div>
+                        <div class="gauge-bounds-row">
+                            <span class="gauge-bound-pill min" id="immo-min-bound">Min - €</span>
+                            <span class="gauge-bound-pill max" id="immo-max-bound">Max - €</span>
+                        </div>
+                    </div>
+
+                    <!-- Curseur linéaire avec boutons d'ajustement fin -->
+                    <div class="immometre-slider-row">
+                        <button type="button" class="step-btn" id="btn-price-minus" title="Baisser de 2 000 €">− 2 000 €</button>
+                        <input type="range" id="immo-price-slider" class="immo-slider" min="50000" max="500000" step="1000" value="200000" aria-label="Simuler le prix de vente">
+                        <button type="button" class="step-btn" id="btn-price-plus" title="Augmenter de 2 000 €">+ 2 000 €</button>
+                    </div>
+
+                    <!-- Compteur central façon Immo-Mètre -->
+                    <div class="immometre-scoreboard">
+                        <div class="score-side left">
+                            <span class="score-num" id="immo-cheaper-count">0</span>
+                            <span class="score-lbl">biens moins chers</span>
+                        </div>
+
+                        <div class="score-center-box">
+                            <div class="score-price-display">
+                                <span id="immo-sim-price">0</span> <span class="euro-sign">€</span>
+                            </div>
+                            <div class="score-sqm-sub" id="immo-sim-sqm">0 €/m²</div>
+                        </div>
+
+                        <div class="score-side right">
+                            <span class="score-num" id="immo-pricier-count">0</span>
+                            <span class="score-lbl">biens plus chers</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
