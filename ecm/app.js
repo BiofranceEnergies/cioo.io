@@ -598,9 +598,17 @@ function renderImmometre(target, pool) {
 
     const competitors = pool.filter(p => p.ref !== target.ref);
 
-    // Bornes resserrées autour du bien (-45 % à +30 % autour du prix affiché)
-    const sliderMin = Math.max(30000, Math.floor((target.originalPrice * 0.55) / 5000) * 5000);
-    const sliderMax = Math.max(sliderMin + 20000, Math.ceil((target.originalPrice * 1.30) / 5000) * 5000);
+    // Bornes calibrées sur le prix nécessaire pour atteindre le concurrent le moins cher au m² (Min)
+    // jusqu'à +15 % au-dessus du prix affiché (Max), pour que le curseur et l'aiguille €/m² balaient toute la plage
+    const compSqms = competitors.map(c => c.sqmPrice).filter(v => v > 0);
+    const minCompSqm = compSqms.length > 0 ? Math.min(...compSqms) : Math.round(target.sqmPrice * 0.55);
+
+    const priceForMinSqm = (target.surface > 0 && compSqms.length > 0)
+        ? Math.floor((minCompSqm * target.surface - 5000) / 5000) * 5000
+        : Math.floor((target.originalPrice * 0.55) / 5000) * 5000;
+
+    const sliderMin = Math.max(25000, Math.min(priceForMinSqm, Math.floor((target.originalPrice * 0.85) / 5000) * 5000));
+    const sliderMax = Math.max(sliderMin + 20000, Math.ceil((target.originalPrice * 1.15) / 5000) * 5000);
 
     if (slider) {
         slider.min = sliderMin;
@@ -625,33 +633,29 @@ function renderImmometre(target, pool) {
         resetBtn.style.display = target.isSimulated ? "inline-flex" : "none";
     }
 
-    // Comptage exact des concurrents moins chers vs plus chers en prix global FAI
-    const cheaperCount = competitors.filter(c => c.price < target.price).length;
-    const pricierCount = competitors.filter(c => c.price >= target.price).length;
+    // Comptage exact des concurrents moins chers vs plus chers en €/m²
+    const cheaperSqmCount = competitors.filter(c => c.sqmPrice < target.sqmPrice).length;
+    const pricierSqmCount = competitors.filter(c => c.sqmPrice >= target.sqmPrice).length;
 
-    // Aiguille synchronisée avec le classement en prix global FAI
-    const priceRatio = competitors.length > 0 ? (cheaperCount / competitors.length) : 0.5;
-    const angleDeg = -85 + (priceRatio * 170);
+    // Aiguille calibrée sur la compétitivité réelle en €/m² (-85° = le moins cher au m², +85° = le plus cher au m²)
+    const sqmRatio = competitors.length > 0 ? (cheaperSqmCount / competitors.length) : 0.5;
+    const angleDeg = -85 + (sqmRatio * 170);
     if (needleEl) {
         needleEl.setAttribute("transform", `rotate(${angleDeg.toFixed(1)}, 130, 125)`);
     }
 
-    // Badge sous la jauge aligné avec ce que mesure l'aiguille (classement Prix FAI + rappel €/m²)
+    // Badge sous la jauge indiquant uniquement la position €/m² (100 % cohérent avec l'aiguille)
     const totalPool = pool.length;
-    const rankPrice = cheaperCount + 1;
-    const sqmSorted = [...pool].sort((a, b) => a.sqmPrice - b.sqmPrice);
-    const rankSqm = sqmSorted.findIndex(p => p.ref === target.ref) + 1;
-
+    const rankSqm = cheaperSqmCount + 1;
     if (rankBadgeEl) {
-        const priceRankLabel = rankPrice === 1 ? "1er" : `${rankPrice}e`;
         const sqmRankLabel = rankSqm === 1 ? "1er" : `${rankSqm}e`;
-        rankBadgeEl.innerHTML = `Position prix FAI : <strong>${priceRankLabel} / ${totalPool}</strong> <span style="color:#64748b;font-weight:600;">• Prix/m² : ${sqmRankLabel} / ${totalPool} (${formatNumber(target.sqmPrice)} €/m²)</span>`;
+        rankBadgeEl.innerHTML = `Position prix/m² : <strong>${sqmRankLabel} / ${totalPool}</strong> <span style="color:#64748b;font-weight:600;">(${formatNumber(target.sqmPrice)} €/m²)</span>`;
     }
 
     if (simPriceEl) simPriceEl.textContent = formatNumber(target.price);
     if (simSqmEl) simSqmEl.textContent = `${formatNumber(target.sqmPrice)} €/m²`;
-    if (cheaperCountEl) cheaperCountEl.textContent = cheaperCount;
-    if (pricierCountEl) pricierCountEl.textContent = pricierCount;
+    if (cheaperCountEl) cheaperCountEl.textContent = cheaperSqmCount;
+    if (pricierCountEl) pricierCountEl.textContent = pricierSqmCount;
 }
 
 function renderTargetBenchmark(filteredList = null) {
@@ -846,15 +850,15 @@ function renderCompetitiveSummary(target, pool) {
         `;
     }).join("");
 
+    // Phrase d'accroche alignée sur la compétitivité réelle €/m² (comme l'aiguille de la jauge)
     const compLabel = compCount > 1 ? `${compCount} maisons concurrentes` : `1 maison concurrente`;
-    const pricierCount = competitors.filter(c => c.price >= target.price).length;
     let positioningAlert = "";
-    if (rankPrice <= Math.ceil(total * 0.35)) {
-        positioningAlert = `Face aux <strong>${compLabel}</strong> actuellement en vente sur ces critères, votre bien se classe <strong>${formatRank(rankPrice)} / ${total}</strong> en budget global (<strong>${pricierCount} concurrent(s) sont plus chers</strong>) et <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m².`;
-    } else if (rankPrice <= Math.ceil(total * 0.65)) {
-        positioningAlert = `Face aux <strong>${compLabel}</strong> actuellement en vente sur ces critères, votre bien se classe <strong>${formatRank(rankPrice)} / ${total}</strong> en budget global (milieu de marché) et <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m².`;
+    if (rankSqm === total && total > 1) {
+        positioningAlert = `Face aux <strong>${compLabel}</strong> actuellement en vente sur ces critères, votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m² (<strong>le plus élevé</strong>).`;
+    } else if (rankSqm > Math.ceil(total / 2)) {
+        positioningAlert = `Face aux <strong>${compLabel}</strong> actuellement en vente sur ces critères, votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m² (moitié haute du marché).`;
     } else {
-        positioningAlert = `Face aux <strong>${compLabel}</strong> actuellement en vente sur ces critères, votre bien se classe <strong>${formatRank(rankPrice)} / ${total}</strong> en budget global (haut de fourchette) et <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m².`;
+        positioningAlert = `Face aux <strong>${compLabel}</strong> actuellement en vente sur ces critères, votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m² (positionnement compétitif).`;
     }
 
     const topColTitle = scoredCompetitors.length > 1
