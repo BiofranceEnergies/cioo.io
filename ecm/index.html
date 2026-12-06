@@ -92,19 +92,19 @@
         <!-- KPI DU MARCHÉ FILTRÉ -->
         <section class="kpi-grid">
             <div class="kpi-card">
-                <span class="kpi-label">Biens correspondants</span>
+                <span class="kpi-label">Biens retenus dans l'étude</span>
                 <span class="kpi-val" id="kpi-count">0</span>
-                <span class="kpi-sub">Biens actuellement en vitrine (concurrents directs)</span>
+                <span class="kpi-sub">Biens cochés (cible + concurrents retenus)</span>
             </div>
             <div class="kpi-card">
                 <span class="kpi-label">Prix FAI moyen</span>
                 <span class="kpi-val" id="kpi-avg-price">0 €</span>
-                <span class="kpi-sub">Annonces actuellement en vente</span>
+                <span class="kpi-sub">Sur la sélection retenue</span>
             </div>
             <div class="kpi-card accent">
                 <span class="kpi-label">Prix/m² moyen</span>
                 <span class="kpi-val" id="kpi-avg-sqm">0 €/m²</span>
-                <span class="kpi-sub">Annonces actuellement en vente</span>
+                <span class="kpi-sub">Sur la sélection retenue</span>
             </div>
         </section>
 
@@ -115,7 +115,7 @@
                     <div>
                         <span class="badge-tag">Étude de Marché</span>
                         <h2>Analyse Comparative &amp; Tendance DVF</h2>
-                        <p class="section-desc">Votre bien face aux annonces actuellement en vente &amp; aux ventes notariées (2021–2026)</p>
+                        <p class="section-desc">Votre bien face aux annonces retenues &amp; aux ventes notariées (2021–2026)</p>
                     </div>
                     <div class="target-picker">
                         <label for="target-select">Bien analysé :</label>
@@ -141,7 +141,7 @@
                         <span class="val" id="target-sqm">-</span>
                     </div>
                     <div class="target-info-pill status-pill">
-                        <span class="lbl">vs Concurrence Active</span>
+                        <span class="lbl">vs Concurrence Retenue</span>
                         <span class="val" id="target-vs-market">-</span>
                     </div>
                 </div>
@@ -270,13 +270,17 @@
         <section class="inventory-section">
             <div class="section-header-flex">
                 <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
-                    <h2>Vos concurrents directs actuellement en vente — Secteur Nontron</h2>
+                    <h2>Vos concurrents actuellement en vente — Secteur Nontron</h2>
                     <div class="view-switcher" id="ecm-view-switcher" role="group" aria-label="Mode d'affichage">
                         <button type="button" class="view-btn active" id="btn-view-grid" data-view="grid">🗂️ Vue Grille</button>
                         <button type="button" class="view-btn" id="btn-view-map" data-view="map">🗺️ Vue Carte (IGN)</button>
                     </div>
                 </div>
                 <div class="inventory-controls">
+                    <div class="bulk-select-group" role="group" aria-label="Sélection rapide des concurrents">
+                        <button type="button" class="bulk-btn" id="btn-select-all" title="Cocher tous les biens affichés">✅ Tout cocher</button>
+                        <button type="button" class="bulk-btn" id="btn-deselect-all" title="Décocher tous les concurrents pour choisir à la carte">⬜ Tout décocher</button>
+                    </div>
                     <select id="sort-select" class="custom-select sort-select" aria-label="Trier les annonces">
                         <option value="price-asc">Trier : Prix FAI croissant</option>
                         <option value="sqm-asc">Trier : Prix/m² croissant</option>
@@ -294,7 +298,7 @@
                         <span class="legend-item"><span class="dot dot-blue"></span> Bien analysé (cible)</span>
                         <span class="legend-item"><span class="dot dot-orange"></span> Concurrent moins cher/m²</span>
                         <span class="legend-item"><span class="dot dot-green"></span> Concurrent plus cher/m²</span>
-                        <span class="legend-item"><span class="dot dot-gray"></span> Centre commune (sans adresse)</span>
+                        <span class="legend-item"><span class="dot dot-gray"></span> Centre commune / écarté</span>
                     </div>
                     <span class="map-status-text" id="map-geocode-status">Prêt</span>
                 </div>
