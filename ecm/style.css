@@ -679,7 +679,7 @@ body {
     appearance: none;
     height: 8px;
     border-radius: 9999px;
-    background: linear-gradient(90deg, #10b981 0%, #facc15 40%, #f97316 70%, #ef4444 100%);
+    background: linear-gradient(90deg, #10b981 0%, #10b981 22%, #facc15 28%, #facc15 48%, #f97316 52%, #f97316 72%, #ef4444 78%, #ef4444 100%);
     outline: none;
     cursor: pointer;
 }
