@@ -1,5 +1,5 @@
 /**
-- OBSERVATOIRE IMMOBILIER & DVF (IMMO-MÈTRE + GRILLE + CARTE IGN)
+- OBSERVATOIRE IMMOBILIER & DVF (IMMO-MÈTRE + GRILLE + CARTE IGN + SÉLECTION À LA CARTE)
 - Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
  */
 
@@ -14,6 +14,7 @@ const DVF_BASSIN_DATA = {
 
 let propertiesData = [];
 const brokenImageRefs = new Set();
+const excludedRefs = new Set(); // Références décochées manuellement par l'utilisateur
 
 let leafletMap = null;
 let markersLayer = null;
@@ -119,9 +120,30 @@ function initFilters() {
 
     const btnScopeDirect = document.getElementById("btn-scope-direct");
     const btnScopeAll = document.getElementById("btn-scope-all");
+    const btnSelectAll = document.getElementById("btn-select-all");
+    const btnDeselectAll = document.getElementById("btn-deselect-all");
 
     if (btnScopeDirect) btnScopeDirect.addEventListener("click", () => switchScope("direct"));
     if (btnScopeAll) btnScopeAll.addEventListener("click", () => switchScope("all"));
+
+    if (btnSelectAll) {
+        btnSelectAll.addEventListener("click", () => {
+            excludedRefs.clear();
+            renderAll();
+        });
+    }
+
+    if (btnDeselectAll) {
+        btnDeselectAll.addEventListener("click", () => {
+            const visible = getCandidateProperties();
+            visible.forEach(p => {
+                if (p.ref !== appState.selectedTargetRef) {
+                    excludedRefs.add(String(p.ref));
+                }
+            });
+            renderAll();
+        });
+    }
 
     document.getElementById("btn-view-grid").addEventListener("click", () => switchView("grid"));
     document.getElementById("btn-view-map").addEventListener("click", () => switchView("map"));
@@ -171,6 +193,19 @@ function initFilters() {
     });
 }
 
+window.togglePropertyInclusion = function(ref, event) {
+    if (event) event.stopPropagation();
+    const key = String(ref);
+    if (key === String(appState.selectedTargetRef)) return;
+
+    if (excludedRefs.has(key)) {
+        excludedRefs.delete(key);
+    } else {
+        excludedRefs.add(key);
+    }
+    renderAll();
+};
+
 function switchScope(mode) {
     appState.scopeMode = mode;
     updateScopeUI();
@@ -214,9 +249,9 @@ function initImmometreControls() {
             appState.simulatedPrice = parseInt(e.target.value, 10);
             renderTargetBenchmark();
             if (appState.viewMode === "map") {
-                renderMap(getFilteredProperties());
+                renderMap(getCandidateProperties());
             } else {
-                renderProperties(getFilteredProperties());
+                renderProperties(getCandidateProperties());
             }
         });
     }
@@ -254,6 +289,7 @@ function initImmometreControls() {
 
 function selectTargetProperty(ref) {
     appState.selectedTargetRef = ref;
+    excludedRefs.delete(String(ref)); // Le bien analysé est toujours inclus
     const target = propertiesData.find(p => p.ref === ref);
     appState.simulatedPrice = target ? target.price : null;
     const select = document.getElementById("target-select");
@@ -296,14 +332,14 @@ function switchView(mode) {
         initLeafletMap();
         setTimeout(() => {
             if (leafletMap) leafletMap.invalidateSize();
-            renderMap(getFilteredProperties());
+            renderMap(getCandidateProperties());
         }, 80);
     } else {
         mapContainer.style.display = "none";
         gridContainer.style.display = "grid";
         btnMap.classList.remove("active");
         btnGrid.classList.add("active");
-        renderProperties(getFilteredProperties());
+        renderProperties(getCandidateProperties());
     }
 }
 
@@ -380,7 +416,7 @@ function buildMarkerIcon(colorHex, isTarget = false, isApprox = false) {
     });
 }
 
-async function renderMap(filteredList) {
+async function renderMap(candidateList) {
     if (!leafletMap || !markersLayer) return;
 
     markersLayer.clearLayers();
@@ -388,9 +424,9 @@ async function renderMap(filteredList) {
     const rawTarget = propertiesData.find(p => p.ref === appState.selectedTargetRef);
     const target = getEffectiveTarget(rawTarget);
 
-    const pool = (target && !filteredList.some(p => p.ref === target.ref))
-        ? [target, ...filteredList.map(p => p.ref === target.ref ? target : p)]
-        : filteredList.map(p => (target && p.ref === target.ref) ? target : p);
+    const pool = (target && !candidateList.some(p => p.ref === target.ref))
+        ? [target, ...candidateList.map(p => p.ref === target.ref ? target : p)]
+        : candidateList.map(p => (target && p.ref === target.ref) ? target : p);
 
     if (pool.length === 0) {
         if (statusEl) statusEl.textContent = "Aucun bien à afficher sur cette sélection";
@@ -431,8 +467,9 @@ async function renderMap(filteredList) {
         bounds.push([lat, lon]);
 
         const isTarget = p.ref === appState.selectedTargetRef;
+        const isExcluded = !isTarget && excludedRefs.has(String(p.ref));
         let pinColor = "#059669";
-        if (!hasExactAddress) {
+        if (!hasExactAddress || isExcluded) {
             pinColor = "#64748b";
         } else if (target && p.sqmPrice <= target.sqmPrice) {
             pinColor = "#d97706";
@@ -442,7 +479,7 @@ async function renderMap(filteredList) {
         }
 
         const marker = L.marker([lat, lon], {
-            icon: buildMarkerIcon(pinColor, isTarget, !hasExactAddress),
+            icon: buildMarkerIcon(pinColor, isTarget, !hasExactAddress || isExcluded),
             zIndexOffset: isTarget ? 1000 : 0
         });
 
@@ -454,6 +491,12 @@ async function renderMap(filteredList) {
         const locationBadge = hasExactAddress
             ? `<div class="map-popup-addr">📍 ${escapeHtml(p.address)}</div>`
             : `<div class="map-popup-addr approx">📌 ${escapeHtml(p.commune)} (adresse non précisée)</div>`;
+
+        const includeToggleBtn = !isTarget
+            ? `<button type="button" class="popup-btn popup-btn-target ${!isExcluded ? "active" : ""}" onclick="togglePropertyInclusion('${escapeAttr(p.ref)}')">
+                 ${!isExcluded ? "✅ Retenu" : "⬜ Écarté"}
+               </button>`
+            : "";
 
         marker.bindPopup(`
             <div class="map-popup-card">
@@ -467,10 +510,11 @@ async function renderMap(filteredList) {
                     ${locationBadge}
                     <div class="map-popup-specs">📐 ${p.surface} m² (${p.rooms} ch.) • 🌳 ${formatNumber(p.land)} m² • DPE ${escapeHtml(p.dpe)}</div>
                     <div class="map-popup-actions">
+                        ${includeToggleBtn}
                         <button type="button" class="popup-btn popup-btn-target ${isTarget ? "active" : ""}" onclick="selectTargetFromMap('${escapeAttr(p.ref)}')">
-                            ${isTarget ? "🎯 Bien analysé" : "🎯 Analyser ce bien"}
+                            ${isTarget ? "🎯 Cible" : "🎯 Analyser"}
                         </button>
-                        ${p.agencyLink ? `<a href="${p.agencyLink}" target="_blank" rel="noopener noreferrer" class="popup-btn popup-btn-link">🌐 Annonce ↗</a>` : ""}
+                        ${p.agencyLink ? `<a href="${p.agencyLink}" target="_blank" rel="noopener noreferrer" class="popup-btn popup-btn-link">🌐 ↗</a>` : ""}
                     </div>
                 </div>
             </div>
@@ -567,7 +611,8 @@ function isNonResidential(prop) {
     return t.includes("commercial") || t.includes("tertiaire") || t.includes("terrain") || t.includes("immeuble");
 }
 
-function getFilteredProperties() {
+// Tous les biens passant les filtres (y compris ceux décochés manuellement, pour affichage grisé)
+function getCandidateProperties() {
     const dpeRank = { "A": 1, "B": 2, "C": 3, "D": 4, "E": 5, "F": 6, "G": 7 };
     const duplicateRefsOfTarget = getTargetDuplicateRefs();
     const rawTarget = propertiesData.find(p => p.ref === appState.selectedTargetRef);
@@ -583,7 +628,6 @@ function getFilteredProperties() {
 
         if (appState.onlyWithPhoto && !isTarget && !hasValidPhoto(item)) return false;
 
-        // Mode "Comparables directs" : ±20% budget & ±30% surface autour du bien analysé + cohérence résidentielle
         if (appState.scopeMode === "direct" && rawTarget && !isTarget) {
             if (targetIsResidential && isNonResidential(item)) return false;
 
@@ -598,7 +642,6 @@ function getFilteredProperties() {
             }
         }
 
-        // Filtres manuels éventuels saisis par l'utilisateur
         if (!isTarget) {
             if (appState.minPrice !== null && item.price < appState.minPrice) return false;
             if (appState.maxPrice !== null && item.price > appState.maxPrice) return false;
@@ -615,6 +658,11 @@ function getFilteredProperties() {
     });
 
     return filtered.sort((a, b) => {
+        // Les biens décochés sont placés en bas de liste
+        const exclA = (a.ref !== appState.selectedTargetRef && excludedRefs.has(String(a.ref))) ? 1 : 0;
+        const exclB = (b.ref !== appState.selectedTargetRef && excludedRefs.has(String(b.ref))) ? 1 : 0;
+        if (exclA !== exclB) return exclA - exclB;
+
         const priceA = (a.ref === appState.selectedTargetRef && appState.simulatedPrice) ? appState.simulatedPrice : a.price;
         const priceB = (b.ref === appState.selectedTargetRef && appState.simulatedPrice) ? appState.simulatedPrice : b.price;
         const sqmA = (a.ref === appState.selectedTargetRef && appState.simulatedPrice && a.surface) ? Math.round(appState.simulatedPrice / a.surface) : a.sqmPrice;
@@ -634,26 +682,40 @@ function getFilteredProperties() {
     });
 }
 
+// Uniquement les biens retenus (cochés) pour les calculs KPI, synthèse et Immo-Mètre
+function getActiveRetainedProperties(candidateList = null) {
+    const candidates = candidateList || getCandidateProperties();
+    return candidates.filter(p => p.ref === appState.selectedTargetRef || !excludedRefs.has(String(p.ref)));
+}
+
 function renderAll() {
-    const filtered = getFilteredProperties();
-    renderKpis(filtered);
-    renderTargetBenchmark(filtered);
+    const candidates = getCandidateProperties();
+    const retained = getActiveRetainedProperties(candidates);
+
+    renderKpis(retained, candidates.length);
+    renderTargetBenchmark(retained);
     if (appState.viewMode === "map") {
-        renderMap(filtered);
+        renderMap(candidates);
     } else {
-        renderProperties(filtered);
+        renderProperties(candidates);
     }
 }
 
-function renderKpis(filtered) {
-    const count = filtered.length;
-    const avgPrice = count > 0 ? Math.round(filtered.reduce((s, p) => s + p.price, 0) / count) : 0;
-    const avgSqm = count > 0 ? Math.round(filtered.reduce((s, p) => s + p.sqmPrice, 0) / count) : 0;
+function renderKpis(retained, totalCandidates) {
+    const count = retained.length;
+    const avgPrice = count > 0 ? Math.round(retained.reduce((s, p) => s + p.price, 0) / count) : 0;
+    const avgSqm = count > 0 ? Math.round(retained.reduce((s, p) => s + p.sqmPrice, 0) / count) : 0;
 
     document.getElementById("kpi-count").textContent = count;
     document.getElementById("kpi-avg-price").textContent = formatCurrency(avgPrice);
     document.getElementById("kpi-avg-sqm").textContent = `${formatNumber(avgSqm)} €/m²`;
-    document.getElementById("list-counter").textContent = `${count} bien(s) en vente`;
+
+    const counterEl = document.getElementById("list-counter");
+    if (counterEl) {
+        counterEl.textContent = totalCandidates > count
+            ? `${count} retenu(s) / ${totalCandidates} affiché(s)`
+            : `${count} bien(s) retenu(s)`;
+    }
 }
 
 function renderImmometre(target, pool) {
@@ -672,8 +734,6 @@ function renderImmometre(target, pool) {
 
     const competitors = pool.filter(p => p.ref !== target.ref);
 
-    // Bornes calibrées sur le prix nécessaire pour atteindre le concurrent le moins cher au m² (Min)
-    // jusqu'à +15 % au-dessus du prix affiché (Max)
     const compSqms = competitors.map(c => c.sqmPrice).filter(v => v > 0);
     const minCompSqm = compSqms.length > 0 ? Math.min(...compSqms) : Math.round(target.sqmPrice * 0.65);
 
@@ -729,16 +789,16 @@ function renderImmometre(target, pool) {
     if (pricierCountEl) pricierCountEl.textContent = pricierSqmCount;
 }
 
-function renderTargetBenchmark(filteredList = null) {
-    const filtered = filteredList || getFilteredProperties();
+function renderTargetBenchmark(retainedList = null) {
+    const retained = retainedList || getActiveRetainedProperties();
     const rawTarget = propertiesData.find(p => p.ref === appState.selectedTargetRef);
     const target = getEffectiveTarget(rawTarget);
 
     if (!target) return;
 
-    const pool = filtered.some(p => p.ref === target.ref)
-        ? filtered.map(p => p.ref === target.ref ? target : p)
-        : [target, ...filtered];
+    const pool = retained.some(p => p.ref === target.ref)
+        ? retained.map(p => p.ref === target.ref ? target : p)
+        : [target, ...retained];
 
     document.getElementById("target-commune").textContent = target.commune;
     document.getElementById("target-surface").textContent = `${target.surface} m² (${target.rooms} ch.)`;
@@ -786,7 +846,7 @@ function renderCompetitiveSummary(target, pool) {
     if (competitors.length === 0) {
         container.innerHTML = `
             <div class="summary-empty">
-                Aucune autre annonce actuellement en vente dans ce gabarit comparable. Cliquez sur <strong>« 🌍 Tout le marché »</strong> ci-dessus pour élargir la recherche.
+                Aucun bien concurrent retenu dans la sélection actuelle. Cochez une ou plusieurs cartes ci-dessous (ou cliquez sur <strong>« ✅ Tout cocher »</strong>) pour lancer la comparaison.
             </div>
         `;
         return;
@@ -848,11 +908,11 @@ function renderCompetitiveSummary(target, pool) {
 
     if (biggerSurface.length > 0) {
         advantageBullets.push(
-            `<strong>Surface habitable :</strong> <strong>${biggerSurface.length} comparable(s) sur ${compCount}</strong> offrent plus de surface habitable (jusqu'à <strong>${maxSurfaceComp.surface} m²</strong> à ${maxSurfaceComp.commune} pour ${formatCurrency(maxSurfaceComp.price)}).`
+            `<strong>Surface habitable :</strong> <strong>${biggerSurface.length} comparable(s) retenu(s) sur ${compCount}</strong> offrent plus de surface habitable (jusqu'à <strong>${maxSurfaceComp.surface} m²</strong> à ${maxSurfaceComp.commune} pour ${formatCurrency(maxSurfaceComp.price)}).`
         );
     } else {
         advantageBullets.push(
-            `<strong>Surface habitable :</strong> Votre bien offre la <strong>plus grande surface habitable</strong> de ce gabarit (${target.surface} m²).`
+            `<strong>Surface habitable :</strong> Votre bien offre la <strong>plus grande surface habitable</strong> de la sélection retenue (${target.surface} m²).`
         );
     }
 
@@ -903,7 +963,7 @@ function renderCompetitiveSummary(target, pool) {
         const landDeltaStr = item.landDiff > 500 ? `+${formatNumber(item.landDiff)} m² terrain` : `${formatNumber(c.land || 0)} m² terrain`;
 
         return `
-            <div class="threat-card" onclick="selectPropertyFromSummary('${c.ref}')" title="Cliquer pour comparer avec cette annonce en vente">
+            <div class="threat-card" onclick="selectPropertyFromSummary('${c.ref}')" title="Cliquer pour analyser ce bien">
                 <div class="threat-header">
                     <span class="threat-ref">Réf. ${c.ref} • ${c.commune}</span>
                     <span class="threat-price">${formatCurrency(c.price)} <small>(${priceDeltaStr})</small></span>
@@ -918,24 +978,23 @@ function renderCompetitiveSummary(target, pool) {
         `;
     }).join("");
 
-    const compLabel = compCount > 1 ? `${compCount} biens comparables` : `1 bien comparable`;
-    const scopeTag = appState.scopeMode === "direct" ? "de gabarit et budget proches" : "sur l'ensemble du marché filtré";
+    const compLabel = compCount > 1 ? `${compCount} biens retenus` : `1 bien retenu`;
     let positioningAlert = "";
     if (rankSqm === total && total > 1) {
-        positioningAlert = `Face aux <strong>${compLabel}</strong> (${scopeTag}), votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m² (<strong>le plus élevé</strong>).`;
+        positioningAlert = `Face aux <strong>${compLabel}</strong> dans cette sélection, votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m² (<strong>le plus élevé</strong>).`;
     } else if (rankSqm > Math.ceil(total / 2)) {
-        positioningAlert = `Face aux <strong>${compLabel}</strong> (${scopeTag}), votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m² (moitié haute du marché).`;
+        positioningAlert = `Face aux <strong>${compLabel}</strong> dans cette sélection, votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m² (moitié haute du marché).`;
     } else {
-        positioningAlert = `Face aux <strong>${compLabel}</strong> (${scopeTag}), votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m² (positionnement compétitif).`;
+        positioningAlert = `Face aux <strong>${compLabel}</strong> dans cette sélection, votre bien se classe <strong>${formatRank(rankSqm)} / ${total}</strong> sur le prix au m² (positionnement compétitif).`;
     }
 
     const topColTitle = scoredCompetitors.length > 1
-        ? `🎯 Les ${scoredCompetitors.length} biens en vente qui captent vos acquéreurs`
-        : `🎯 Le bien en vente qui capte vos acquéreurs`;
+        ? `🎯 Les ${scoredCompetitors.length} biens retenus qui captent vos acquéreurs`
+        : `🎯 Le bien retenu qui capte vos acquéreurs`;
 
     container.innerHTML = `
         <div class="summary-header">
-            <span class="summary-badge">Synthèse Concurrence Directe ${target.isSimulated ? "(Simulation à " + formatCurrency(target.price) + ")" : "(Votre bien inclus dans le classement)"}</span>
+            <span class="summary-badge">Synthèse Concurrence Retenue ${target.isSimulated ? "(Simulation à " + formatCurrency(target.price) + ")" : "(Votre bien inclus dans le classement)"}</span>
             <p class="summary-headline">${positioningAlert}</p>
         </div>
 
@@ -964,7 +1023,7 @@ function renderCompetitiveSummary(target, pool) {
 
         <div class="summary-columns">
             <div class="summary-col">
-                <h4>⚖️ Ce que vos concurrents comparables offrent en plus</h4>
+                <h4>⚖️ Ce que vos concurrents retenus offrent en plus</h4>
                 <ul class="advantages-list">
                     ${bulletsHtml}
                 </ul>
@@ -1018,8 +1077,8 @@ function updateDvfGaps(targetSqmPrice) {
     });
 }
 
-function renderProperties(filteredList = null) {
-    const list = filteredList || getFilteredProperties();
+function renderProperties(candidateList = null) {
+    const list = candidateList || getCandidateProperties();
     const grid = document.getElementById("properties-grid");
     grid.innerHTML = "";
 
@@ -1032,10 +1091,11 @@ function renderProperties(filteredList = null) {
 
     list.forEach(rawProp => {
         const isTarget = rawProp.ref === appState.selectedTargetRef;
+        const isExcluded = !isTarget && excludedRefs.has(String(rawProp.ref));
         const prop = isTarget ? getEffectiveTarget(rawProp) : rawProp;
 
         const card = document.createElement("div");
-        card.className = `property-card ${isTarget ? "is-target" : ""}`;
+        card.className = `property-card ${isTarget ? "is-target" : ""} ${isExcluded ? "is-excluded" : ""}`;
         card.id = `card-prop-${prop.ref}`;
 
         const firstImageUrl = prop.image ? prop.image.split("|")[0].trim() : "";
@@ -1068,8 +1128,16 @@ function renderProperties(filteredList = null) {
             ? `<span class="target-indicator-badge">${prop.isSimulated ? "🎯 Bien analysé (Simulé)" : "🎯 Bien analysé"}</span>` 
             : "";
 
+        const selectCheckboxMarkup = !isTarget
+            ? `<label class="card-select-pill ${isExcluded ? "excluded" : ""}" onclick="event.stopPropagation()" title="Cocher pour inclure ce bien dans l'étude comparative">
+                 <input type="checkbox" ${!isExcluded ? "checked" : ""} onchange="togglePropertyInclusion('${escapeAttr(prop.ref)}', event)">
+                 <span>${!isExcluded ? "Retenu" : "Écarté"}</span>
+               </label>`
+            : "";
+
         card.innerHTML = `
             ${targetBadgeMarkup}
+            ${selectCheckboxMarkup}
             ${mediaMarkup}
             <div class="card-body">
                 <div class="card-top">
@@ -1120,7 +1188,7 @@ function escapeAttr(str) {
 }
 
 /**
-- EXPORT AUTONOME EN FICHIER HTML STATIQUE (POUR ANALYSE IA / ARCHIVE)
+- EXPORT AUTONOME EN FICHIER HTML STATIQUE (NE CONSERVE QUE LES BIENS RETENUS)
  */
 async function exportSnapshotHtml() {
     if (appState.viewMode !== "grid") {
@@ -1170,6 +1238,11 @@ async function exportSnapshotHtml() {
             clone.querySelector("head").appendChild(styleTag);
         }
     }
+
+    // Supprime les cartes décochées (écartées) de l'export HTML statique
+    clone.querySelectorAll(".property-card.is-excluded").forEach(el => el.remove());
+    clone.querySelectorAll(".card-select-pill").forEach(el => el.remove());
+    clone.querySelectorAll(".bulk-select-group").forEach(el => el.remove());
 
     clone.querySelectorAll("script").forEach(s => s.remove());
     clone.querySelectorAll('link[href*="leaflet"]').forEach(l => l.remove());
