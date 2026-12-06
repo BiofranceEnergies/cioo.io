@@ -25,6 +25,8 @@ let appState = {
     viewMode: "grid",
     minPrice: null,
     maxPrice: null,
+    minSurface: null,
+    maxSurface: null,
     minRooms: 0,
     dpeMax: "ALL",
     onlyWithPhoto: true,
@@ -112,6 +114,8 @@ async function loadPropertiesFromSheets() {
 function initFilters() {
     const minInput = document.getElementById("min-price");
     const maxInput = document.getElementById("max-price");
+    const minSurfInput = document.getElementById("min-surface");
+    const maxSurfInput = document.getElementById("max-surface");
     const dpeSelect = document.getElementById("dpe-max");
     const roomButtons = document.querySelectorAll("#room-filters .seg-btn");
     const targetSelect = document.getElementById("target-select");
@@ -159,6 +163,22 @@ function initFilters() {
         updateBudgetLabel();
         renderAll();
     });
+
+    if (minSurfInput) {
+        minSurfInput.addEventListener("input", (e) => {
+            appState.minSurface = e.target.value ? parseFloat(e.target.value) : null;
+            updateSurfaceLabel();
+            renderAll();
+        });
+    }
+
+    if (maxSurfInput) {
+        maxSurfInput.addEventListener("input", (e) => {
+            appState.maxSurface = e.target.value ? parseFloat(e.target.value) : null;
+            updateSurfaceLabel();
+            renderAll();
+        });
+    }
 
     dpeSelect.addEventListener("change", (e) => {
         appState.dpeMax = e.target.value;
@@ -236,6 +256,7 @@ function updateScopeUI() {
     }
 
     updateBudgetLabel();
+    updateSurfaceLabel();
 }
 
 function initImmometreControls() {
@@ -562,13 +583,27 @@ function updateBudgetLabel() {
     const lbl = document.getElementById("budget-val");
     if (!lbl) return;
 
-    if (appState.minPrice === null && appState.maxPrice === null && appState.scopeMode === "direct") {
-        lbl.textContent = "Auto (± 20 %)";
+    if (appState.minPrice === null && appState.maxPrice === null) {
+        lbl.textContent = appState.scopeMode === "direct" ? "Auto (± 20 %)" : "0 € – Max";
         return;
     }
 
     const minStr = appState.minPrice ? formatCurrency(appState.minPrice) : "0 €";
     const maxStr = appState.maxPrice ? formatCurrency(appState.maxPrice) : "Sans max";
+    lbl.textContent = `${minStr} – ${maxStr}`;
+}
+
+function updateSurfaceLabel() {
+    const lbl = document.getElementById("surface-val");
+    if (!lbl) return;
+
+    if (appState.minSurface === null && appState.maxSurface === null) {
+        lbl.textContent = appState.scopeMode === "direct" ? "Auto (± 30 %)" : "Toutes";
+        return;
+    }
+
+    const minStr = appState.minSurface ? `${formatNumber(appState.minSurface)} m²` : "0 m²";
+    const maxStr = appState.maxSurface ? `${formatNumber(appState.maxSurface)} m²` : "Sans max";
     lbl.textContent = `${minStr} – ${maxStr}`;
 }
 
@@ -618,6 +653,9 @@ function getCandidateProperties() {
     const rawTarget = propertiesData.find(p => p.ref === appState.selectedTargetRef);
     const targetIsResidential = rawTarget ? !isNonResidential(rawTarget) : true;
 
+    const hasManualPrice = appState.minPrice !== null || appState.maxPrice !== null;
+    const hasManualSurface = appState.minSurface !== null || appState.maxSurface !== null;
+
     const filtered = propertiesData.filter(item => {
         const isTarget = item.ref === appState.selectedTargetRef;
 
@@ -628,23 +666,29 @@ function getCandidateProperties() {
 
         if (appState.onlyWithPhoto && !isTarget && !hasValidPhoto(item)) return false;
 
+        // Cadrage automatique "Comparables directs" (uniquement si aucun filtre manuel correspondant n'est saisi)
         if (appState.scopeMode === "direct" && rawTarget && !isTarget) {
             if (targetIsResidential && isNonResidential(item)) return false;
 
-            const autoMinPrice = rawTarget.price * 0.80;
-            const autoMaxPrice = rawTarget.price * 1.20;
-            if (item.price < autoMinPrice || item.price > autoMaxPrice) return false;
+            if (!hasManualPrice) {
+                const autoMinPrice = rawTarget.price * 0.80;
+                const autoMaxPrice = rawTarget.price * 1.20;
+                if (item.price < autoMinPrice || item.price > autoMaxPrice) return false;
+            }
 
-            if (rawTarget.surface > 0 && item.surface > 0) {
+            if (!hasManualSurface && rawTarget.surface > 0 && item.surface > 0) {
                 const autoMinSurf = rawTarget.surface * 0.70;
                 const autoMaxSurf = rawTarget.surface * 1.30;
                 if (item.surface < autoMinSurf || item.surface > autoMaxSurf) return false;
             }
         }
 
+        // Filtres manuels (Budget, Surface, Chambres, DPE)
         if (!isTarget) {
             if (appState.minPrice !== null && item.price < appState.minPrice) return false;
             if (appState.maxPrice !== null && item.price > appState.maxPrice) return false;
+            if (appState.minSurface !== null && item.surface < appState.minSurface) return false;
+            if (appState.maxSurface !== null && item.surface > appState.maxSurface) return false;
             if (item.rooms < appState.minRooms) return false;
 
             if (appState.dpeMax !== "ALL") {
@@ -1239,7 +1283,6 @@ async function exportSnapshotHtml() {
         }
     }
 
-    // Supprime les cartes décochées (écartées) de l'export HTML statique
     clone.querySelectorAll(".property-card.is-excluded").forEach(el => el.remove());
     clone.querySelectorAll(".card-select-pill").forEach(el => el.remove());
     clone.querySelectorAll(".bulk-select-group").forEach(el => el.remove());
