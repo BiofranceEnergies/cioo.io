@@ -34,8 +34,23 @@
     <main class="container">
         <!-- BARRE DE FILTRES -->
         <section class="filters-card">
+            <!-- SÉLECTEUR DE PÉRIMÈTRE : COMPARABLES DIRECTS VS TOUT LE MARCHÉ -->
+            <div class="filter-scope-banner">
+                <div class="scope-toggle-group" role="group" aria-label="Périmètre de comparaison">
+                    <button type="button" class="scope-btn active" id="btn-scope-direct" data-scope="direct">
+                        🎯 Comparables directs (gabarit &amp; budget proches)
+                    </button>
+                    <button type="button" class="scope-btn" id="btn-scope-all" data-scope="all">
+                        🌍 Tout le marché (vue élargie)
+                    </button>
+                </div>
+                <span class="scope-info-text" id="scope-info-label">
+                    Cadrage automatique : ± 20 % sur le budget et ± 30 % sur la surface du bien analysé
+                </span>
+            </div>
+
             <div class="filter-group budget-group">
-                <label>Budget Acquéreur : <span id="budget-val" class="highlight">0 € – Max</span></label>
+                <label>Budget Acquéreur : <span id="budget-val" class="highlight">Auto (± 20 %)</span></label>
                 <div class="range-inputs">
                     <input type="number" id="min-price" placeholder="Min (€)" step="10000" min="0">
                     <span class="separator">à</span>
