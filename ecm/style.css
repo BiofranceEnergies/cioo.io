@@ -1181,4 +1181,119 @@ body {
 }
 
 .dpe-A { background-color: #059669; }
-.dpe-B { background-color
+.dpe-B { background-color: #10b981; }
+.dpe-C { background-color: #84cc16; color: #1e293b; }
+.dpe-D { background-color: #f59e0b; }
+.dpe-E { background-color: #f97316; }
+.dpe-F { background-color: #ef4444; }
+.dpe-G { background-color: #991b1b; }
+
+.ref-badge.drive-link {
+    text-decoration: none;
+    cursor: pointer;
+    background-color: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+    transition: all 0.15s ease-in-out;
+}
+.ref-badge.drive-link:hover {
+    background-color: #1e40af;
+    color: #ffffff;
+}
+
+.agency-link-btn {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-decoration: none;
+    color: #0369a1;
+    background-color: #f0f9ff;
+    border: 1px solid #bae6fd;
+    padding: 0.18rem 0.45rem;
+    border-radius: var(--radius-sm);
+    transition: all 0.15s ease-in-out;
+}
+.agency-link-btn:hover {
+    background-color: #0284c7;
+    color: #ffffff;
+}
+
+/* ==========================================================================
+   MISE EN ÉVIDENCE DU BIEN CIBLE SÉLECTIONNÉ
+   ========================================================================== */
+.property-card.is-target {
+    border: 2.5px solid #2563eb !important;
+    background: linear-gradient(180deg, #f0f7ff 0%, #ffffff 100%) !important;
+    box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.25), 0 0 0 4px rgba(37, 99, 235, 0.1) !important;
+    transform: translateY(-4px);
+    position: relative;
+}
+
+.target-indicator-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 5;
+    background: linear-gradient(135deg, #1d4ed8, #2563eb);
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    pointer-events: none;
+}
+
+/* ==========================================================================
+   FOOTER
+   ========================================================================== */
+.app-footer {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border-color);
+    margin-top: 3rem;
+}
+
+/* ==========================================================================
+   RESPONSIVE DESIGN
+   ========================================================================== */
+@media (max-width: 1024px) {
+    .filters-card {
+        grid-template-columns: 1fr;
+    }
+    .target-details-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .kpi-grid {
+        grid-template-columns: 1fr;
+    }
+    .rank-pills-row {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .summary-columns {
+        grid-template-columns: 1fr;
+    }
+    #ecm-map {
+        height: 480px;
+    }
+}
+
+@media (max-width: 640px) {
+    .header-content {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .target-details-grid,
+    .rank-pills-row {
+        grid-template-columns: 1fr;
+    }
+    #ecm-map {
+        height: 400px;
+    }
+}
