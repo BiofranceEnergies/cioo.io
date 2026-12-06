@@ -9,7 +9,6 @@ const GEOCODE_CACHE_KEY = "ecm_geocode_cache_v1";
 const DVF_BASSIN_DATA = {
     years: ["2021", "2022", "2023", "2024", "2025", "2026"],
     median_sqm: { "2021": 1278, "2022": 1235, "2023": 1368, "2024": 1323, "2025": 1341, "2026": 1029 },
-    avg_sqm: { "2021": 1572, "2022": 1470, "2023": 1731, "2024": 1453, "2025": 1470, "2026": 1242 },
     volumes: { "2021": 262, "2022": 220, "2023": 183, "2024": 162, "2025": 149, "2026": 67 }
 };
 
@@ -590,7 +589,7 @@ function renderImmometre(target, pool) {
     const baseLabelEl = document.getElementById("immo-base-price-label");
     const resetBtn = document.getElementById("btn-reset-sim-price");
     const needleEl = document.getElementById("immo-needle");
-    const sqmRankBadgeEl = document.getElementById("immo-sqm-rank-badge");
+    const rankBadgeEl = document.getElementById("immo-rank-badge");
 
     const simPriceEl = document.getElementById("immo-sim-price");
     const simSqmEl = document.getElementById("immo-sim-sqm");
@@ -637,13 +636,16 @@ function renderImmometre(target, pool) {
         needleEl.setAttribute("transform", `rotate(${angleDeg.toFixed(1)}, 130, 125)`);
     }
 
-    // Rappel du rang en €/m² dans le badge sous la jauge
+    // Badge sous la jauge aligné avec ce que mesure l'aiguille (classement Prix FAI + rappel €/m²)
+    const totalPool = pool.length;
+    const rankPrice = cheaperCount + 1;
     const sqmSorted = [...pool].sort((a, b) => a.sqmPrice - b.sqmPrice);
     const rankSqm = sqmSorted.findIndex(p => p.ref === target.ref) + 1;
-    const totalPool = pool.length;
-    if (sqmRankBadgeEl) {
-        const rankLabel = rankSqm === 1 ? "1er" : `${rankSqm}e`;
-        sqmRankBadgeEl.textContent = `Position prix/m² : ${rankLabel} / ${totalPool} (${formatNumber(target.sqmPrice)} €/m²)`;
+
+    if (rankBadgeEl) {
+        const priceRankLabel = rankPrice === 1 ? "1er" : `${rankPrice}e`;
+        const sqmRankLabel = rankSqm === 1 ? "1er" : `${rankSqm}e`;
+        rankBadgeEl.innerHTML = `Position prix FAI : <strong>${priceRankLabel} / ${totalPool}</strong> <span style="color:#64748b;font-weight:600;">• Prix/m² : ${sqmRankLabel} / ${totalPool} (${formatNumber(target.sqmPrice)} €/m²)</span>`;
     }
 
     if (simPriceEl) simPriceEl.textContent = formatNumber(target.price);
@@ -806,7 +808,6 @@ function renderCompetitiveSummary(target, pool) {
 
     const bulletsHtml = advantageBullets.map(item => `<li>${item}</li>`).join("");
 
-    // Exclure les locaux commerciaux, terrains et immeubles mixtes / de rapport du comparatif résidentiel
     const residentialCompetitors = competitors.filter(c => {
         const t = (c.type || "").toLowerCase();
         return !t.includes("commercial") && !t.includes("tertiaire") && !t.includes("terrain") && !t.includes("immeuble");
@@ -920,9 +921,6 @@ function renderDvfTable() {
     DVF_BASSIN_DATA.years.forEach(year => {
         const medEl = document.getElementById(`dvf-median-${year}`);
         if (medEl) medEl.textContent = `${formatNumber(DVF_BASSIN_DATA.median_sqm[year])} €`;
-
-        const avgEl = document.getElementById(`dvf-avg-${year}`);
-        if (avgEl) avgEl.textContent = `${formatNumber(DVF_BASSIN_DATA.avg_sqm[year])} €`;
 
         const volEl = document.getElementById(`dvf-vol-${year}`);
         if (volEl) volEl.textContent = formatNumber(DVF_BASSIN_DATA.volumes[year]);
