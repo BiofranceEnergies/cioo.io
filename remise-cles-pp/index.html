@@ -15,6 +15,10 @@
     <span>Attestation de Remise des Clés (PP 2026.1)</span>
   </div>
   <div class="toolbar-actions">
+    <label class="toolbar-toggle" title="Afficher ou masquer le 3e bloc de signature">
+      <input type="checkbox" id="toggleAcq2Sig" onchange="updateSignatureLayout()">
+      <span>✍️ 2e acquéreur signataire</span>
+    </label>
     <button type="button" class="btn btn-secondary" id="btnReadOnly" onclick="toggleReadOnly()">👁️ Mode Lecture</button>
     <button type="button" class="btn btn-success" onclick="exportJSON()">💾 Sauvegarder JSON</button>
     <button type="button" class="btn btn-secondary" onclick="document.getElementById('jsonFileInput').click()">📂 Charger JSON</button>
@@ -217,10 +221,10 @@
       <input type="text" name="fait_le" class="w-md" placeholder="JJ/MM/AAAA">
     </div>
 
-    <div class="signatures-grid">
+    <div class="signatures-grid two-cols" id="signaturesGrid">
       <div class="sig-col">
         <div class="sig-header">
-          L'Acquéreur <input type="text" name="sig_acq1_label" class="sig-name-input" placeholder="(Nom 1)">
+          L'Acquéreur <input type="text" name="sig_acq1_label" class="sig-name-input" placeholder="(Nom)">
         </div>
         <div class="sig-sub">Lu et approuvé, bon pour<br>réception des clés</div>
         <div class="sig-pad"></div>
@@ -234,7 +238,7 @@
         <div class="sig-pad"></div>
       </div>
 
-      <div class="sig-col">
+      <div class="sig-col" id="sigColAcq2" style="display:none;">
         <div class="sig-header">
           L'Acquéreur <input type="text" name="sig_acq2_label" class="sig-name-input" placeholder="(Nom 2)">
         </div>
