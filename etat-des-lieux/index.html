@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>État des Lieux - Propriétés-Privées.com</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ==================== BARRE D'OUTILS ==================== -->
+<div class="toolbar no-print">
+  <div class="toolbar-title">
+    <span class="toolbar-badge">Propriétés-Privées</span>
+    <span>État des Lieux (PP 2026.1)</span>
+  </div>
+  <div class="toolbar-actions">
+    <button type="button" class="btn btn-secondary" id="btnReadOnly" onclick="toggleReadOnly()">👁️ Mode Lecture</button>
+    <button type="button" class="btn btn-success" onclick="exportJSON()">💾 Sauvegarder JSON</button>
+    <button type="button" class="btn btn-secondary" onclick="document.getElementById('jsonFileInput').click()">📂 Charger JSON</button>
+    <input type="file" id="jsonFileInput" accept=".json" style="display:none" onchange="importJSON(event)">
+    <button type="button" class="btn btn-warning" onclick="exportStandaloneHTML()">📄 Exporter HTML</button>
+    <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Imprimer / PDF</button>
+    <button type="button" class="btn btn-danger" onclick="resetForm()">🗑️ Vierge</button>
+  </div>
+</div>
+
+<form id="etatLieuxForm" autocomplete="off">
+
+<!-- ===================================================================== -->
+<!--                         PAGE UNIQUE A4 PORTRAIT                       -->
+<!-- ===================================================================== -->
+<div class="page" id="page1">
+  <!-- Mention verticale droite -->
+  <div class="vertical-ref">ÉTAT DES LIEUX &nbsp;&nbsp; PP 2026.1</div>
+
+  <div class="page-content">
+    <!-- EN-TÊTE -->
+    <div class="header-doc">
+      <div class="pp-logo-box">
+        <img src="https://raw.githubusercontent.com/BiofranceEnergies/cioo.io/aa50cd4ecf240ba5d1eb389e4962e219c55f797b/reseau-proprietes-privees-smat/pp_logo_quadri_seul.png" alt="Logo Propriétés-Privées.com" class="pp-logo-img">
+      </div>
+      <div class="doc-title-box">
+        <h1>ÉTAT DES LIEUX</h1>
+        <div class="doc-subtitle">Visite préalable à la signature de l'acte authentique</div>
+      </div>
+      <div class="fnaim-box">
+        <img src="https://raw.githubusercontent.com/BiofranceEnergies/cioo.io/17bb40fc167f0048372a29fcaaa2068d1ece1afa/reseau-proprietes-privees-smat/pp_logo_FNAIM.webp" alt="Logo FNAIM" class="fnaim-logo-img">
+      </div>
+    </div>
+
+    <!-- MENTIONS LÉGALES AGENCE -->
+    <div class="agency-legal">
+      SAS PROPRIETES-PRIVEES, au capital de 44 920 €, Zac le Chêne Ferré 44 allée des Cinq Continents 44120 VERTOU ; SIRET 487624777 RCS Nantes. Carte professionnelle Transactions sur immeubles et fonds de commerce (T) et Gestion immobilière (G) n° CPI 4401 2016 000 010 388 délivrée par la CCI Nantes – Saint-Nazaire. Compte séquestre n° 30932508467 BPA St Sébastien (44230) ; Garantie par GALIAN-SMABTP - 89 rue La Boétie, 75008 Paris - n°28137 J pour 2 000 000€ pour T et 120 000€ pour G. Assurance responsabilité civile professionnelle par GALIAN-SMABTP sous le numéro de police RCP_01_28137J.
+    </div>
+
+    <!-- ENCADRÉ RÉFÉRENCES DE LA VISITE & DU BIEN -->
+    <div class="dossier-box">
+      <div class="dossier-row-2col">
+        <div class="dossier-line flex-1">
+          <span class="lbl">Visite des lieux du :</span>
+          <input type="text" name="visite_date" class="w-md" placeholder="JJ/MM/AAAA">
+        </div>
+        <div class="dossier-line flex-1">
+          <span class="lbl">Négociateur :</span>
+          <input type="text" name="negociateur_nom" class="w-flex" value="MATIGNON Sylvain">
+        </div>
+      </div>
+
+      <div class="section-mini-title">Désignation et adresse du bien objet de l'état des lieux :</div>
+
+      <div class="dossier-line">
+        <span class="lbl">Adresse :</span>
+        <input type="text" name="bien_adresse" class="w-flex" placeholder="Numéro, rue ou lieu-dit">
+      </div>
+      <div class="dossier-row-2col">
+        <div class="dossier-line" style="width: 38%;">
+          <span class="lbl">Code postal :</span>
+          <input type="text" name="bien_cp" class="w-sm" placeholder="24300">
+        </div>
+        <div class="dossier-line flex-1">
+          <span class="lbl" style="min-width: 55px;">Ville :</span>
+          <input type="text" name="bien_ville" class="w-flex" placeholder="Commune">
+        </div>
+      </div>
+      <div class="dossier-row-2col">
+        <div class="dossier-line flex-1">
+          <span class="lbl">Notaire chargé de l'acte :</span>
+          <input type="text" name="notaire_nom" class="w-flex" placeholder="Maître ...">
+        </div>
+        <div class="dossier-line" style="width: 44%;">
+          <span class="lbl" style="min-width: 115px;">Signature prévue le :</span>
+          <input type="text" name="acte_date_prevue" class="w-sm" placeholder="JJ/MM/AAAA">
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 1 : RELEVÉS DES COMPTEURS -->
+    <div class="section-block">
+      <div class="section-banner">RELEVÉS DES COMPTEURS</div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 24%;">COMPTEURS</th>
+            <th style="width: 34%;">N° DE COMPTEUR / PRM</th>
+            <th style="width: 42%;">RELEVÉS / INDEX</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="cell-bold">Eau</td>
+            <td><input type="text" name="compteur_eau_num" class="w-full" placeholder="N° compteur eau"></td>
+            <td><input type="text" name="compteur_eau_releve" class="w-full" placeholder="Index m³ / chiffres noirs et rouges"></td>
+          </tr>
+          <tr>
+            <td class="cell-bold">Électricité</td>
+            <td><input type="text" name="compteur_elec_num" class="w-full" placeholder="N° série Linky / PRM"></td>
+            <td><input type="text" name="compteur_elec_releve" class="w-full" placeholder="Index Base ou HC / HP (kWh)"></td>
+          </tr>
+          <tr>
+            <td class="cell-bold">
+              <input type="text" name="compteur_autre_libelle" class="w-full" value="Autre (Gaz / Fioul / Cuve)" style="font-weight:700; color:#111;">
+            </td>
+            <td><input type="text" name="compteur_autre_num" class="w-full" placeholder="Référence éventuelle"></td>
+            <td><input type="text" name="compteur_autre_releve" class="w-full" placeholder="Index ou niveau"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- SECTION 2 : ÉTAT GÉNÉRAL -->
+    <div class="section-block">
+      <div class="section-banner">ÉTAT GÉNÉRAL</div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 46%;">POINTS VÉRIFIÉS</th>
+            <th style="width: 7%; text-align:center;">OUI</th>
+            <th style="width: 7%; text-align:center;">NON</th>
+            <th style="width: 40%;">REMARQUES</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Le bien est totalement débarrassé de ses meubles et encombrants divers.</td>
+            <td class="cell-center"><input type="checkbox" name="pt1_oui"></td>
+            <td class="cell-center"><input type="checkbox" name="pt1_non"></td>
+            <td><textarea name="pt1_remarque" rows="1" class="w-full auto-grow"></textarea></td>
+          </tr>
+          <tr>
+            <td>Le bien a été nettoyé.</td>
+            <td class="cell-center"><input type="checkbox" name="pt2_oui"></td>
+            <td class="cell-center"><input type="checkbox" name="pt2_non"></td>
+            <td><textarea name="pt2_remarque" rows="1" class="w-full auto-grow"></textarea></td>
+          </tr>
+          <tr>
+            <td>Les éléments qui devaient rester sont bien à leur place : cuisine équipée, stores, plantations, etc.</td>
+            <td class="cell-center"><input type="checkbox" name="pt3_oui"></td>
+            <td class="cell-center"><input type="checkbox" name="pt3_non"></td>
+            <td><textarea name="pt3_remarque" rows="1" class="w-full auto-grow"></textarea></td>
+          </tr>
+          <tr>
+            <td>
+              <span>Autres : </span>
+              <input type="text" name="pt4_libelle" style="width: 80%;" placeholder="Point spécifique vérifié...">
+            </td>
+            <td class="cell-center"><input type="checkbox" name="pt4_oui"></td>
+            <td class="cell-center"><input type="checkbox" name="pt4_non"></td>
+            <td><textarea name="pt4_remarque" rows="1" class="w-full auto-grow"></textarea></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- REMARQUES COMPLÉMENTAIRES -->
+      <div class="remarques-comp-box">
+        <div class="remarques-comp-lbl">Remarques complémentaires :</div>
+        <textarea name="remarques_complementaires" rows="3" class="w-full auto-grow" placeholder="Observations générales, relevés complémentaires, réserves éventuelles..."></textarea>
+      </div>
+    </div>
+
+    <!-- SIGNATURES (ACQUÉREUR / AGENT CONSEIL / VENDEUR) -->
+    <div class="signatures-grid">
+      <div class="sig-col">
+        <div class="sig-header">L'ACQUÉREUR</div>
+        <div class="sig-field-row">
+          <span>Nom, Prénom :</span>
+          <input type="text" name="acquereur_nom" class="w-full" placeholder="Nom Prénom">
+        </div>
+        <div class="sig-field-row">
+          <span>Date :</span>
+          <input type="text" name="acquereur_date" class="w-full" placeholder="JJ/MM/AAAA">
+        </div>
+        <div class="sig-caption">Signature</div>
+        <div class="sig-pad"></div>
+      </div>
+
+      <div class="sig-col">
+        <div class="sig-header">AGENT CONSEIL PROPRIÉTÉS-PRIVÉES</div>
+        <div class="sig-field-row">
+          <span>Nom, Prénom :</span>
+          <input type="text" name="conseiller_nom" class="w-full" value="MATIGNON Sylvain">
+        </div>
+        <div class="sig-field-row">
+          <span>Date :</span>
+          <input type="text" name="conseiller_date" class="w-full" placeholder="JJ/MM/AAAA">
+        </div>
+        <div class="sig-caption">Signature</div>
+        <div class="sig-pad"></div>
+      </div>
+
+      <div class="sig-col">
+        <div class="sig-header">LE VENDEUR</div>
+        <div class="sig-field-row">
+          <span>Nom, Prénom :</span>
+          <input type="text" name="vendeur_nom" class="w-full" placeholder="Nom Prénom">
+        </div>
+        <div class="sig-field-row">
+          <span>Date :</span>
+          <input type="text" name="vendeur_date" class="w-full" placeholder="JJ/MM/AAAA">
+        </div>
+        <div class="sig-caption">Signature</div>
+        <div class="sig-pad"></div>
+      </div>
+    </div>
+
+    <!-- PIED DE PAGE -->
+    <div class="footer-doc">
+      <span id="footerSummary">État des lieux - Propriétés-Privées.com</span>
+      <span>Tous nos conseillers sont des agents mandataires indépendants détenteurs d'une attestation préfectorale. — Page 1 sur 1</span>
+    </div>
+  </div>
+</div>
+
+</form>
+
+<script src="app.js"></script>
+</body>
+</html>
