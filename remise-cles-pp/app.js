@@ -1,5 +1,22 @@
 const STORAGE_KEY = 'pp_remise_cles_2026_v1';
 
+// Affiche ou masque le 3e bloc de signature (2e acquéreur)
+function updateSignatureLayout() {
+  const toggle = document.getElementById('toggleAcq2Sig');
+  const grid = document.getElementById('signaturesGrid');
+  const colAcq2 = document.getElementById('sigColAcq2');
+  if (!toggle || !grid || !colAcq2) return;
+
+  if (toggle.checked) {
+    colAcq2.style.display = 'flex';
+    grid.classList.remove('two-cols');
+  } else {
+    colAcq2.style.display = 'none';
+    grid.classList.add('two-cols');
+  }
+  saveToLocalStorage();
+}
+
 // Met à jour dynamiquement le pied de page avec l'adresse et le dossier
 function updateFooterSummary() {
   const adresse = (document.querySelector('[name="bien_adresse_courte"]').value || '').trim();
@@ -16,10 +33,12 @@ function updateFooterSummary() {
 // Collecte toutes les données du formulaire en objet JSON
 function getFormData() {
   const form = document.getElementById('remiseClesForm');
+  const toggleAcq2 = document.getElementById('toggleAcq2Sig');
   const data = {
     _meta: {
       type: 'remise-cles-pp',
       version: '2026.1',
+      hasSecondAcqSignature: toggleAcq2 ? toggleAcq2.checked : false,
       updatedAt: new Date().toISOString()
     },
     fields: {}
@@ -41,6 +60,11 @@ function getFormData() {
 function setFormData(data) {
   if (!data || !data.fields) return;
   const form = document.getElementById('remiseClesForm');
+  const toggleAcq2 = document.getElementById('toggleAcq2Sig');
+
+  if (toggleAcq2 && data._meta && typeof data._meta.hasSecondAcqSignature === 'boolean') {
+    toggleAcq2.checked = data._meta.hasSecondAcqSignature;
+  }
 
   const elements = form.querySelectorAll('input, textarea, select');
   elements.forEach(el => {
@@ -51,6 +75,8 @@ function setFormData(data) {
       el.value = data.fields[el.name] || '';
     }
   });
+
+  updateSignatureLayout();
   updateFooterSummary();
   saveToLocalStorage();
 }
@@ -67,6 +93,8 @@ function loadFromLocalStorage() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       setFormData(JSON.parse(raw));
+    } else {
+      updateSignatureLayout();
     }
   } catch (e) {}
   updateFooterSummary();
@@ -170,6 +198,9 @@ function toggleReadOnly() {
 function resetForm() {
   if (!confirm("Effacer les champs du dossier pour repartir d'une attestation vierge ?")) return;
   document.getElementById('remiseClesForm').reset();
+  const toggleAcq2 = document.getElementById('toggleAcq2Sig');
+  if (toggleAcq2) toggleAcq2.checked = false;
+  updateSignatureLayout();
   localStorage.removeItem(STORAGE_KEY);
   updateFooterSummary();
 }
