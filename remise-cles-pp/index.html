@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attestation de Remise des Clés - Propriétés-Privées.com</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ==================== BARRE D'OUTILS ==================== -->
+<div class="toolbar no-print">
+  <div class="toolbar-title">
+    <span class="toolbar-badge">Propriétés-Privées</span>
+    <span>Attestation de Remise des Clés (PP 2026.1)</span>
+  </div>
+  <div class="toolbar-actions">
+    <button type="button" class="btn btn-secondary" id="btnReadOnly" onclick="toggleReadOnly()">👁️ Mode Lecture</button>
+    <button type="button" class="btn btn-success" onclick="exportJSON()">💾 Sauvegarder JSON</button>
+    <button type="button" class="btn btn-secondary" onclick="document.getElementById('jsonFileInput').click()">📂 Charger JSON</button>
+    <input type="file" id="jsonFileInput" accept=".json" style="display:none" onchange="importJSON(event)">
+    <button type="button" class="btn btn-warning" onclick="exportStandaloneHTML()">📄 Exporter HTML</button>
+    <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Imprimer / PDF</button>
+    <button type="button" class="btn btn-danger" onclick="resetForm()">🗑️ Vierge</button>
+  </div>
+</div>
+
+<form id="remiseClesForm" autocomplete="off">
+
+<!-- ===================================================================== -->
+<!--                         PAGE UNIQUE A4 PORTRAIT                       -->
+<!-- ===================================================================== -->
+<div class="page" id="page1">
+  <!-- Mention verticale droite -->
+  <div class="vertical-ref">ATTESTATION DE REMISE DES CLÉS &nbsp;&nbsp; PP 2026.1</div>
+
+  <div class="page-content">
+    <!-- EN-TÊTE -->
+    <div class="header-doc">
+      <div class="pp-logo-box">
+        <img src="https://raw.githubusercontent.com/BiofranceEnergies/cioo.io/aa50cd4ecf240ba5d1eb389e4962e219c55f797b/reseau-proprietes-privees-smat/pp_logo_quadri_seul.png" alt="Logo Propriétés-Privées.com" class="pp-logo-img">
+      </div>
+      <div class="doc-title-box">
+        <h1>ATTESTATION DE REMISE DES CLÉS</h1>
+      </div>
+      <div class="fnaim-box">
+        <img src="https://raw.githubusercontent.com/BiofranceEnergies/cioo.io/17bb40fc167f0048372a29fcaaa2068d1ece1afa/reseau-proprietes-privees-smat/pp_logo_FNAIM.webp" alt="Logo FNAIM" class="fnaim-logo-img">
+      </div>
+    </div>
+
+    <!-- MENTIONS LÉGALES AGENCE -->
+    <div class="agency-legal">
+      SAS PROPRIETES-PRIVEES, au capital de 44 920 €, Zac le Chêne Ferré 44 allée des Cinq Continents 44120 VERTOU ; SIRET 487624777 RCS Nantes. Carte professionnelle Transactions sur immeubles et fonds de commerce (T) et Gestion immobilière (G) n° CPI 4401 2016 000 010 388 délivrée par la CCI Nantes – Saint-Nazaire. Compte séquestre n° 30932508467 BPA St Sébastien (44230) ; Garantie par GALIAN-SMABTP - 89 rue La Boétie, 75008 Paris - n°28137 J pour 2 000 000€ pour T et 120 000€ pour G. Assurance responsabilité civile professionnelle par GALIAN-SMABTP sous le numéro de police RCP_01_28137J.
+    </div>
+
+    <!-- ENCADRÉ RÉFÉRENCES DU DOSSIER -->
+    <div class="dossier-box">
+      <div class="dossier-line">
+        <span class="lbl">Dossier :</span>
+        <input type="text" name="dossier_objet" class="w-flex" value="Vente immobilière - Mandat n° ">
+      </div>
+      <div class="dossier-line">
+        <span class="lbl">Bien concerné :</span>
+        <input type="text" name="bien_designation" class="w-flex" placeholder="Désignation, adresse complète et références cadastrales (ex : Section AC n° 23)">
+      </div>
+      <div class="dossier-line">
+        <span class="lbl">Vendeur(s) :</span>
+        <input type="text" name="vendeur_identite" class="w-flex" placeholder="Civilité, Nom, Prénom(s) et adresse du vendeur">
+      </div>
+      <div class="dossier-line">
+        <span class="lbl">Acquéreur(s) :</span>
+        <input type="text" name="acquereur_identite" class="w-flex" placeholder="Civilité, Nom, Prénom(s) et adresse des acquéreurs">
+      </div>
+      <div class="dossier-line">
+        <span class="lbl">Notaires :</span>
+        <input type="text" name="notaires_infos" class="w-flex" placeholder="Maître ... (Office Notarial), le cas échéant en participation avec Maître ...">
+      </div>
+    </div>
+
+    <!-- BLOC IDENTITÉ SIGNATAIRE & CONTEXTE -->
+    <div class="block-text">
+      <div class="soussigne-header">Je soussigné(e) :</div>
+      <div class="soussigne-list">
+        <label class="cb-row">
+          <input type="checkbox" name="acq1_coche">
+          <input type="text" name="acq1_nom" class="w-flex" placeholder="Acquéreur 1 (ex : Monsieur Pierre BASTIEN)">
+        </label>
+        <label class="cb-row">
+          <input type="checkbox" name="acq2_coche">
+          <input type="text" name="acq2_nom" class="w-flex" placeholder="Acquéreur 2 (ex : Madame Stéphanie FAUCHART) - laisser vide si acquéreur unique">
+        </label>
+      </div>
+
+      <div class="paragraph-justify" style="margin-top:6px;">
+        Agissant en qualité d'Acquéreur(s) du bien immobilier désigné ci-dessus,
+      </div>
+
+      <div class="paragraph-justify">
+        Reconnais(sons) avoir reçu ce jour de
+        <input type="text" name="mandataire_nom" class="w-lg" value="Monsieur Sylvain MATIGNON">,
+        Conseiller Immobilier indépendant (réseau Propriétés-Privées.com, RSAC
+        <input type="text" name="mandataire_rsac" class="w-md" value="422 231 928 EVREUX">,
+        mandataire du vendeur),
+      </div>
+
+      <div class="line-row">
+        <span>Suite à</span>
+        <input type="text" name="contexte_remise" class="w-flex" value="la confirmation de signature de l'acte authentique de vente par procuration auprès de l'Office Notarial">
+      </div>
+      <div class="line-row">
+        <span>l'ensemble des clés et accès du bien situé au</span>
+        <input type="text" name="bien_adresse_courte" class="w-flex" placeholder="Adresse et commune du bien">
+        <span>, détaillé comme suit :</span>
+      </div>
+    </div>
+
+    <!-- TABLEAU DÉTAILLÉ DES CLÉS ET ACCÈS -->
+    <table class="cles-table">
+      <tbody>
+        <tr>
+          <td class="col-label">Porte d'entrée principale :</td>
+          <td class="col-qty">
+            <input type="text" name="cle_entree_nb" class="input-qty">
+            <span>clé(s)</span>
+          </td>
+          <td class="col-note">
+            <input type="text" name="cle_entree_note" class="w-full" placeholder="Précisions éventuelles...">
+          </td>
+        </tr>
+        <tr>
+          <td class="col-label">Porte de service / sous-sol :</td>
+          <td class="col-qty">
+            <input type="text" name="cle_service_nb" class="input-qty">
+            <span>clé(s)</span>
+          </td>
+          <td class="col-note">
+            <input type="text" name="cle_service_note" class="w-full">
+          </td>
+        </tr>
+        <tr>
+          <td class="col-label">Garage(s) :</td>
+          <td class="col-qty">
+            <input type="text" name="cle_garage_nb" class="input-qty">
+            <span>clé(s) /</span>
+            <input type="text" name="cle_garage_tel_nb" class="input-qty">
+            <span>télécommande(s)</span>
+          </td>
+          <td class="col-note">
+            <input type="text" name="cle_garage_note" class="w-full">
+          </td>
+        </tr>
+        <tr>
+          <td class="col-label">Portail / portillon :</td>
+          <td class="col-qty">
+            <input type="text" name="cle_portail_nb" class="input-qty">
+            <span>clé(s) /</span>
+            <input type="text" name="cle_portail_tel_nb" class="input-qty">
+            <span>télécommande(s)</span>
+          </td>
+          <td class="col-note">
+            <input type="text" name="cle_portail_note" class="w-full">
+          </td>
+        </tr>
+        <tr>
+          <td class="col-label">Boîte aux lettres :</td>
+          <td class="col-qty">
+            <input type="text" name="cle_bal_nb" class="input-qty">
+            <span>clé(s)</span>
+          </td>
+          <td class="col-note">
+            <input type="text" name="cle_bal_note" class="w-full">
+          </td>
+        </tr>
+        <tr>
+          <td class="col-label">Autres (dépendances, codes, notices, etc.) :</td>
+          <td class="col-qty" colspan="2">
+            <input type="text" name="cle_autres_detail" class="w-full" placeholder="Ex : 2 clés abri de jardin, code digicode, notices chaudière/volets...">
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- DÉCLARATIONS DES ACQUÉREURS -->
+    <div class="declarations-box">
+      <div class="declarations-title">Déclarations des Acquéreurs :</div>
+      <ol class="declarations-list">
+        <li>
+          Les Acquéreurs confirment avoir effectué la visite préalable du bien et signé contradictoirement avec le Vendeur l'état des lieux de sortie ainsi que les relevés des compteurs (eau, électricité).
+        </li>
+        <li>
+          Les Acquéreurs reconnaissent prendre possession effective du bien libre de toute occupation et encombrements à compter de ce jour, et déchargent définitivement
+          <input type="text" name="decharge_vendeur" class="w-lg" placeholder="Nom du Vendeur">
+          ainsi que
+          <input type="text" name="decharge_mandataire" class="w-xl" value="Monsieur Sylvain MATIGNON / Propriétés-Privées.com">
+          de toute garde et responsabilité concernant les clés et accès remis.
+        </li>
+        <li>
+          Les Acquéreurs confirment avoir souscrit une assurance habitation prenant effet à la date de ce jour.
+        </li>
+      </ol>
+    </div>
+
+    <!-- MENTIONS RGPD COMPACTES -->
+    <div class="rgpd-text">
+      Les données personnelles recueillies font l'objet d'un traitement par SAS PROPRIETES-PRIVEES aux fins d'exécution et de preuve de la remise des clés dans le cadre du mandat susvisé. Conformément au RGPD et à la loi Informatique et Libertés, vous disposez d'un droit d'accès, de rectification et d'opposition auprès de Propriétés-Privées.com (www.cnil.fr).
+    </div>
+
+    <!-- EXEMPLAIRES, DATE, LIEU & SIGNATURES -->
+    <div class="exemplaires-row">
+      Fait en deux exemplaires originaux (dont un transmis à l'Office Notarial).
+    </div>
+
+    <div class="date-lieu-row">
+      <span>À</span>
+      <input type="text" name="fait_a" class="w-lg" value="Nontron">
+      <span>, le</span>
+      <input type="text" name="fait_le" class="w-md" placeholder="JJ/MM/AAAA">
+    </div>
+
+    <div class="signatures-grid">
+      <div class="sig-col">
+        <div class="sig-header">
+          L'Acquéreur <input type="text" name="sig_acq1_label" class="sig-name-input" placeholder="(Nom 1)">
+        </div>
+        <div class="sig-sub">Lu et approuvé, bon pour<br>réception des clés</div>
+        <div class="sig-pad"></div>
+      </div>
+
+      <div class="sig-col">
+        <div class="sig-header">
+          Le Mandataire <input type="text" name="sig_mandataire_label" class="sig-name-input" value="(Matignon)">
+        </div>
+        <div class="sig-sub">Lu et approuvé, bon pour<br>remise des clés</div>
+        <div class="sig-pad"></div>
+      </div>
+
+      <div class="sig-col">
+        <div class="sig-header">
+          L'Acquéreur <input type="text" name="sig_acq2_label" class="sig-name-input" placeholder="(Nom 2)">
+        </div>
+        <div class="sig-sub">Lu et approuvé, bon pour<br>réception des clés</div>
+        <div class="sig-pad"></div>
+      </div>
+    </div>
+
+    <!-- PIED DE PAGE -->
+    <div class="footer-doc">
+      <span id="footerSummary">Attestation de remise des clés - Propriétés-Privées.com</span>
+      <span>Page 1 sur 1</span>
+    </div>
+  </div>
+</div>
+
+</form>
+
+<script src="app.js"></script>
+</body>
+</html>
