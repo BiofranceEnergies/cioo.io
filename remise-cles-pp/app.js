@@ -1,5 +1,13 @@
 const STORAGE_KEY = 'pp_remise_cles_2026_v1';
 
+// Ajuste automatiquement la hauteur de tous les champs multi-lignes
+function autoResizeAllTextareas() {
+  document.querySelectorAll('textarea.auto-grow').forEach(ta => {
+    ta.style.height = 'auto';
+    ta.style.height = ta.scrollHeight + 'px';
+  });
+}
+
 // Affiche ou masque le 3e bloc de signature (2e acquéreur)
 function updateSignatureLayout() {
   const toggle = document.getElementById('toggleAcq2Sig');
@@ -78,6 +86,7 @@ function setFormData(data) {
 
   updateSignatureLayout();
   updateFooterSummary();
+  autoResizeAllTextareas();
   saveToLocalStorage();
 }
 
@@ -95,6 +104,7 @@ function loadFromLocalStorage() {
       setFormData(JSON.parse(raw));
     } else {
       updateSignatureLayout();
+      autoResizeAllTextareas();
     }
   } catch (e) {}
   updateFooterSummary();
@@ -134,13 +144,16 @@ function importJSON(event) {
 // Export HTML autonome figé avec les valeurs saisies (intègre CSS pour partage)
 async function exportStandaloneHTML() {
   const clone = document.documentElement.cloneNode(true);
-  const origInputs = document.querySelectorAll('input, textarea');
-  const cloneInputs = clone.querySelectorAll('input, textarea');
+  const origElements = document.querySelectorAll('input, textarea');
+  const cloneElements = clone.querySelectorAll('input, textarea');
 
-  origInputs.forEach((el, idx) => {
-    const target = cloneInputs[idx];
+  origElements.forEach((el, idx) => {
+    const target = cloneElements[idx];
     if (!target) return;
-    if (el.type === 'checkbox') {
+    if (el.tagName === 'TEXTAREA') {
+      target.textContent = el.value;
+      target.style.height = el.style.height;
+    } else if (el.type === 'checkbox') {
       if (el.checked) target.setAttribute('checked', 'checked');
       else target.removeAttribute('checked');
     } else {
@@ -201,6 +214,7 @@ function resetForm() {
   const toggleAcq2 = document.getElementById('toggleAcq2Sig');
   if (toggleAcq2) toggleAcq2.checked = false;
   updateSignatureLayout();
+  autoResizeAllTextareas();
   localStorage.removeItem(STORAGE_KEY);
   updateFooterSummary();
 }
@@ -210,11 +224,14 @@ document.addEventListener('DOMContentLoaded', () => {
   loadFromLocalStorage();
   const form = document.getElementById('remiseClesForm');
   form.addEventListener('input', () => {
+    autoResizeAllTextareas();
     updateFooterSummary();
     saveToLocalStorage();
   });
   form.addEventListener('change', () => {
+    autoResizeAllTextareas();
     updateFooterSummary();
     saveToLocalStorage();
   });
+  window.addEventListener('resize', autoResizeAllTextareas);
 });
