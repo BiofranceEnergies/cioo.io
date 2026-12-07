@@ -15,8 +15,8 @@ body {
   font-family: 'Segoe UI', Calibri, Arial, Helvetica, sans-serif;
   background-color: #d6d9de;
   color: var(--text-main);
-  font-size: 9.5pt;
-  line-height: 1.34;
+  font-size: 9.8pt;
+  line-height: 1.4;
   padding-top: 56px;
   padding-bottom: 40px;
 }
@@ -116,7 +116,7 @@ body {
   min-height: 297mm;
   background: #ffffff;
   margin: 14px auto;
-  padding: 9mm 13mm 9mm 12mm;
+  padding: 10mm 14mm 10mm 13mm;
   box-shadow: 0 4px 18px rgba(0,0,0,0.18);
   position: relative;
   display: flex;
@@ -146,7 +146,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   gap: 10px;
 }
 
@@ -157,7 +157,7 @@ body {
 }
 
 .pp-logo-img {
-  max-height: 54px;
+  max-height: 56px;
   width: auto;
   display: block;
   object-fit: contain;
@@ -169,7 +169,7 @@ body {
 }
 
 .doc-title-box h1 {
-  font-size: 14.5pt;
+  font-size: 15pt;
   font-weight: 800;
   color: #111;
   letter-spacing: 0.4px;
@@ -183,7 +183,7 @@ body {
 }
 
 .fnaim-logo-img {
-  max-height: 44px;
+  max-height: 46px;
   width: auto;
   display: block;
   object-fit: contain;
@@ -191,12 +191,12 @@ body {
 
 /* ================= MENTIONS LÉGALES AGENCE ================= */
 .agency-legal {
-  font-size: 7.2pt;
-  line-height: 1.26;
+  font-size: 7.3pt;
+  line-height: 1.28;
   text-align: justify;
   color: #222;
-  padding-bottom: 6px;
-  margin-bottom: 9px;
+  padding-bottom: 7px;
+  margin-bottom: 11px;
   border-bottom: 1.5px solid var(--pp-red);
 }
 
@@ -204,8 +204,8 @@ body {
 .dossier-box {
   border: 1.5px solid var(--pp-red);
   border-radius: 4px;
-  padding: 7px 10px;
-  margin-bottom: 10px;
+  padding: 9px 11px;
+  margin-bottom: 12px;
   background: #fdf8fa;
 }
 
@@ -213,7 +213,7 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
 }
 
 .dossier-line:last-child {
@@ -224,24 +224,24 @@ body {
   font-weight: 700;
   color: #111;
   white-space: nowrap;
-  min-width: 96px;
+  min-width: 98px;
 }
 
 /* ================= BLOCS DE TEXTE & LIGNES ================= */
 .block-text {
-  margin-bottom: 9px;
-  font-size: 9.3pt;
+  margin-bottom: 11px;
+  font-size: 9.6pt;
 }
 
 .soussigne-header {
   font-weight: 700;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
 }
 
 .soussigne-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   padding-left: 8px;
 }
 
@@ -264,20 +264,20 @@ body {
   display: flex;
   align-items: center;
   gap: 5px;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
   flex-wrap: wrap;
 }
 
 .paragraph-justify {
   text-align: justify;
-  line-height: 1.35;
-  margin-bottom: 5px;
+  line-height: 1.4;
+  margin-bottom: 6px;
 }
 
 /* ================= CHAMPS DE SAISIE ================= */
 input[type="text"] {
   font-family: inherit;
-  font-size: 9.2pt;
+  font-size: 9.5pt;
   color: #0b2e59;
   font-weight: 600;
   background: #f5f8fc;
@@ -295,56 +295,48 @@ input[type="text"]:focus {
 
 input.w-full { width: 100%; }
 input.w-flex { flex: 1; min-width: 90px; }
-input.w-md { width: 135px; }
-input.w-lg { width: 195px; }
-input.w-xl { width: 280px; }
+input.w-md { width: 140px; }
+input.w-lg { width: 200px; }
+input.w-xl { width: 285px; }
 
-/* ================= TABLEAU DES CLÉS ================= */
-.cles-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 6px 0 11px 0;
-  font-size: 9.2pt;
+/* ================= ENCADRÉ TROUSSEAU DE CLÉS ================= */
+.trousseau-box {
+  border: 1.5px solid #444;
+  border-left: 4px solid var(--pp-red);
+  border-radius: 4px;
+  padding: 10px 12px;
+  margin: 6px 0 14px 0;
+  background: #f8f9fb;
 }
 
-.cles-table td {
-  border: 1px solid #999;
-  padding: 5px 8px;
-  vertical-align: middle;
+.trousseau-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
 }
 
-.cles-table td.col-label {
-  width: 34%;
+.trousseau-line:last-child {
+  margin-bottom: 0;
+}
+
+.trousseau-line .lbl {
   font-weight: 700;
-  background: #f7f7f9;
   color: #111;
-}
-
-.cles-table td.col-qty {
-  width: 36%;
   white-space: nowrap;
-}
-
-.cles-table td.col-note {
-  width: 30%;
-}
-
-.input-qty {
-  width: 34px !important;
-  text-align: center;
-  font-weight: 700 !important;
+  min-width: 98px;
 }
 
 /* ================= DÉCLARATIONS DES ACQUÉREURS ================= */
 .declarations-box {
-  margin-bottom: 8px;
+  margin-bottom: 11px;
 }
 
 .declarations-title {
   font-weight: 800;
-  font-size: 9.6pt;
+  font-size: 9.8pt;
   color: #111;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
   text-decoration: underline;
   text-decoration-color: var(--pp-red);
   text-underline-offset: 3px;
@@ -353,35 +345,35 @@ input.w-xl { width: 280px; }
 .declarations-list {
   padding-left: 18px;
   text-align: justify;
-  font-size: 9.1pt;
-  line-height: 1.36;
+  font-size: 9.4pt;
+  line-height: 1.42;
 }
 
 .declarations-list li {
-  margin-bottom: 5px;
+  margin-bottom: 7px;
 }
 
 /* ================= RGPD & EXEMPLAIRES ================= */
 .rgpd-text {
-  font-size: 7pt;
-  line-height: 1.24;
+  font-size: 7.2pt;
+  line-height: 1.28;
   text-align: justify;
   color: #444;
-  margin-bottom: 7px;
+  margin-bottom: 9px;
 }
 
 .exemplaires-row {
-  font-size: 9pt;
+  font-size: 9.3pt;
   font-style: italic;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .date-lieu-row {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 10px;
-  font-size: 9.4pt;
+  margin-bottom: 12px;
+  font-size: 9.6pt;
   font-weight: 600;
 }
 
@@ -390,30 +382,30 @@ input.w-xl { width: 280px; }
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   gap: 10px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .signatures-grid.two-cols {
   grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  padding: 0 18px;
+  gap: 28px;
+  padding: 0 20px;
 }
 
 .sig-col {
   border: 1px solid #bbb;
   border-radius: 4px;
-  padding: 6px 8px;
+  padding: 8px 10px;
   text-align: center;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 112px;
+  min-height: 122px;
   background: #fafafa;
 }
 
 .sig-header {
   font-weight: 800;
-  font-size: 8.8pt;
+  font-size: 9pt;
   color: #111;
   margin-bottom: 3px;
   display: flex;
@@ -424,32 +416,32 @@ input.w-xl { width: 280px; }
 }
 
 .sig-name-input {
-  width: 96px !important;
+  width: 98px !important;
   text-align: center;
-  font-size: 8.5pt !important;
+  font-size: 8.8pt !important;
   font-weight: 700 !important;
 }
 
 .sig-sub {
-  font-size: 8pt;
-  line-height: 1.22;
+  font-size: 8.2pt;
+  line-height: 1.24;
   color: #333;
   margin-bottom: 4px;
 }
 
 .sig-pad {
   flex: 1;
-  min-height: 48px;
+  min-height: 54px;
 }
 
 /* ================= PIED DE PAGE ================= */
 .footer-doc {
   margin-top: auto;
-  padding-top: 5px;
+  padding-top: 6px;
   border-top: 1px solid #ccc;
   display: flex;
   justify-content: space-between;
-  font-size: 7.5pt;
+  font-size: 7.6pt;
   color: #555;
 }
 
@@ -486,7 +478,7 @@ body.read-only input[type="checkbox"] {
     min-height: 297mm;
     max-height: 297mm;
     margin: 0 !important;
-    padding: 8mm 12mm 8mm 11mm !important;
+    padding: 9mm 13mm 9mm 12mm !important;
     box-shadow: none !important;
     overflow: hidden;
   }
@@ -496,6 +488,9 @@ body.read-only input[type="checkbox"] {
   }
   .dossier-box {
     background: #fdf8fa !important;
+  }
+  .trousseau-box {
+    background: #f8f9fb !important;
   }
   .sig-col {
     background: #fff !important;
