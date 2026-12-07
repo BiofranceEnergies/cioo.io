@@ -1,7 +1,7 @@
 const STORAGE_KEY = 'pp_etat_des_lieux_2026_v1';
 
 // Ajuste automatiquement la hauteur de tous les champs multi-lignes
-function autoResizeAllTextareas() {
+function autoResizeAllTextareas() { 
   document.querySelectorAll('textarea.auto-grow').forEach(ta => {
     ta.style.height = 'auto';
     ta.style.height = ta.scrollHeight + 'px';
