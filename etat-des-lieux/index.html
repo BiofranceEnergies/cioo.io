@@ -71,7 +71,7 @@
 
       <div class="dossier-line">
         <span class="lbl">Adresse :</span>
-        <input type="text" name="bien_adresse" class="w-flex" placeholder="Numéro, rue ou lieu-dit">
+        <textarea name="bien_adresse" rows="1" class="w-flex auto-grow" placeholder="Numéro, rue ou lieu-dit"></textarea>
       </div>
       <div class="dossier-row-2col">
         <div class="dossier-line" style="width: 38%;">
@@ -109,20 +109,20 @@
         <tbody>
           <tr>
             <td class="cell-bold">Eau</td>
-            <td><input type="text" name="compteur_eau_num" class="w-full" placeholder="N° compteur eau"></td>
-            <td><input type="text" name="compteur_eau_releve" class="w-full" placeholder="Index m³ / chiffres noirs et rouges"></td>
+            <td><textarea name="compteur_eau_num" rows="1" class="w-full auto-grow" placeholder="N° compteur eau"></textarea></td>
+            <td><textarea name="compteur_eau_releve" rows="1" class="w-full auto-grow" placeholder="Index m³ / chiffres noirs et rouges"></textarea></td>
           </tr>
           <tr>
             <td class="cell-bold">Électricité</td>
-            <td><input type="text" name="compteur_elec_num" class="w-full" placeholder="N° série Linky / PRM"></td>
-            <td><input type="text" name="compteur_elec_releve" class="w-full" placeholder="Index Base ou HC / HP (kWh)"></td>
+            <td><textarea name="compteur_elec_num" rows="1" class="w-full auto-grow" placeholder="N° série Linky / PRM"></textarea></td>
+            <td><textarea name="compteur_elec_releve" rows="1" class="w-full auto-grow" placeholder="Index Base ou HC / HP (kWh)"></textarea></td>
           </tr>
           <tr>
             <td class="cell-bold">
-              <input type="text" name="compteur_autre_libelle" class="w-full" value="Autre (Gaz / Fioul / Cuve)" style="font-weight:700; color:#111;">
+              <textarea name="compteur_autre_libelle" rows="1" class="w-full auto-grow" style="font-weight:700; color:#111;">Autre (Gaz / Fioul / Cuve)</textarea>
             </td>
-            <td><input type="text" name="compteur_autre_num" class="w-full" placeholder="Référence éventuelle"></td>
-            <td><input type="text" name="compteur_autre_releve" class="w-full" placeholder="Index ou niveau"></td>
+            <td><textarea name="compteur_autre_num" rows="1" class="w-full auto-grow" placeholder="Référence éventuelle"></textarea></td>
+            <td><textarea name="compteur_autre_releve" rows="1" class="w-full auto-grow" placeholder="Index ou niveau"></textarea></td>
           </tr>
         </tbody>
       </table>
