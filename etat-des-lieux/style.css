@@ -253,6 +253,8 @@ textarea {
 textarea.auto-grow {
   resize: none;
   overflow: hidden;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   line-height: 1.3;
   min-height: 21px;
   display: block;
@@ -287,6 +289,7 @@ input.w-md { width: 135px; }
 
 .data-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 9.1pt;
 }
