@@ -95,7 +95,7 @@
         </label>
       </div>
 
-      <div class="paragraph-justify" style="margin-top:6px;">
+      <div class="paragraph-justify" style="margin-top:8px;">
         Agissant en qualité d'Acquéreur(s) du bien immobilier désigné ci-dessus,
       </div>
 
@@ -114,75 +114,21 @@
       <div class="line-row">
         <span>l'ensemble des clés et accès du bien situé au</span>
         <input type="text" name="bien_adresse_courte" class="w-flex" placeholder="Adresse et commune du bien">
-        <span>, détaillé comme suit :</span>
+        <span>, à savoir :</span>
       </div>
     </div>
 
-    <!-- TABLEAU DÉTAILLÉ DES CLÉS ET ACCÈS -->
-    <table class="cles-table">
-      <tbody>
-        <tr>
-          <td class="col-label">Porte d'entrée principale :</td>
-          <td class="col-qty">
-            <input type="text" name="cle_entree_nb" class="input-qty">
-            <span>clé(s)</span>
-          </td>
-          <td class="col-note">
-            <input type="text" name="cle_entree_note" class="w-full" placeholder="Précisions éventuelles...">
-          </td>
-        </tr>
-        <tr>
-          <td class="col-label">Porte de service / sous-sol :</td>
-          <td class="col-qty">
-            <input type="text" name="cle_service_nb" class="input-qty">
-            <span>clé(s)</span>
-          </td>
-          <td class="col-note">
-            <input type="text" name="cle_service_note" class="w-full">
-          </td>
-        </tr>
-        <tr>
-          <td class="col-label">Garage(s) :</td>
-          <td class="col-qty">
-            <input type="text" name="cle_garage_nb" class="input-qty">
-            <span>clé(s) /</span>
-            <input type="text" name="cle_garage_tel_nb" class="input-qty">
-            <span>télécommande(s)</span>
-          </td>
-          <td class="col-note">
-            <input type="text" name="cle_garage_note" class="w-full">
-          </td>
-        </tr>
-        <tr>
-          <td class="col-label">Portail / portillon :</td>
-          <td class="col-qty">
-            <input type="text" name="cle_portail_nb" class="input-qty">
-            <span>clé(s) /</span>
-            <input type="text" name="cle_portail_tel_nb" class="input-qty">
-            <span>télécommande(s)</span>
-          </td>
-          <td class="col-note">
-            <input type="text" name="cle_portail_note" class="w-full">
-          </td>
-        </tr>
-        <tr>
-          <td class="col-label">Boîte aux lettres :</td>
-          <td class="col-qty">
-            <input type="text" name="cle_bal_nb" class="input-qty">
-            <span>clé(s)</span>
-          </td>
-          <td class="col-note">
-            <input type="text" name="cle_bal_note" class="w-full">
-          </td>
-        </tr>
-        <tr>
-          <td class="col-label">Autres (dépendances, codes, notices, etc.) :</td>
-          <td class="col-qty" colspan="2">
-            <input type="text" name="cle_autres_detail" class="w-full" placeholder="Dépendances, digicode, notices...">
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <!-- ENCADRÉ TROUSSEAU DE CLÉS -->
+    <div class="trousseau-box">
+      <div class="trousseau-line">
+        <span class="lbl">Objet remis :</span>
+        <input type="text" name="trousseau_detail" class="w-flex" value="Trousseau de clés remis en l'état par le vendeur">
+      </div>
+      <div class="trousseau-line">
+        <span class="lbl">Observations :</span>
+        <input type="text" name="trousseau_observations" class="w-flex" placeholder="Télécommandes, badges, codes ou précisions éventuelles (facultatif)">
+      </div>
+    </div>
 
     <!-- DÉCLARATIONS DES ACQUÉREURS -->
     <div class="declarations-box">
