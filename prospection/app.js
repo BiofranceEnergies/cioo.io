@@ -295,7 +295,7 @@ async function renderMap(list) {
                 ${imgTag}
                 <div class="map-popup-body">
                     <div class="map-popup-header">
-                        <span class="map-popup-ref">${escapeHtml(p.agence || p.sourceSheet)}</span>
+                        <span class="map-popup-ref">${escapeHtml(p.agence || p.sourceSheet)} • Réf. ${escapeHtml(p.ref)}</span>
                         <span class="map-popup-price">${formatCurrency(p.price)}</span>
                     </div>
                     <div class="map-popup-title">${escapeHtml(p.type)} — ${p.surface} m² (${p.rooms} ch.)</div>
@@ -415,7 +415,7 @@ async function loadData() {
 
             return {
                 ...item,
-                multiAgences: [...new Set(peers.map(p => `${p.agence || p.sourceSheet} (${formatCurrency(p.price)})`))],
+                multiAgences: [...new Set(peers.map(p => `${p.agence || p.sourceSheet} (Réf. ${p.ref} — ${formatCurrency(p.price)})`))],
                 conflictAddresses: [...new Set(peers.map(p => p.address).filter(a => a && a.toLowerCase() !== (item.address || "").toLowerCase()))]
             };
         });
@@ -485,7 +485,7 @@ function getFilteredList() {
         if (state.agence !== "ALL" && p.agence !== state.agence) return false;
         if (state.maxPrice !== null && p.price > state.maxPrice) return false;
         if (state.search) {
-            const haystack = `${p.communeLabel} ${p.commune} ${p.cp} ${p.address} ${p.agence} ${p.type} ${p.desc} ${p.note} ${p.briefing}`.toLowerCase();
+            const haystack = `${p.ref} ${p.communeLabel} ${p.commune} ${p.cp} ${p.address} ${p.agence} ${p.type} ${p.desc} ${p.note} ${p.briefing}`.toLowerCase();
             if (!haystack.includes(state.search)) return false;
         }
         return true;
@@ -565,6 +565,8 @@ function renderTable(list) {
             ? `<img src="${imgUrl}" alt="" class="thumb-mini" loading="lazy" onclick="openPhotoZoom('${escapeAttr(imgUrl)}')" title="Cliquer pour agrandir la photo" onerror="handleImageError(this, '${escapeAttr(p.ref)}')"><div class="thumb-placeholder" style="display:none;">🏠 Annonce retirée</div>`
             : `<div class="thumb-placeholder">🏠 Annonce retirée</div>`;
 
+        const refHtml = `<span class="ref-badge">Réf. ${escapeHtml(p.ref)}</span>`;
+
         const isVeryOldDpe = p.dpeAgeDays !== null && p.dpeAgeDays > 730;
         const addressHtml = p.address
             ? `<div class="address-pill">📍 ${escapeHtml(p.address)}${isVeryOldDpe ? `<span class="address-dpe-date" style="color:#b45309;">⚠️ DPE &gt; 2 ans (à confirmer)</span>` : ""}</div>`
@@ -592,7 +594,7 @@ function renderTable(list) {
 
         tr.innerHTML = `
             <td class="col-tour">${tourCellHtml}</td>
-            <td><div class="cell-ref-wrap">${thumbHtml}<div class="ref-meta-line"><span class="agence-name">${escapeHtml(p.agence || p.sourceSheet)}</span></div></div></td>
+            <td><div class="cell-ref-wrap">${thumbHtml}<div class="ref-meta-line">${refHtml}<span class="agence-name">${escapeHtml(p.agence || p.sourceSheet)}</span></div></div></td>
             <td class="cell-location"><div class="commune-title">${escapeHtml(p.cp)} ${escapeHtml(p.communeLabel)}</div>${addressHtml}</td>
             <td class="cell-desc"><div class="bien-type">${escapeHtml(p.type)}</div><div class="bien-desc-text" title="${escapeAttr(p.desc)}">${escapeHtml(p.desc)}</div>${multiAgenceHtml}${alertNoteHtml}${briefingHtml}</td>
             <td class="cell-specs"><div>📐 ${p.surface} m² (${p.rooms} ch.)</div><div>🌳 ${formatNumber(p.land)} m²</div><span class="dpe-badge dpe-${dpeLetter}">DPE ${escapeHtml(p.dpe)}</span></td>
