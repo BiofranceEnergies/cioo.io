@@ -1323,7 +1323,7 @@ async function exportSnapshotHtml() {
 
     const a = document.createElement("a");
     a.href = url;
-    a.download = `Observatoire_DVF_${communeSlug}_Ref-${refSlug}.html`;
+   a.download = `Observatoire_DVF_${communeSlug}.html`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
