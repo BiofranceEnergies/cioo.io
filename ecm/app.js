@@ -14,7 +14,9 @@ const DVF_BASSIN_DATA = {
 
 let propertiesData = [];
 const brokenImageRefs = new Set();
-const excludedRefs = new Set(); // Références décochées manuellement par l'utilisateur
+const excludedRefs = new Set(); // Références décochées manuellement ou automatiquement (doublons)
+const autoDuplicateRefs = new Set(); // Références détectées comme doublons multi-agences
+const userOverriddenRefs = new Set(); // Références dont l'utilisateur a forcé l'inclusion manuellement
 
 let leafletMap = null;
 let markersLayer = null;
@@ -82,6 +84,54 @@ window.openPhotoZoom = function(url) {
     }
 };
 
+function normalizeCommune(str) {
+    return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+}
+
+function applyAutoDuplicateExclusions() {
+    autoDuplicateRefs.clear();
+    const validProps = propertiesData.filter(p => !/\bdoublon\b/i.test(p.desc || ""));
+
+    for (let i = 0; i < validProps.length; i++) {
+        const p1 = validProps[i];
+        const land1 = Number(p1.land) || 0;
+        const surf1 = Number(p1.surface) || 0;
+        const comm1 = normalizeCommune(p1.commune);
+
+        if (land1 < 600 || !comm1) continue;
+
+        for (let j = i + 1; j < validProps.length; j++) {
+            const p2 = validProps[j];
+            const land2 = Number(p2.land) || 0;
+            const surf2 = Number(p2.surface) || 0;
+            const comm2 = normalizeCommune(p2.commune);
+
+            if (comm1 === comm2 && land1 === land2 && Math.abs(surf1 - surf2) <= 10) {
+                let duplicateToExclude = null;
+
+                if (String(p1.ref) === String(appState.selectedTargetRef)) {
+                    duplicateToExclude = p2;
+                } else if (String(p2.ref) === String(appState.selectedTargetRef)) {
+                    duplicateToExclude = p1;
+                } else {
+                    duplicateToExclude = (p1.price <= p2.price) ? p2 : p1;
+                }
+
+                const dupKey = String(duplicateToExclude.ref);
+                autoDuplicateRefs.add(dupKey);
+
+                if (!userOverriddenRefs.has(dupKey)) {
+                    excludedRefs.add(dupKey);
+                }
+            }
+        }
+    }
+}
+
 async function loadPropertiesFromSheets() {
     const statusEl = document.getElementById("sync-status");
     if (statusEl) statusEl.textContent = "Synchronisation Google Sheets...";
@@ -97,6 +147,7 @@ async function loadPropertiesFromSheets() {
             appState.selectedTargetRef = defaultTarget.ref;
             appState.simulatedPrice = defaultTarget.price;
 
+            applyAutoDuplicateExclusions();
             populateTargetDropdown();
             updateScopeUI();
             renderAll();
@@ -132,6 +183,7 @@ function initFilters() {
 
     if (btnSelectAll) {
         btnSelectAll.addEventListener("click", () => {
+            excludedRefs.forEach(ref => userOverriddenRefs.add(ref));
             excludedRefs.clear();
             renderAll();
         });
@@ -220,8 +272,10 @@ window.togglePropertyInclusion = function(ref, event) {
 
     if (excludedRefs.has(key)) {
         excludedRefs.delete(key);
+        userOverriddenRefs.add(key);
     } else {
         excludedRefs.add(key);
+        userOverriddenRefs.delete(key);
     }
     renderAll();
 };
@@ -311,6 +365,7 @@ function initImmometreControls() {
 function selectTargetProperty(ref) {
     appState.selectedTargetRef = ref;
     excludedRefs.delete(String(ref)); // Le bien analysé est toujours inclus
+    applyAutoDuplicateExclusions();
     const target = propertiesData.find(p => p.ref === ref);
     appState.simulatedPrice = target ? target.price : null;
     const select = document.getElementById("target-select");
@@ -646,7 +701,7 @@ function isNonResidential(prop) {
     return t.includes("commercial") || t.includes("tertiaire") || t.includes("terrain") || t.includes("immeuble");
 }
 
-// Tous les biens passant les filtres (y compris ceux décochés manuellement, pour affichage grisé)
+// Tous les biens passant les filtres (y compris ceux décochés manuellement ou automatiquement, pour affichage grisé)
 function getCandidateProperties() {
     const dpeRank = { "A": 1, "B": 2, "C": 3, "D": 4, "E": 5, "F": 6, "G": 7 };
     const duplicateRefsOfTarget = getTargetDuplicateRefs();
@@ -778,7 +833,6 @@ function renderImmometre(target, pool) {
 
     const competitors = pool.filter(p => p.ref !== target.ref);
 
-    // Bornes Min et Max calibrées sur le prix nécessaire pour atteindre le concurrent le moins cher au m² et le plus cher au m²
     const compSqms = competitors.map(c => c.sqmPrice).filter(v => v > 0);
     const minCompSqm = compSqms.length > 0 ? Math.min(...compSqms) : Math.round(target.sqmPrice * 0.70);
     const maxCompSqm = compSqms.length > 0 ? Math.max(...compSqms) : Math.round(target.sqmPrice * 1.15);
@@ -822,7 +876,6 @@ function renderImmometre(target, pool) {
     const cheaperSqmCount = competitors.filter(c => c.sqmPrice < target.sqmPrice).length;
     const pricierSqmCount = competitors.filter(c => c.sqmPrice >= target.sqmPrice).length;
 
-    // Aiguille synchronisée à 100 % avec la position du curseur (0% = -85° vert, 50% = 0°, 100% = +85° rouge)
     const sliderRatio = (sliderMax > sliderMin) ? ((clampedPrice - sliderMin) / (sliderMax - sliderMin)) : 0.5;
     const angleDeg = -85 + (sliderRatio * 170);
     if (needleEl) {
@@ -1145,6 +1198,7 @@ function renderProperties(candidateList = null) {
     list.forEach(rawProp => {
         const isTarget = rawProp.ref === appState.selectedTargetRef;
         const isExcluded = !isTarget && excludedRefs.has(String(rawProp.ref));
+        const isAutoDup = !isTarget && autoDuplicateRefs.has(String(rawProp.ref));
         const prop = isTarget ? getEffectiveTarget(rawProp) : rawProp;
 
         const card = document.createElement("div");
@@ -1173,6 +1227,10 @@ function renderProperties(candidateList = null) {
             ? `<a href="${prop.agencyLink}" target="_blank" rel="noopener noreferrer" class="agency-link-btn" title="Voir l'annonce sur le site de l'agence" onclick="event.stopPropagation()">🌐 Annonce agence ↗</a>`
             : "";
 
+        const dupBadgeMarkup = isAutoDup
+            ? `<span class="ref-badge" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;" title="Même commune et même surface de terrain qu'une autre annonce moins chère">⚠️ Doublon multi-agence</span>`
+            : "";
+
         const targetBadgeMarkup = isTarget 
             ? `<span class="target-indicator-badge">${prop.isSimulated ? "🎯 Bien analysé (Simulé)" : "🎯 Bien analysé"}</span>` 
             : "";
@@ -1192,6 +1250,7 @@ function renderProperties(candidateList = null) {
                 <div class="card-top">
                     <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
                         ${agencyMarkup}
+                        ${dupBadgeMarkup}
                     </div>
                 </div>
                 <div>
