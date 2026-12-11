@@ -1,6 +1,6 @@
 /**
 - OBSERVATOIRE IMMOBILIER & DVF (IMMO-MÈTRE + GRILLE + CARTE IGN + SÉLECTION À LA CARTE)
-- Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
+- Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert 
  */
 
 const GOOGLE_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbzN6ClYq7pAmRDkDZq3IIBbYcSFcDvepkT-X-G4145lmlvr36KzGpnoYZMdu87VqGB54g/exec";
