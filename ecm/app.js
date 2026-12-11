@@ -1,6 +1,6 @@
 /**
 - OBSERVATOIRE IMMOBILIER & DVF (IMMO-MÈTRE + GRILLE + CARTE IGN + SÉLECTION À LA CARTE)
-- Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert 
+- Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
  */
 
 const GOOGLE_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbzN6ClYq7pAmRDkDZq3IIBbYcSFcDvepkT-X-G4145lmlvr36KzGpnoYZMdu87VqGB54g/exec";
@@ -1169,10 +1169,6 @@ function renderProperties(candidateList = null) {
                  <span class="dpe-badge dpe-${prop.dpe.charAt(0)} card-dpe-overlay">DPE ${prop.dpe}</span>
                </div>`;
 
-        const refMarkup = prop.driveLink 
-            ? `<a href="${prop.driveLink}" target="_blank" rel="noopener noreferrer" class="ref-badge drive-link" title="Ouvrir la fiche Drive / PDF" onclick="event.stopPropagation()">📄 Fiche PDF</a>`
-            : "";
-
         const agencyMarkup = prop.agencyLink 
             ? `<a href="${prop.agencyLink}" target="_blank" rel="noopener noreferrer" class="agency-link-btn" title="Voir l'annonce sur le site de l'agence" onclick="event.stopPropagation()">🌐 Annonce agence ↗</a>`
             : "";
@@ -1195,7 +1191,6 @@ function renderProperties(candidateList = null) {
             <div class="card-body">
                 <div class="card-top">
                     <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
-                        ${refMarkup}
                         ${agencyMarkup}
                     </div>
                 </div>
@@ -1253,7 +1248,6 @@ async function exportSnapshotHtml() {
     const communeSlug = (target ? target.commune : "Secteur-Nontron")
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "");
-    const refSlug = target ? target.ref : "ECM";
 
     let inlineCss = "";
     try {
@@ -1323,7 +1317,7 @@ async function exportSnapshotHtml() {
 
     const a = document.createElement("a");
     a.href = url;
-   a.download = `Observatoire_DVF_${communeSlug}.html`;
+    a.download = `Observatoire_DVF_${communeSlug}.html`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
