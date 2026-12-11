@@ -579,7 +579,7 @@ async function renderMap(candidateList) {
                 ${imgTag}
                 <div class="map-popup-body">
                     <div class="map-popup-header">
-                        <span class="map-popup-ref">${isTarget ? "🎯 Bien analysé" : escapeHtml(p.commune)}</span>
+                        <span class="map-popup-ref">${isTarget ? "🎯 " : ""}Réf. ${escapeHtml(p.ref)}</span>
                         <span class="map-popup-price">${formatCurrency(p.price)}</span>
                     </div>
                     <div class="map-popup-title">${escapeHtml(p.type)} — ${formatNumber(p.sqmPrice)} €/m²</div>
@@ -669,7 +669,7 @@ function populateTargetDropdown() {
     propertiesData.forEach(p => {
         const opt = document.createElement("option");
         opt.value = p.ref;
-        opt.textContent = `${p.type} — ${p.commune} (${formatCurrency(p.price)})`;
+        opt.textContent = `Réf. ${p.ref} — ${p.type} à ${p.commune} (${formatCurrency(p.price)})`;
         if (p.ref === appState.selectedTargetRef) {
             opt.selected = true;
         }
@@ -1071,7 +1071,7 @@ function renderCompetitiveSummary(target, pool) {
         return `
             <div class="threat-card" onclick="selectPropertyFromSummary('${c.ref}')" title="Cliquer pour analyser ce bien">
                 <div class="threat-header">
-                    <span class="threat-ref">📍 ${c.commune}</span>
+                    <span class="threat-ref">Réf. ${c.ref} — ${c.commune}</span>
                     <span class="threat-price">${formatCurrency(c.price)} <small>(${priceDeltaStr})</small></span>
                 </div>
                 <div class="threat-title">${c.type} — ${formatNumber(c.sqmPrice)} €/m² • DPE ${c.dpe}</div>
@@ -1223,6 +1223,8 @@ function renderProperties(candidateList = null) {
                  <span class="dpe-badge dpe-${prop.dpe.charAt(0)} card-dpe-overlay">DPE ${prop.dpe}</span>
                </div>`;
 
+        const refMarkup = `<span class="ref-badge">Réf. ${escapeHtml(prop.ref)}</span>`;
+
         const agencyMarkup = prop.agencyLink 
             ? `<a href="${prop.agencyLink}" target="_blank" rel="noopener noreferrer" class="agency-link-btn" title="Voir l'annonce sur le site de l'agence" onclick="event.stopPropagation()">🌐 Annonce agence ↗</a>`
             : "";
@@ -1249,6 +1251,7 @@ function renderProperties(candidateList = null) {
             <div class="card-body">
                 <div class="card-top">
                     <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
+                        ${refMarkup}
                         ${agencyMarkup}
                         ${dupBadgeMarkup}
                     </div>
