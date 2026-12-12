@@ -33,6 +33,7 @@
         <section class="filters-card">
             <div class="quick-pills-row" id="quick-mode-pills">
                 <button type="button" class="quick-pill active" data-mode="TERRAIN_READY">📍 Prêts pour le terrain (adresse + hors PI)</button>
+                <button type="button" class="quick-pill" data-mode="SWEET_SPOT">🎯 Cœur de cible (115k – 165k)</button>
                 <button type="button" class="quick-pill" data-mode="PRICE_DROP">📉 Baisses de prix</button>
                 <button type="button" class="quick-pill" data-mode="OLD_DPE">⏳ DPE +6 mois (mandats longs)</button>
                 <button type="button" class="quick-pill" data-mode="NO_ADDRESS">🔍 Sans adresse (repérage photo)</button>
@@ -60,8 +61,13 @@
                 </div>
 
                 <div class="filter-group">
+                    <label for="filter-min-price">Budget min (€)</label>
+                    <input type="number" id="filter-min-price" class="custom-input" placeholder="Ex: 115000" step="5000" min="0">
+                </div>
+
+                <div class="filter-group">
                     <label for="filter-max-price">Budget max (€)</label>
-                    <input type="number" id="filter-max-price" class="custom-input" placeholder="Ex: 250000" step="10000" min="0">
+                    <input type="number" id="filter-max-price" class="custom-input" placeholder="Ex: 165000" step="5000" min="0">
                 </div>
             </div>
 
