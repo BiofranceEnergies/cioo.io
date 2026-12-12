@@ -82,6 +82,7 @@ window.saveDpeContact = function(id) {
 
     const params = new URLSearchParams({
         action: "addDpeLead",
+        leadStatus: "FOUND",
         ref: item.id,
         cp: item.cp,
         commune: item.commune,
@@ -97,7 +98,37 @@ window.saveDpeContact = function(id) {
     fetch(`${GOOGLE_SHEETS_BASE_URL}?${params.toString()}`, { mode: "no-cors" }).catch(() => {});
 
     item.isSavedLead = true;
+    item.isPbNotFound = false;
     item.leadLabel = `👤 ${contactName.trim()}${contactPhone.trim() ? " — " + contactPhone.trim() : ""}`;
+
+    populateCommuneSelect();
+    renderAll();
+};
+
+window.markDpeNotFound = function(id) {
+    const item = allDpes.find(d => d.id === id);
+    if (!item) return;
+
+    const params = new URLSearchParams({
+        action: "addDpeLead",
+        leadStatus: "NOT_FOUND",
+        ref: item.id,
+        cp: item.cp,
+        commune: item.commune,
+        surface: item.surface || "",
+        dpe: item.dpe || "NC",
+        ges: item.ges || "NC",
+        address: item.address,
+        dateDpe: item.dateFr,
+        contactName: "Introuvable (PagesBlanches)",
+        contactPhone: ""
+    });
+
+    fetch(`${GOOGLE_SHEETS_BASE_URL}?${params.toString()}`, { mode: "no-cors" }).catch(() => {});
+
+    item.isSavedLead = true;
+    item.isPbNotFound = true;
+    item.leadLabel = "🚫 Introuvable sur PagesBlanches";
 
     populateCommuneSelect();
     renderAll();
@@ -304,9 +335,14 @@ async function loadAllSources() {
                 (normAddr.length > 6 && l.normAddr.length > 6 && (l.normAddr.includes(normAddr) || normAddr.includes(l.normAddr)))
             );
 
+            const isPbNotFound = Boolean(savedLead && savedLead.contactName.toLowerCase().includes("introuvable"));
             let leadLabel = "";
-            if (savedLead && savedLead.contactName) {
-                leadLabel = `👤 ${savedLead.contactName}${savedLead.contactPhone ? " — " + savedLead.contactPhone : ""}`;
+            if (savedLead) {
+                if (isPbNotFound) {
+                    leadLabel = "🚫 Introuvable sur PagesBlanches";
+                } else if (savedLead.contactName) {
+                    leadLabel = `👤 ${savedLead.contactName}${savedLead.contactPhone ? " — " + savedLead.contactPhone : ""}`;
+                }
             }
 
             allDpes.push({
@@ -327,6 +363,7 @@ async function loadAllSources() {
                 chauffage,
                 isListedInEcm,
                 isSavedLead: Boolean(savedLead),
+                isPbNotFound,
                 leadLabel
             });
         }
@@ -437,6 +474,8 @@ async function renderTable(list) {
         let statusBadge = "";
         if (item.isListedInEcm) {
             statusBadge = `<span class="status-pill status-listed">📋 Déjà en annonce (ECM)</span>`;
+        } else if (item.isPbNotFound) {
+            statusBadge = `<span class="status-pill" style="background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;">🚫 Introuvable sur PB</span>`;
         } else if (item.isSavedLead) {
             statusBadge = `<span class="status-pill" style="background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;">🎯 Prospect enregistré</span>`;
         } else {
@@ -444,7 +483,7 @@ async function renderTable(list) {
         }
 
         const leadNoteHtml = item.leadLabel
-            ? `<div style="margin-top:4px;font-size:0.75rem;font-weight:700;color:#1e3a8a;background:#eff6ff;padding:2px 6px;border-radius:5px;border:1px solid #bfdbfe;">${escapeHtml(item.leadLabel)}</div>`
+            ? `<div style="margin-top:4px;font-size:0.75rem;font-weight:700;color:${item.isPbNotFound ? "#475569" : "#1e3a8a"};background:${item.isPbNotFound ? "#f1f5f9" : "#eff6ff"};padding:2px 6px;border-radius:5px;border:1px solid ${item.isPbNotFound ? "#cbd5e1" : "#bfdbfe"};">${escapeHtml(item.leadLabel)}</div>`
             : "";
 
         tr.innerHTML = `
@@ -480,7 +519,8 @@ async function renderTable(list) {
                     <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action btn-gps">🗺️ GPS</a>
                     <a id="${svBtnId}" href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action" style="background:#0284c7;color:#fff;">👁️ Street View</a>
                     <a href="${pbUrl}" target="_blank" rel="noopener noreferrer" class="btn-action" style="background:#fef3c7;color:#92400e;border-color:#fde68a;" title="Rechercher le nom de l'occupant sur PagesBlanches">📇 Nom / Annuaire</a>
-                    <button type="button" class="btn-action" style="background:#dcfce7;color:#15803d;border-color:#86efac;" onclick="saveDpeContact('${escapeAttr(item.id)}')" title="Enregistrer le nom et le téléphone dans l'onglet Prospection DPE">➕ Enregistrer Nom/Tél</button>
+                    <button type="button" class="btn-action" style="background:#dcfce7;color:#15803d;border-color:#86efac;" onclick="saveDpeContact('${escapeAttr(item.id)}')" title="Enregistrer le nom et le téléphone trouvés sur PagesBlanches">➕ Enregistrer Nom/Tél</button>
+                    <button type="button" class="btn-action" style="background:#f1f5f9;color:#475569;border-color:#cbd5e1;" onclick="markDpeNotFound('${escapeAttr(item.id)}')" title="Marquer comme déjà vérifié mais introuvable sur PagesBlanches">🚫 Introuvable (PB)</button>
                     <button type="button" class="btn-action btn-copy-mini" onclick="copyAddress(this, '${escapeAttr(item.address)}')">📋 Copier</button>
                 </div>
             </td>
