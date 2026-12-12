@@ -19,7 +19,7 @@
       height: 297mm;
       margin: 0 auto;
       background-color: #ffffff;
-      padding: 14mm 20mm 14mm 20mm;
+      padding: 15mm 20mm;
       box-shadow: 0 0 12px rgba(0, 0, 0, 0.4);
       box-sizing: border-box;
       display: flex;
@@ -31,23 +31,22 @@
     .header-table {
       width: 100%;
       border-collapse: collapse;
-      border-bottom: 2px solid #e61653;
+      border-bottom: 2.5px solid #e61653;
       padding-bottom: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
     .sender-name {
-      font-size: 14pt;
-      font-weight: bold;
+      font-size: 14.5pt;
+      font-weight: 800;
       color: #1e293b;
     }
     .sender-info {
       font-size: 9.5pt;
       color: #475569;
-      line-height: 1.35;
       margin-top: 2px;
     }
     .sender-tagline {
-      font-size: 9pt;
+      font-size: 9.2pt;
       font-weight: bold;
       color: #e61653;
       margin-top: 2px;
@@ -61,13 +60,13 @@
 
     /* Destinataire */
     .recipient-box {
-      width: 56%;
+      width: 55%;
       margin-left: auto;
-      background-color: #f8fafc;
+      background-color: #fdf2f4;
       border-left: 4px solid #e61653;
       padding: 10px 14px;
-      margin-bottom: 18px;
-      border-radius: 0 4px 4px 0;
+      margin-bottom: 20px;
+      border-radius: 0 6px 6px 0;
     }
     .recipient-title {
       font-weight: bold;
@@ -80,86 +79,92 @@
       margin-top: 2px;
     }
 
-    /* Accroche sobre ardoise */
+    /* Bannière dynamique */
     .hero-banner {
       background-color: #1e293b;
       color: #ffffff;
-      padding: 14px 18px;
-      border-radius: 6px;
-      border-bottom: 3px solid #e61653;
-      margin-bottom: 18px;
+      padding: 16px 20px;
+      border-radius: 8px;
+      border-bottom: 4px solid #e61653;
+      margin-bottom: 20px;
       text-align: center;
     }
     .hero-title {
-      font-size: 12pt;
+      font-size: 12.5pt;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.4px;
-      margin-bottom: 5px;
+      margin-bottom: 6px;
+    }
+    .hero-title span {
+      color: #ff4d7d;
     }
     .hero-subtitle {
-      font-size: 10.2pt;
-      font-weight: normal;
-      color: #e2e8f0;
+      font-size: 10.3pt;
+      color: #f1f5f9;
     }
 
     .intro-text {
-      margin-bottom: 16px;
+      margin-bottom: 20px;
       font-size: 10.5pt;
-      line-height: 1.5;
-      color: #1e293b;
+      line-height: 1.55;
     }
 
-    /* TABLEAU DE STRUCTURE SÉCURISÉ POUR LES PUCES */
+    /* Pastilles numérotées vivantes */
     .features-table {
       width: 100%;
       border-collapse: collapse;
-      margin: 14px 0;
+      margin: 10px 0 18px 0;
     }
     .features-table td {
       vertical-align: top;
-      padding-bottom: 14px;
+      padding-bottom: 16px;
     }
-    .arrow-cell {
-      width: 24px;
-      color: #e61653;
-      font-weight: bold;
-      font-size: 12pt;
-      line-height: 1.3;
+    .badge-cell {
+      width: 38px;
       padding-top: 1px;
+    }
+    .badge-num {
+      display: inline-block;
+      width: 26px;
+      height: 26px;
+      line-height: 26px;
+      text-align: center;
+      border-radius: 50%;
+      background-color: #e61653;
+      color: #ffffff;
+      font-weight: bold;
+      font-size: 10pt;
     }
     .feature-title {
       color: #1e293b;
       font-weight: bold;
-      font-size: 10.8pt;
+      font-size: 11pt;
       margin-bottom: 3px;
     }
     .feature-desc {
-      font-size: 10pt;
+      font-size: 10.2pt;
       color: #334155;
       line-height: 1.45;
     }
 
-    /* CALL TO ACTION DÉCLENCHEUR SMS VIDÉO */
+    /* Encadré SMS chaleureux */
     .cta-block {
-      background-color: #f8fafc;
-      border: 1.5px solid #cbd5e1;
-      border-left: 4px solid #e61653;
-      border-radius: 6px;
-      padding: 13px 16px;
-      margin-top: 10px;
+      background-color: #fdf2f4;
+      border: 1.5px solid #f4b8c8;
+      border-left: 5px solid #e61653;
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-top: 8px;
       text-align: center;
-      font-size: 10.5pt;
-      line-height: 1.5;
     }
     .cta-main {
-      font-weight: 600;
+      font-size: 9.8pt;
       color: #475569;
       margin-bottom: 4px;
-      font-size: 9.8pt;
     }
     .cta-action {
-      font-size: 10.2pt;
+      font-size: 10.8pt;
       font-weight: bold;
       color: #1e293b;
     }
@@ -167,21 +172,12 @@
       color: #e61653;
     }
 
-    .ps-block {
-      font-size: 8.5pt;
-      color: #475569;
-      font-style: italic;
-      margin-top: 12px;
-      padding-top: 8px;
-      border-top: 1px solid #e2e8f0;
-    }
-
     /* Pied de page */
     .footer-table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 14px;
-      padding-top: 10px;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
     }
     .footer-table td {
       vertical-align: bottom;
@@ -189,40 +185,40 @@
     .signature-container {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
     .profile-img {
-      width: 62px;
-      height: 62px;
+      width: 66px;
+      height: 66px;
       border-radius: 50%;
       object-fit: cover;
-      border: 2px solid #1e293b;
+      border: 2.5px solid #e61653;
       flex-shrink: 0;
     }
     .signature-title {
-      font-size: 10.8pt;
+      font-size: 11pt;
       font-weight: bold;
       color: #1e293b;
     }
     .signature-role {
-      font-size: 9pt;
+      font-size: 9.2pt;
       font-weight: bold;
       color: #e61653;
       margin-top: 1px;
     }
     .signature-contact {
-      font-size: 8pt;
+      font-size: 8.5pt;
       color: #475569;
-      line-height: 1.35;
+      line-height: 1.4;
       margin-top: 2px;
     }
 
     .qr-card {
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 8px 10px;
+      border: 1.5px solid #f4b8c8;
+      border-radius: 8px;
+      padding: 9px 12px;
       text-align: center;
-      background-color: #f8fafc;
+      background-color: #fdf2f4;
     }
     .yt-logo-img {
       height: 16px;
@@ -230,30 +226,30 @@
       display: block;
     }
     .qr-subtitle {
-      font-size: 8pt;
+      font-size: 8.2pt;
       font-weight: bold;
-      color: #1e293b;
-      margin-bottom: 4px;
+      color: #e61653;
+      margin-bottom: 5px;
     }
     .qr-img {
-      width: 70px;
-      height: 70px;
+      width: 72px;
+      height: 72px;
       display: block;
       margin: 0 auto;
-      border: 1px solid #cbd5e1;
+      border: 1px solid #e61653;
       border-radius: 4px;
       background-color: #ffffff;
       padding: 3px;
     }
     .qr-caption {
-      font-size: 7pt;
+      font-size: 7.2pt;
       color: #475569;
       margin-top: 4px;
     }
 
     @media print {
       body { background-color: #ffffff; padding: 0; }
-      .page-a4 { width: 100%; height: 100%; box-shadow: none; padding: 14mm 20mm; }
+      .page-a4 { width: 100%; height: 100%; box-shadow: none; padding: 15mm 20mm; }
       @page { size: A4 portrait; margin: 0; }
     }
   </style>
@@ -276,66 +272,56 @@
         </tr>
       </table>
 
-      <!-- DESTINATAIRE (Cliquer directement dessus pour éditer avant impression) -->
+      <!-- DESTINATAIRE -->
       <div class="recipient-box">
-        <div class="recipient-title" contenteditable="true">À l’attention de M. / Mme [Nom du propriétaire]</div>
+        <div class="recipient-title" contenteditable="true">M. / Mme [Nom du propriétaire]</div>
         <div class="recipient-address" contenteditable="true">[Adresse du bien]</div>
       </div>
 
       <!-- BANNIÈRE D'ACCROCHE -->
       <div class="hero-banner">
         <div class="hero-title">
-          VOUS ENVISAGEZ DE VENDRE VOTRE MAISON ?
+          VOUS PRÉPAREZ LA VENTE DE VOTRE <span>MAISON</span> ?
         </div>
         <div class="hero-subtitle">
-          Valorisez-la dès les premiers jours avec une présentation vidéo immersive.
+          Démarquez-vous dès le 1<sup>er</sup> jour avec une vraie visite vidéo immersive.
         </div>
       </div>
 
       <div class="intro-text" contenteditable="true">
         Madame, Monsieur,<br><br>
-        Conseiller immobilier indépendant basé à <strong>Saint-Martial-de-Valette</strong>, j’accompagne les propriétaires du bassin de Nontron et du Périgord Vert dans la vente de leur bien. Sur notre secteur, de nombreux acheteurs viennent de loin et hésitent à se déplacer sur de simples photos : c’est pourquoi je travaille différemment dès le lancement.
+        Basé à <strong>Saint-Martial-de-Valette</strong>, j’accompagne les propriétaires du bassin de Nontron et du Périgord Vert. Ici, beaucoup d’acquéreurs viennent de loin et ne se déplacent plus sur de simples photos :
       </div>
 
-      <!-- LISTE D'ARGUMENTS -->
+      <!-- 3 POINTS COURTS & DYNAMIQUES -->
       <table class="features-table">
         <tr>
-          <td class="arrow-cell">➔</td>
+          <td class="badge-cell"><span class="badge-num">1</span></td>
           <td>
-            <div class="feature-title">Une vraie visite vidéo immersive (YouTube) :</div>
-            <div class="feature-desc">
-              Je réalise une visite vidéo complète et commentée de votre maison. C’est le format idéal pour déclencher un coup de cœur à distance et convaincre les acquéreurs hors secteur de venir visiter.
-            </div>
+            <div class="feature-title">Une visite vidéo immersive sur YouTube</div>
+            <div class="feature-desc">Je filme et présente votre maison en détail pour déclencher un coup de cœur à distance chez les acheteurs hors secteur.</div>
           </td>
         </tr>
         <tr>
-          <td class="arrow-cell">➔</td>
+          <td class="badge-cell"><span class="badge-num">2</span></td>
           <td>
-            <div class="feature-title">Un filtre efficace contre les visites inutiles :</div>
-            <div class="feature-desc">
-              Les acheteurs découvrent les volumes, l’environnement et l’agencement réel depuis leur écran. Résultat : vous ne recevez chez vous que des candidats déjà séduits et réellement financés.
-            </div>
+            <div class="feature-title">Fini les visites inutiles le week-end</div>
+            <div class="feature-desc">Les candidats découvrent les volumes et l’environnement depuis leur écran : vous ne recevez que des acheteurs déjà séduits et financés.</div>
           </td>
         </tr>
         <tr>
-          <td class="arrow-cell">➔</td>
+          <td class="badge-cell"><span class="badge-num">3</span></td>
           <td>
-            <div class="feature-title">Une diffusion maximale en toute liberté :</div>
-            <div class="feature-desc">
-              Votre bien est diffusé sur plus de 100 portails immobiliers nationaux et internationaux, sans obligation d’exclusivité si vous souhaitez conserver votre liberté.
-            </div>
+            <div class="feature-title">Une diffusion sur plus de 100 portails, en toute liberté</div>
+            <div class="feature-desc">Votre bien profite d’une visibilité nationale et internationale dès le lancement, sans obligation d’exclusivité.</div>
           </td>
         </tr>
       </table>
 
       <!-- CALL TO ACTION -->
       <div class="cta-block">
-        <div class="cta-main">Un simple échange avant de publier permet souvent d'éviter les erreurs de prix au départ.</div>
+        <div class="cta-main">Un simple échange avant de publier permet souvent de viser juste dès le départ.</div>
         <div class="cta-action">Un projet ou besoin d’un avis de valeur ? Envoyez <span class="cta-highlight">« PROJET »</span> par SMS au <span class="cta-highlight" style="white-space: nowrap;">06 48 89 34 80</span>.</div>
-      </div>
-
-      <div class="ps-block">
-        <strong>P.S. :</strong> Vous pouvez scanner le QR code ci-dessous avec votre téléphone pour voir un exemple concret de visite vidéo réalisée sur le secteur.
       </div>
     </div>
 
@@ -343,12 +329,12 @@
     <table class="footer-table">
       <tr>
         <td style="width: 60%;">
-          <p style="margin: 0 0 8px 0; font-size: 9.5pt;">Bien cordialement,</p>
+          <p style="margin: 0 0 8px 0; font-size: 9.8pt;">Bien cordialement,</p>
           <div class="signature-container">
             <img src="photo moi ronde.png" alt="Sylvain Matignon" class="profile-img">
             <div>
               <div class="signature-title">Sylvain MATIGNON</div>
-              <div class="signature-role">Conseiller Immobilier </div>
+              <div class="signature-role">Conseiller Immobilier (RSAC 422 231 928)</div>
               <div class="signature-contact">
                 06 48 89 34 80<br>
                 s.matignon@proprietes-privees.com
