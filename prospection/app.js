@@ -3,7 +3,8 @@
  * Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
  */
 
-const GOOGLE_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbzN6ClYq7pAmRDkDZq3IIBbYcSFcDvepkT-X-G4145lmlvr36KzGpnoYZMdu87VqGB54g/exec?mode=prospection";
+const GOOGLE_SHEETS_BASE_URL = "https://script.google.com/macros/s/AKfycbzN6ClYq7pAmRDkDZq3IIBbYcSFcDvepkT-X-G4145lmlvr36KzGpnoYZMdu87VqGB54g/exec";
+const GOOGLE_SHEETS_API_URL = `${GOOGLE_SHEETS_BASE_URL}?mode=prospection`;
 const GEOCODE_CACHE_KEY = "ecm_geocode_cache_v1";
 
 let allProperties = [];
@@ -90,6 +91,27 @@ window.handleImageError = function(imgEl, ref) {
             imgEl.nextElementSibling.style.display = "flex";
         }
     }
+};
+
+window.markPropertyStatus = function(ref, statusType) {
+    const url = `${GOOGLE_SHEETS_BASE_URL}?action=updateStatus&ref=${encodeURIComponent(ref)}&status=${encodeURIComponent(statusType)}`;
+    fetch(url, { mode: "no-cors" }).catch(() => {});
+
+    if (statusType === "PI") {
+        allProperties = allProperties.map(p => {
+            if (p.ref === ref) {
+                return { ...p, isPi: true, note: p.note ? `PI | ${p.note}` : "PI" };
+            }
+            return p;
+        });
+    } else {
+        allProperties = allProperties.filter(p => p.ref !== ref);
+        selectedTourRefs.delete(ref);
+        updateTourBar();
+    }
+
+    populateSelects();
+    renderAll();
 };
 
 function bindEvents() {
@@ -330,6 +352,7 @@ async function renderMap(list) {
                             ${isInTour ? "✅ Tournée" : "+ Tournée"}
                         </button>
                         ${p.agencyLink ? `<a href="${p.agencyLink}" target="_blank" rel="noopener noreferrer" class="popup-btn popup-btn-link">🌐 Voir</a>` : ""}
+                        <button type="button" class="popup-btn" style="background:#fee2e2;color:#b91c1c;" onclick="markPropertyStatus('${escapeAttr(p.ref)}', 'Retiré / Vendu')" title="Annonce 404 ou bien vendu">🗑️ 404</button>
                     </div>
                 </div>
             </div>
@@ -612,6 +635,14 @@ function renderTable(list) {
             : `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action btn-gps-soft">🗺️ Commune</a>`;
 
         const annonceBtnHtml = p.agencyLink ? `<a href="${p.agencyLink}" target="_blank" rel="noopener noreferrer" class="btn-action btn-annonce">🌐 Annonce ↗</a>` : "";
+
+        const quickStatusBtnsHtml = `
+            <div style="display:flex; gap:4px; margin-top:4px; justify-content:flex-end;">
+                <button type="button" class="btn-action" style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; padding:3px 6px; font-size:0.7rem;" onclick="markPropertyStatus('${escapeAttr(p.ref)}', 'Retiré / Vendu')" title="Marquer l'annonce comme retirée / 404 / vendue">🗑️ 404</button>
+                <button type="button" class="btn-action" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; padding:3px 6px; font-size:0.7rem;" onclick="markPropertyStatus('${escapeAttr(p.ref)}', 'PI')" title="Marquer comme Pas Intéressé (PI)">🚫 PI</button>
+            </div>
+        `;
+
         const dpeAgeLabel = formatDpeAgeLabel(p.dpeAgeDays);
         const isOldDpe = p.dpeAgeDays !== null && p.dpeAgeDays >= 180;
 
@@ -623,7 +654,7 @@ function renderTable(list) {
             <td class="cell-specs"><div>📐 ${p.surface} m² (${p.rooms} ch.)</div><div>🌳 ${formatNumber(p.land)} m²</div><span class="dpe-badge dpe-${dpeLetter}">DPE ${escapeHtml(p.dpe)}</span></td>
             <td class="cell-price text-right"><span class="price-main">${formatCurrency(p.price)}</span><span class="price-sqm">${formatNumber(p.sqmPrice)} €/m²</span></td>
             <td class="cell-age"><span class="age-badge ${isOldDpe ? "old" : ""}">${dpeAgeLabel}</span>${p.dateDpe ? `<span class="date-sub">${escapeHtml(p.dateDpe)}</span>` : `<span class="date-sub">Non renseigné</span>`}</td>
-            <td class="cell-actions text-right"><div class="actions-stack">${actionsHtml}${annonceBtnHtml}</div></td>
+            <td class="cell-actions text-right"><div class="actions-stack">${actionsHtml}${annonceBtnHtml}${quickStatusBtnsHtml}</div></td>
         `;
         tbody.appendChild(tr);
     });
