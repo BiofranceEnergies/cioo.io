@@ -1,6 +1,6 @@
 /**
-- CONSOLE PROSPECTION & PIGE TERRAIN (VUE LISTE + CARTE IGN)
-- Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
+ * CONSOLE PROSPECTION & PIGE TERRAIN (VUE LISTE + CARTE IGN)
+ * Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
  */
 
 const GOOGLE_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbzN6ClYq7pAmRDkDZq3IIBbYcSFcDvepkT-X-G4145lmlvr36KzGpnoYZMdu87VqGB54g/exec?mode=prospection";
@@ -20,6 +20,7 @@ const state = {
     communeKey: "ALL",
     agence: "ALL",
     search: "",
+    minPrice: null,
     maxPrice: null,
     onlyWithPhoto: true,
     hidePi: true,
@@ -102,12 +103,29 @@ function bindEvents() {
             state.quickMode = btn.dataset.mode;
 
             const hidePiCheckbox = document.getElementById("hide-pi");
+            const minInput = document.getElementById("filter-min-price");
+            const maxInput = document.getElementById("filter-max-price");
+
             if (state.quickMode === "ALL") {
                 state.hidePi = false;
                 if (hidePiCheckbox) hidePiCheckbox.checked = false;
-            } else if (state.quickMode === "TERRAIN_READY") {
+            } else if (state.quickMode === "TERRAIN_READY" || state.quickMode === "SWEET_SPOT") {
                 state.hidePi = true;
                 if (hidePiCheckbox) hidePiCheckbox.checked = true;
+            }
+
+            if (state.quickMode === "SWEET_SPOT") {
+                state.minPrice = 115000;
+                state.maxPrice = 165000;
+                if (minInput) minInput.value = 115000;
+                if (maxInput) maxInput.value = 165000;
+            } else {
+                if (minInput && minInput.value === "115000" && maxInput && maxInput.value === "165000") {
+                    state.minPrice = null;
+                    state.maxPrice = null;
+                    minInput.value = "";
+                    maxInput.value = "";
+                }
             }
 
             populateSelects();
@@ -127,6 +145,11 @@ function bindEvents() {
 
     document.getElementById("filter-search").addEventListener("input", (e) => {
         state.search = e.target.value.trim().toLowerCase();
+        renderAll();
+    });
+
+    document.getElementById("filter-min-price").addEventListener("input", (e) => {
+        state.minPrice = e.target.value ? parseFloat(e.target.value) : null;
         renderAll();
     });
 
@@ -404,12 +427,10 @@ async function loadData() {
                 const surfDiff = Math.abs((other.surface || 0) - (item.surface || 0));
                 const priceDiffPct = Math.abs(other.price - item.price) / item.price;
 
-                // Détection 1 : même terrain exact (>= 600 m²) et surface habitable proche (± 10 m²)
                 const land1 = Number(item.land) || 0;
                 const land2 = Number(other.land) || 0;
                 if (land1 >= 600 && land1 === land2 && surfDiff <= 10) return true;
 
-                // Détection 2 : prix très proche (± 3 %) et surface proche (± 8 m²)
                 return priceDiffPct <= 0.03 && surfDiff <= 8;
             });
 
@@ -433,6 +454,7 @@ function getBasePoolForMode() {
         if (state.onlyWithPhoto && !hasValidPhoto(p)) return false;
         if (state.hidePi && p.isPi) return false;
         if (state.quickMode === "TERRAIN_READY" && !p.address) return false;
+        if (state.quickMode === "SWEET_SPOT" && (!p.address || p.price < 115000 || p.price > 165000)) return false;
         if (state.quickMode === "NO_ADDRESS" && p.address) return false;
         if (state.quickMode === "PRICE_DROP" && !p.isPriceDrop) return false;
         if (state.quickMode === "OLD_DPE" && (p.dpeAgeDays === null || p.dpeAgeDays < 180)) return false;
@@ -483,6 +505,7 @@ function getFilteredList() {
     const list = getBasePoolForMode().filter(p => {
         if (state.communeKey !== "ALL" && p.communeKey !== state.communeKey) return false;
         if (state.agence !== "ALL" && p.agence !== state.agence) return false;
+        if (state.minPrice !== null && p.price < state.minPrice) return false;
         if (state.maxPrice !== null && p.price > state.maxPrice) return false;
         if (state.search) {
             const haystack = `${p.ref} ${p.communeLabel} ${p.commune} ${p.cp} ${p.address} ${p.agence} ${p.type} ${p.desc} ${p.note} ${p.briefing}`.toLowerCase();
