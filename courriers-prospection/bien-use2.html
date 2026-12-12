@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <title>Courrier Prospection - Relance Bien Stagnant</title>
+  <title>Courrier Prospection - Relance Bien en Vente</title>
   <style>
     body {
       background-color: #525659;
@@ -11,16 +11,20 @@
       font-family: 'Helvetica Neue', Arial, sans-serif;
       font-size: 10.5pt;
       line-height: 1.5;
-      color: #1a1a1a;
+      color: #1e293b;
     }
 
     .page-a4 {
       width: 210mm;
-      box-sizing: border-box;
+      height: 297mm;
       margin: 0 auto;
       background-color: #ffffff;
-      padding: 14mm 18mm 14mm 18mm;
+      padding: 14mm 20mm 14mm 20mm;
       box-shadow: 0 0 12px rgba(0, 0, 0, 0.4);
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
 
     /* En-tête */
@@ -28,17 +32,17 @@
       width: 100%;
       border-collapse: collapse;
       border-bottom: 2px solid #e61653;
-      padding-bottom: 8px;
-      margin-bottom: 14px;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
     }
     .sender-name {
       font-size: 14pt;
       font-weight: bold;
-      color: #e61653;
+      color: #1e293b;
     }
     .sender-info {
       font-size: 9.5pt;
-      color: #444444;
+      color: #475569;
       line-height: 1.35;
       margin-top: 2px;
     }
@@ -55,298 +59,296 @@
       margin-left: auto;
     }
 
-    /* Objet */
-    .object-box {
-      width: 100%;
-      background-color: #f4f5f7;
-      border-left: 4px solid #2b2b2b;
-      padding: 8px 14px;
-      margin-bottom: 14px;
+    /* Destinataire */
+    .recipient-box {
+      width: 56%;
+      margin-left: auto;
+      background-color: #f8fafc;
+      border-left: 4px solid #e61653;
+      padding: 10px 14px;
+      margin-bottom: 18px;
       border-radius: 0 4px 4px 0;
-      box-sizing: border-box;
     }
-    .object-label {
+    .recipient-title {
       font-weight: bold;
-      color: #1a1a1a;
-      font-size: 9.5pt;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
+      color: #1e293b;
+      font-size: 10.5pt;
     }
-    .object-text {
+    .recipient-address {
       font-size: 9.5pt;
-      color: #333333;
-      font-style: italic;
-      margin-left: 6px;
+      color: #475569;
+      margin-top: 2px;
     }
 
-    /* Accroche */
+    /* Accroche sobre ardoise */
     .hero-banner {
-      background-color: #e61653;
+      background-color: #1e293b;
       color: #ffffff;
-      padding: 12px 16px;
+      padding: 14px 18px;
       border-radius: 6px;
-      margin-bottom: 14px;
+      border-bottom: 3px solid #e61653;
+      margin-bottom: 18px;
       text-align: center;
     }
     .hero-title {
-      font-size: 11.5pt;
+      font-size: 12pt;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 4px;
+      letter-spacing: 0.4px;
+      margin-bottom: 5px;
     }
     .hero-subtitle {
-      font-size: 10pt;
+      font-size: 10.2pt;
       font-weight: normal;
-      opacity: 0.95;
+      color: #e2e8f0;
     }
 
     .intro-text {
-      margin-bottom: 14px;
-      font-size: 10pt;
-      line-height: 1.45;
+      margin-bottom: 16px;
+      font-size: 10.5pt;
+      line-height: 1.5;
+      color: #1e293b;
     }
 
-    /* Tableau arguments */
+    /* TABLEAU DE STRUCTURE SÉCURISÉ POUR LES PUCES */
     .features-table {
       width: 100%;
       border-collapse: collapse;
-      margin: 12px 0;
+      margin: 14px 0;
     }
     .features-table td {
       vertical-align: top;
-      padding-bottom: 10px;
+      padding-bottom: 14px;
     }
     .arrow-cell {
-      width: 22px;
+      width: 24px;
       color: #e61653;
       font-weight: bold;
-      font-size: 11pt;
+      font-size: 12pt;
       line-height: 1.3;
       padding-top: 1px;
     }
     .feature-title {
-      color: #1a1a1a;
+      color: #1e293b;
       font-weight: bold;
-      font-size: 10.5pt;
-      margin-bottom: 2px;
+      font-size: 10.8pt;
+      margin-bottom: 3px;
     }
     .feature-desc {
-      font-size: 9.5pt;
-      color: #333333;
-      line-height: 1.4;
-    }
-
-    /* Call to Action */
-    .cta-block {
-      background-color: #f8f9fa;
-      border: 1.5px solid #2b2b2b;
-      border-radius: 6px;
-      padding: 12px 14px;
-      margin-top: 14px;
-      text-align: center;
+      font-size: 10pt;
+      color: #334155;
       line-height: 1.45;
     }
+
+    /* CALL TO ACTION DÉCLENCHEUR SMS */
+    .cta-block {
+      background-color: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-left: 4px solid #e61653;
+      border-radius: 6px;
+      padding: 13px 16px;
+      margin-top: 10px;
+      text-align: center;
+      font-size: 10.5pt;
+      line-height: 1.5;
+    }
     .cta-main {
-      font-size: 10pt;
-      font-weight: bold;
-      color: #1a1a1a;
+      font-weight: 600;
+      color: #475569;
       margin-bottom: 4px;
+      font-size: 9.8pt;
     }
     .cta-action {
-      font-size: 11pt;
-      font-weight: 800;
+      font-size: 10.2pt;
+      font-weight: bold;
+      color: #1e293b;
+    }
+    .cta-highlight {
       color: #e61653;
     }
 
     .ps-block {
       font-size: 8.5pt;
-      color: #555555;
+      color: #475569;
       font-style: italic;
-      margin-top: 14px;
-      padding-top: 6px;
-      border-top: 1px solid #eee;
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
     }
 
     /* Pied de page */
     .footer-table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 24px;
-      padding-top: 8px;
+      margin-top: 14px;
+      padding-top: 10px;
     }
     .footer-table td {
-      vertical-align: middle;
+      vertical-align: bottom;
     }
     .signature-container {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
     .profile-img {
       width: 62px;
       height: 62px;
       border-radius: 50%;
       object-fit: cover;
-      border: 2px solid #e61653;
+      border: 2px solid #1e293b;
+      flex-shrink: 0;
     }
     .signature-title {
-      font-size: 10.5pt;
+      font-size: 10.8pt;
       font-weight: bold;
-      color: #e61653;
+      color: #1e293b;
     }
     .signature-role {
       font-size: 9pt;
       font-weight: bold;
-      color: #333333;
+      color: #e61653;
       margin-top: 1px;
     }
     .signature-contact {
-      font-size: 8.5pt;
-      color: #444444;
-      line-height: 1.3;
+      font-size: 8pt;
+      color: #475569;
+      line-height: 1.35;
       margin-top: 2px;
     }
 
     .qr-card {
-      border: 1px solid #f8d7da;
+      border: 1px solid #cbd5e1;
       border-radius: 6px;
-      padding: 6px 10px;
+      padding: 8px 10px;
       text-align: center;
-      background-color: #fdf2f4;
+      background-color: #f8fafc;
+    }
+    .yt-logo-img {
+      height: 16px;
+      margin: 0 auto 3px auto;
+      display: block;
     }
     .qr-subtitle {
-      font-size: 7.5pt;
+      font-size: 8pt;
       font-weight: bold;
-      color: #e61653;
+      color: #1e293b;
       margin-bottom: 4px;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
     }
     .qr-img {
-      width: 68px;
-      height: 68px;
+      width: 70px;
+      height: 70px;
       display: block;
       margin: 0 auto;
-      border: 1px solid #e61653;
+      border: 1px solid #cbd5e1;
       border-radius: 4px;
       background-color: #ffffff;
-      padding: 2px;
+      padding: 3px;
     }
     .qr-caption {
       font-size: 7pt;
-      color: #555555;
+      color: #475569;
       margin-top: 4px;
     }
 
     @media print {
-      body {
-        background-color: #ffffff !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-      .page-a4 {
-        width: 100% !important;
-        box-shadow: none !important;
-        padding: 12mm 18mm 16mm 18mm !important;
-      }
-      @page {
-        size: A4 portrait;
-        margin: 0;
-      }
+      body { background-color: #ffffff; padding: 0; }
+      .page-a4 { width: 100%; height: 100%; box-shadow: none; padding: 14mm 20mm; }
+      @page { size: A4 portrait; margin: 0; }
     }
   </style>
 </head>
 <body>
 
   <div class="page-a4">
-    <!-- EN-TÊTE -->
-    <table class="header-table">
-      <tr>
-        <td>
-          <div class="sender-name">Sylvain MATIGNON</div>
-          <div class="sender-info">Conseiller Immobilier – Saint-Martial-de-Valette – Réseau Propriétés Privées</div>
-          <div class="sender-tagline">Votre conseiller de proximité en Périgord Vert</div>
-        </td>
-        <td style="text-align: right; width: 160px;">
-          <img src="pp_logo_quadri_seul.png" alt="Propriétés Privées" class="logo-img">
-        </td>
-      </tr>
-    </table>
+    <div>
+      <!-- EN-TÊTE -->
+      <table class="header-table">
+        <tr>
+          <td>
+            <div class="sender-name">Sylvain MATIGNON</div>
+            <div class="sender-info">Conseiller Immobilier – Saint-Martial-de-Valette – Réseau Propriétés Privées</div>
+            <div class="sender-tagline">Votre conseiller de proximité en Périgord Vert</div>
+          </td>
+          <td style="text-align: right; width: 160px;">
+            <img src="pp_logo_quadri_seul.png" alt="Propriétés Privées" class="logo-img">
+          </td>
+        </tr>
+      </table>
 
-    <!-- OBJET -->
-    <div class="object-box">
-      <span class="object-label">Objet&nbsp;:</span>
-      <span class="object-text">Pourquoi votre maison n'a toujours pas trouvé son acquéreur</span>
-    </div>
-
-    <!-- BANNIÈRE D'ACCROCHE -->
-    <div class="hero-banner">
-      <div class="hero-title">
-        VOTRE MAISON EST EN VENTE DEPUIS PLUSIEURS MOIS...<br>ET LE PROJET SEMBLE AU POINT MORT&nbsp;?
+      <!-- DESTINATAIRE (Cliquer directement dessus pour éditer avant impression) -->
+      <div class="recipient-box">
+        <div class="recipient-title" contenteditable="true">M. / Mme [Nom du propriétaire]</div>
+        <div class="recipient-address" contenteditable="true">[Adresse du bien]</div>
       </div>
-      <div class="hero-subtitle">
-        Ne la laissez pas devenir invisible. Déclenchons de nouvelles visites qualifiées.
+
+      <!-- BANNIÈRE D'ACCROCHE -->
+      <div class="hero-banner">
+        <div class="hero-title">
+          VOTRE MAISON MÉRITE UN NOUVEL ÉLAN SUR LE MARCHÉ
+        </div>
+        <div class="hero-subtitle">
+          Touchons les acquéreurs hors secteur grâce à une vraie visite vidéo immersive.
+        </div>
       </div>
-    </div>
 
-    <div class="intro-text">
-      Madame, Monsieur,<br><br>
-      Lorsqu’un bien stagne sur les portails d'annonces, les acquéreurs s'en désintéressent et s'imaginent souvent un défaut caché. Le problème vient rarement de votre maison, mais d’une annonce usée qui ne touche plus les bons profils.
-    </div>
+      <div class="intro-text" contenteditable="true">
+        Madame, Monsieur,<br><br>
+        Votre maison est actuellement proposée à la vente et n’a pas encore trouvé son acquéreur. En Périgord Vert, les acheteurs disposant des meilleurs budgets viennent souvent de loin et peinent à se projeter sur de simples photos : lorsqu’une annonce est en ligne depuis quelque temps, il suffit souvent de renouveler sa présentation pour relancer l’intérêt.
+      </div>
 
-    <!-- LISTE D'ARGUMENTS -->
-    <table class="features-table">
-      <tr>
-        <td class="arrow-cell">➔</td>
-        <td>
-          <div class="feature-title">Rendre votre bien visible à 500 km (Format YouTube)&nbsp;:</div>
-          <div class="feature-desc">
-            En Périgord Vert, les acquéreurs disposant des meilleurs budgets viennent souvent de loin. La visite vidéo scénarisée déclenche le coup de cœur à distance et décide les candidats sérieux à faire le trajet.
-          </div>
-        </td>
-      </tr>
-      <tr>
-       <tr>
-        <td class="arrow-cell">➔</td>
-        <td>
-          <div class="feature-title">Un filtre strict anti-curieux&nbsp;:</div>
-          <div class="feature-desc">
-            Les candidats découvrent l'agencement, les volumes et valident leur financement à l'écran. Vous ne bloquez plus vos samedis ou vos soirées que pour des acquéreurs réellement solvables et décidés.
-          </div>
-        </td>
-      </tr>
-      <tr>
-        <td class="arrow-cell">➔</td>
-        <td>
-          <div class="feature-title">Effacer l'étiquette du bien figé&nbsp;:</div>
-          <div class="feature-desc">
-            Je casse l'image d'un bien usé sur le marché pour recréer l'effet de nouveauté et d'opportunité auprès des acheteurs récents, en toute indépendance.
-          </div>
-        </td>
-      </tr>
-    </table>
+      <!-- LISTE D'ARGUMENTS -->
+      <table class="features-table">
+        <tr>
+          <td class="arrow-cell">➔</td>
+          <td>
+            <div class="feature-title">Rendre votre bien visible à 500 km (Format YouTube) :</div>
+            <div class="feature-desc">
+              Je réalise une visite vidéo complète et commentée de votre maison et de son environnement. Ce format déclenche un vrai coup de cœur à distance et décide les acquéreurs hors région à faire le déplacement.
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="arrow-cell">➔</td>
+          <td>
+            <div class="feature-title">Un filtre efficace contre les visites inutiles :</div>
+            <div class="feature-desc">
+              Les acheteurs découvrent les volumes et l’agencement réel depuis leur écran avant de prendre rendez-vous. Vous ne recevez chez vous que des candidats déjà séduits, sérieux et financés.
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="arrow-cell">➔</td>
+          <td>
+            <div class="feature-title">Recréer l’effet de nouveauté en toute liberté :</div>
+            <div class="feature-desc">
+              Une présentation vidéo soignée accompagnée d’une diffusion sur plus de 100 portails redonne de la visibilité à votre maison auprès des nouveaux acheteurs, sans obligation d’exclusivité.
+            </div>
+          </td>
+        </tr>
+      </table>
 
-    <!-- CALL TO ACTION -->
-    <div class="cta-block">
-      <div class="cta-main">Arrêtons d'user votre maison inutilement sur les portails.</div>
-      <div class="cta-action">Envoyez simplement « RELANCE » par SMS au 06 48 89 34 80 pour un audit sans détour.</div>
-    </div>
+      <!-- CALL TO ACTION -->
+      <div class="cta-block">
+        <div class="cta-main">Un regard extérieur permet souvent d’identifier ce qui freine les visites.</div>
+        <div class="cta-action">Envie d’un avis objectif ? Envoyez <span class="cta-highlight">« RELANCE »</span> par SMS au <span class="cta-highlight" style="white-space: nowrap;">06 48 89 34 80</span>.</div>
+      </div>
 
-    <div class="ps-block">
-      <strong>P.S.&nbsp;:</strong> La vidéo immobilière élimine près de 80&nbsp;% des visites de pure curiosité et multiplie par deux les contacts d'acheteurs hors région.
+      <div class="ps-block">
+        <strong>P.S. :</strong> Si votre bien est déjà sous compromis, toutes mes félicitations ! Sinon, scannez le QR code ci-dessous pour découvrir un exemple concret de visite vidéo réalisée sur le secteur.
+      </div>
     </div>
 
     <!-- PIED DE PAGE -->
     <table class="footer-table">
       <tr>
-        <td style="width: 58%;">
+        <td style="width: 60%;">
           <p style="margin: 0 0 8px 0; font-size: 9.5pt;">Bien cordialement,</p>
           <div class="signature-container">
             <img src="photo moi ronde.png" alt="Sylvain Matignon" class="profile-img">
             <div>
               <div class="signature-title">Sylvain MATIGNON</div>
-              <div class="signature-role">Conseiller Immobilier</div>
+              <div class="signature-role">Conseiller Immobilier (RSAC 422 231 928)</div>
               <div class="signature-contact">
                 06 48 89 34 80<br>
                 s.matignon@proprietes-privees.com
@@ -354,13 +356,14 @@
             </div>
           </div>
         </td>
-        <td style="width: 42%;">
-  <div class="qr-card">
-    <div class="qr-subtitle">Immobilier Nouvelle Génération</div>
-    <img src="https://raw.githubusercontent.com/BiofranceEnergies/cioo.io/f6e804e69fcade721f0e2abae956746a600c9285/courriers-prospection/qr-code-LP.png" alt="QR Code" class="qr-img">
-    <div class="qr-caption">Scannez pour découvrir la méthode</div>
-  </div>
-</td>
+        <td style="width: 40%;">
+          <div class="qr-card">
+            <img src="logo youtube.png" alt="YouTube" class="yt-logo-img">
+            <div class="qr-subtitle">Exemple de visite immersive</div>
+            <img src="https://raw.githubusercontent.com/BiofranceEnergies/cioo.io/28ea8d18ac7c14b261e31f7592d49053632e743c/courriers-prospection/qr-code.png" alt="QR Code" class="qr-img">
+            <div class="qr-caption">Scannez ce code pour voir la vidéo.</div>
+          </div>
+        </td>
       </tr>
     </table>
   </div>
