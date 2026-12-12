@@ -1,5 +1,5 @@
 /**
- * RADAR DPE ADEME (DÉTECTION AVANT-MARCHÉ + PHOTO RUE PANORAMAX / IGN & STREET VIEW)
+ * RADAR DPE ADEME (DÉTECTION AVANT-MARCHÉ + PHOTO RUE PANORAMAX / IGN & ANNUAIRE)
  * Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
  */
 
@@ -178,7 +178,6 @@ async function geocodeAddress(address) {
     return null;
 }
 
-// Recherche la photo de rue la plus proche sur Panoramax (rayon 0 à 60 m)
 async function fetchPanoramaxPhoto(lat, lon) {
     const cacheKey = `${lat.toFixed(5)},${lon.toFixed(5)}`;
     if (cacheKey in panoramaxCache) return panoramaxCache[cacheKey];
@@ -377,6 +376,7 @@ async function renderTable(list) {
 
         const isFresh = item.ageDays !== null && item.ageDays <= 30;
         const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.address)}`;
+        const pbUrl = `https://www.pagesjaunes.fr/pagesblanches/recherche?ou=${encodeURIComponent(item.address)}`;
         const thumbCellId = `ign-thumb-${index}`;
         const svBtnId = `sv-btn-${index}`;
 
@@ -415,13 +415,13 @@ async function renderTable(list) {
                 <div class="actions-stack">
                     <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action btn-gps">🗺️ GPS</a>
                     <a id="${svBtnId}" href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action" style="background:#0284c7;color:#fff;">👁️ Street View</a>
+                    <a href="${pbUrl}" target="_blank" rel="noopener noreferrer" class="btn-action" style="background:#fef3c7;color:#92400e;border-color:#fde68a;" title="Rechercher le nom de l'occupant sur PagesBlanches pour le courrier">📇 Nom / Annuaire</a>
                     <button type="button" class="btn-action btn-copy-mini" onclick="copyAddress(this, '${escapeAttr(item.address)}')">📋 Copier</button>
                 </div>
             </td>
         `;
         tbody.appendChild(tr);
 
-        // Cascade : 1) Géocodage BAN -> 2) Photo de rue Panoramax -> 3) Fallback vue aérienne IGN
         geocodeAddress(item.address).then(async coords => {
             const thumbCell = document.getElementById(thumbCellId);
             const svBtn = document.getElementById(svBtnId);
