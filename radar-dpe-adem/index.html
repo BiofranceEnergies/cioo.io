@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radar DPE ADEME (Avant-Marché) — Sylvain MATIGNON</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-content">
+            <div class="brand">
+                <span class="badge-pro">FLUX ADEME EN DIRECT • DÉTECTION AMONT</span>
+                <h1>Radar DPE Frais (Avant-Marché)</h1>
+                <p class="subtitle">Sylvain MATIGNON • Propriétés-Privées • Bassin Nontronnais (24300 / 24360 / 24470)</p>
+            </div>
+            <div class="header-actions">
+                <a href="../index.html" class="btn-nav">📊 Observatoire ECM</a>
+                <a href="../prospection/index.html" class="btn-nav">📍 Console Pige</a>
+                <div class="header-status">
+                    <span class="pulse-dot"></span>
+                    <span id="sync-status">Chargement ADEME...</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- FILTRES -->
+        <section class="filters-card">
+            <div class="quick-pills-row" id="quick-mode-pills">
+                <button type="button" class="quick-pill active" data-mode="OFF_MARKET">🆕 Hors marché uniquement (pas encore en annonce)</button>
+                <button type="button" class="quick-pill" data-mode="LAST_30">🔥 DPE &lt; 30 jours</button>
+                <button type="button" class="quick-pill" data-mode="LAST_90">📅 DPE &lt; 90 jours</button>
+                <button type="button" class="quick-pill" data-mode="ALL">📋 Tous les DPE ADEME récents</button>
+            </div>
+
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label for="filter-cp">Code Postal / Secteur</label>
+                    <select id="filter-cp" class="custom-select">
+                        <option value="ALL">Tous (24300 / 24360 / 24470)</option>
+                        <option value="24300">24300 — Nontron &amp; alentours</option>
+                        <option value="24360">24360 — Piégut-Pluviers &amp; alentours</option>
+                        <option value="24470">24470 — Saint-Pardoux-la-Rivière &amp; alentours</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="filter-commune">Commune</label>
+                    <select id="filter-commune" class="custom-select">
+                        <option value="ALL">Toutes les communes</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="filter-search">Recherche rue / lieu-dit</label>
+                    <input type="text" id="filter-search" class="custom-input" placeholder="Ex: Fargeas, route de, bourg...">
+                </div>
+
+                <div class="filter-group">
+                    <label for="filter-min-surf">Surface min (m²)</label>
+                    <input type="number" id="filter-min-surf" class="custom-input" value="60" min="0" step="10">
+                </div>
+            </div>
+
+            <div class="checkbox-row">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="only-houses" checked>
+                    <span>Maisons individuelles uniquement (filtre anti-locatif)</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="only-with-street" checked>
+                    <span>Masquer les DPE sans nom de rue ou lieu-dit précis</span>
+                </label>
+            </div>
+        </section>
+
+        <!-- KPI -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <span class="kpi-label">DPE affichés</span>
+                <span class="kpi-val" id="kpi-total">0</span>
+                <span class="kpi-sub">Sur les 200 derniers diagnostics ADEME</span>
+            </div>
+            <div class="kpi-card success">
+                <span class="kpi-label">Hors marché (opportunités)</span>
+                <span class="kpi-val" id="kpi-offmarket">0</span>
+                <span class="kpi-sub">Absents de ta base ECM / Pige</span>
+            </div>
+            <div class="kpi-card warning">
+                <span class="kpi-label">Moins de 30 jours</span>
+                <span class="kpi-val" id="kpi-fresh">0</span>
+                <span class="kpi-sub">Diagnostics tout juste déposés</span>
+            </div>
+            <div class="kpi-card accent">
+                <span class="kpi-label">Surface moyenne</span>
+                <span class="kpi-val" id="kpi-avg-surf">-</span>
+                <span class="kpi-sub">Habitable sur la sélection</span>
+            </div>
+        </section>
+
+        <!-- TABLEAU -->
+        <section class="inventory-section">
+            <div class="section-header-flex">
+                <h2>Diagnostics ADEME récents — Secteur Nontronnais</h2>
+                <span class="counter-badge" id="list-counter">0 DPE</span>
+            </div>
+
+            <div class="table-card">
+                <div class="table-responsive">
+                    <table class="pige-table">
+                        <thead>
+                            <tr>
+                                <th class="col-tour">Tournée</th>
+                                <th>Date DPE</th>
+                                <th>Commune &amp; Adresse ADEME</th>
+                                <th>Statut Marché</th>
+                                <th>Caractéristiques &amp; Étiquette</th>
+                                <th>Année / Chauffage</th>
+                                <th class="text-right">Actions Terrain</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dpe-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- BARRE FLOTTANTE DE TOURNÉE -->
+    <div class="tour-floating-bar" id="tour-bar">
+        <span class="tour-info" id="tour-count-label">0 adresse(s) dans votre tournée</span>
+        <a href="#" target="_blank" rel="noopener noreferrer" class="btn-launch-tour" id="btn-open-gmaps-tour">
+            🚗 Ouvrir l'itinéraire Google Maps
+        </a>
+        <button type="button" class="btn-clear-tour" id="btn-clear-tour">Vider</button>
+    </div>
+
+    <footer class="app-footer">
+        <p>&copy; 2026 Sylvain MATIGNON • Conseiller Immobilier Propriétés-Privées • Nontron &amp; Périgord Vert</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
