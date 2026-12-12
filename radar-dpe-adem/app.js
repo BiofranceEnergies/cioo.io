@@ -1,13 +1,18 @@
 /**
- * RADAR DPE ADEME (DÉTECTION AVANT-MARCHÉ)
+ * RADAR DPE ADEME (DÉTECTION AVANT-MARCHÉ + PHOTO RUE PANORAMAX / IGN & STREET VIEW)
  * Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
  */
 
 const ADEME_API_URL = "https://data.ademe.fr/data-fair/api/v1/datasets/dpe03existant/lines";
 const ECM_SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzN6ClYq7pAmRDkDZq3IIBbYcSFcDvepkT-X-G4145lmlvr36KzGpnoYZMdu87VqGB54g/exec?mode=prospection";
+const PANORAMAX_API_URL = "https://api.panoramax.xyz/api/search";
+const GEOCODE_CACHE_KEY = "ecm_geocode_cache_v1";
+const PANORAMAX_CACHE_KEY = "ecm_panoramax_cache_v1";
 
 let allDpes = [];
 let knownSheetAddresses = [];
+let geocodeCache = {};
+let panoramaxCache = {};
 const selectedTourIds = new Set();
 
 const state = {
@@ -21,9 +26,48 @@ const state = {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
+    loadCaches();
+    createPhotoModal();
     bindEvents();
     loadAllSources();
 });
+
+function loadCaches() {
+    try {
+        const rawGeo = localStorage.getItem(GEOCODE_CACHE_KEY);
+        if (rawGeo) geocodeCache = JSON.parse(rawGeo);
+        const rawPano = localStorage.getItem(PANORAMAX_CACHE_KEY);
+        if (rawPano) panoramaxCache = JSON.parse(rawPano);
+    } catch (e) {
+        geocodeCache = {};
+        panoramaxCache = {};
+    }
+}
+
+function saveCaches() {
+    try {
+        localStorage.setItem(GEOCODE_CACHE_KEY, JSON.stringify(geocodeCache));
+        localStorage.setItem(PANORAMAX_CACHE_KEY, JSON.stringify(panoramaxCache));
+    } catch (e) {}
+}
+
+function createPhotoModal() {
+    const modal = document.createElement("div");
+    modal.id = "photo-modal";
+    modal.className = "photo-modal";
+    modal.innerHTML = `<img id="photo-modal-img" src="" alt="Aperçu du bien">`;
+    modal.addEventListener("click", () => modal.classList.remove("open"));
+    document.body.appendChild(modal);
+}
+
+window.openPhotoZoom = function(url) {
+    const modal = document.getElementById("photo-modal");
+    const img = document.getElementById("photo-modal-img");
+    if (modal && img && url) {
+        img.src = url;
+        modal.classList.add("open");
+    }
+};
 
 function bindEvents() {
     document.querySelectorAll("#quick-mode-pills .quick-pill").forEach(btn => {
@@ -109,6 +153,56 @@ function formatAgeLabel(days) {
     return `Il y a ${months} mois`;
 }
 
+function latLonToIgnTileUrl(lat, lon, zoom = 18) {
+    const n = Math.pow(2, zoom);
+    const x = Math.floor(((lon + 180) / 360) * n);
+    const latRad = (lat * Math.PI) / 180;
+    const y = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
+    return `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX=${zoom}&TILEROW=${y}&TILECOL=${x}`;
+}
+
+async function geocodeAddress(address) {
+    const key = address.trim().toLowerCase();
+    if (geocodeCache[key]) return geocodeCache[key];
+    try {
+        const res = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(address)}&limit=1`);
+        const json = await res.json();
+        if (json && json.features && json.features.length > 0) {
+            const [lon, lat] = json.features[0].geometry.coordinates;
+            const coords = { lat, lon };
+            geocodeCache[key] = coords;
+            saveCaches();
+            return coords;
+        }
+    } catch (e) {}
+    return null;
+}
+
+// Recherche la photo de rue la plus proche sur Panoramax (rayon 0 à 60 m)
+async function fetchPanoramaxPhoto(lat, lon) {
+    const cacheKey = `${lat.toFixed(5)},${lon.toFixed(5)}`;
+    if (cacheKey in panoramaxCache) return panoramaxCache[cacheKey];
+
+    try {
+        const url = `${PANORAMAX_API_URL}?place_position=${lon},${lat}&place_distance=0-60&limit=1`;
+        const res = await fetch(url);
+        const json = await res.json();
+        if (json && Array.isArray(json.features) && json.features.length > 0) {
+            const assets = json.features[0].assets || {};
+            const thumb = (assets.sd && assets.sd.href) || (assets.thumb && assets.thumb.href) || (assets.hd && assets.hd.href) || null;
+            const hd = (assets.hd && assets.hd.href) || thumb;
+            const result = thumb ? { thumb, hd } : null;
+            panoramaxCache[cacheKey] = result;
+            saveCaches();
+            return result;
+        }
+    } catch (e) {}
+
+    panoramaxCache[cacheKey] = null;
+    saveCaches();
+    return null;
+}
+
 async function loadAllSources() {
     const statusEl = document.getElementById("sync-status");
 
@@ -127,7 +221,6 @@ async function loadAllSources() {
         const ademeJson = await ademeRes.json();
         const rawResults = Array.isArray(ademeJson.results) ? ademeJson.results : [];
 
-        // Extraction des adresses déjà connues dans le tableur ECM / Veille
         if (sheetRes && sheetRes.ok) {
             const sheetJson = await sheetRes.json();
             if (sheetJson && Array.isArray(sheetJson.properties)) {
@@ -137,7 +230,6 @@ async function loadAllSources() {
             }
         }
 
-        // Déduplication par numéro DPE et enrichissement
         const seenNums = new Set();
         allDpes = [];
 
@@ -162,7 +254,6 @@ async function loadAllSources() {
             const cleanAddress = fullAddr || `${cp} ${commune}`;
             const normAddr = normalizeText(cleanAddress);
 
-            // Vérifie si l'adresse figure déjà dans le tableur ECM
             const alreadyInSheet = normAddr.length > 6 && knownSheetAddresses.some(known =>
                 known.includes(normAddr) || normAddr.includes(known)
             );
@@ -267,16 +358,16 @@ function renderKpis(list) {
     document.getElementById("list-counter").textContent = `${total} DPE`;
 }
 
-function renderTable(list) {
+async function renderTable(list) {
     const tbody = document.getElementById("dpe-tbody");
     tbody.innerHTML = "";
 
     if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:2.5rem; color:var(--text-muted); font-weight:700;">Aucun DPE ne correspond à ces filtres.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:2.5rem; color:var(--text-muted); font-weight:700;">Aucun DPE ne correspond à ces filtres.</td></tr>`;
         return;
     }
 
-    list.forEach(item => {
+    list.forEach((item, index) => {
         const tr = document.createElement("tr");
         const isInTour = selectedTourIds.has(item.id);
         const classes = [];
@@ -286,6 +377,8 @@ function renderTable(list) {
 
         const isFresh = item.ageDays !== null && item.ageDays <= 30;
         const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.address)}`;
+        const thumbCellId = `ign-thumb-${index}`;
+        const svBtnId = `sv-btn-${index}`;
 
         const statusBadge = item.alreadyInSheet
             ? `<span class="status-pill status-listed">📋 Déjà en annonce (ECM)</span>`
@@ -294,6 +387,9 @@ function renderTable(list) {
         tr.innerHTML = `
             <td class="col-tour">
                 <input type="checkbox" class="tour-check" ${isInTour ? "checked" : ""} onchange="toggleTour('${escapeAttr(item.id)}')" title="Ajouter à la tournée">
+            </td>
+            <td id="${thumbCellId}" style="width:104px;">
+                <div style="width:92px;height:66px;border-radius:8px;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:0.7rem;color:#64748b;font-weight:700;">📷 ...</div>
             </td>
             <td>
                 <span class="age-badge ${isFresh ? "fresh" : ""}">${formatAgeLabel(item.ageDays)}</span>
@@ -318,11 +414,45 @@ function renderTable(list) {
             <td class="text-right">
                 <div class="actions-stack">
                     <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action btn-gps">🗺️ GPS</a>
+                    <a id="${svBtnId}" href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action" style="background:#0284c7;color:#fff;">👁️ Street View</a>
                     <button type="button" class="btn-action btn-copy-mini" onclick="copyAddress(this, '${escapeAttr(item.address)}')">📋 Copier</button>
                 </div>
             </td>
         `;
         tbody.appendChild(tr);
+
+        // Cascade : 1) Géocodage BAN -> 2) Photo de rue Panoramax -> 3) Fallback vue aérienne IGN
+        geocodeAddress(item.address).then(async coords => {
+            const thumbCell = document.getElementById(thumbCellId);
+            const svBtn = document.getElementById(svBtnId);
+            if (!coords) {
+                if (thumbCell) thumbCell.innerHTML = `<div style="width:92px;height:66px;border-radius:8px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:0.68rem;color:#94a3b8;">NC</div>`;
+                return;
+            }
+
+            const svUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${coords.lat},${coords.lon}`;
+            if (svBtn) svBtn.href = svUrl;
+
+            const pano = await fetchPanoramaxPhoto(coords.lat, coords.lon);
+            if (!thumbCell) return;
+
+            if (pano && pano.thumb) {
+                thumbCell.innerHTML = `
+                    <div class="thumb-wrap" onclick="openPhotoZoom('${escapeAttr(pano.hd)}')" title="Photo de rue Panoramax (cliquer pour agrandir)">
+                        <img src="${pano.thumb}" alt="Photo rue Panoramax" loading="lazy">
+                        <span class="thumb-tag">📷 Rue</span>
+                    </div>
+                `;
+            } else {
+                const ignImgUrl = latLonToIgnTileUrl(coords.lat, coords.lon, 18);
+                thumbCell.innerHTML = `
+                    <div class="thumb-wrap" onclick="openPhotoZoom('${escapeAttr(ignImgUrl)}')" title="Vue aérienne IGN (cliquer pour agrandir)">
+                        <img src="${ignImgUrl}" alt="Vue aérienne IGN" loading="lazy">
+                        <span class="thumb-tag">🛰️ IGN</span>
+                    </div>
+                `;
+            }
+        });
     });
 }
 
