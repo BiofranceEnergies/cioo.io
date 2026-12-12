@@ -1,16 +1,18 @@
 /**
- * RADAR DPE ADEME (DÉTECTION AVANT-MARCHÉ + PHOTO RUE PANORAMAX / IGN & ANNUAIRE)
+ * RADAR DPE ADEME (DÉTECTION AVANT-MARCHÉ + PHOTO RUE PANORAMAX / IGN + ONGLET PROSPECTION DPE)
  * Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
  */
 
 const ADEME_API_URL = "https://data.ademe.fr/data-fair/api/v1/datasets/dpe03existant/lines";
-const ECM_SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzN6ClYq7pAmRDkDZq3IIBbYcSFcDvepkT-X-G4145lmlvr36KzGpnoYZMdu87VqGB54g/exec?mode=prospection";
+const GOOGLE_SHEETS_BASE_URL = "https://script.google.com/macros/s/AKfycbzN6ClYq7pAmRDkDZq3IIBbYcSFcDvepkT-X-G4145lmlvr36KzGpnoYZMdu87VqGB54g/exec";
+const ECM_SHEET_API_URL = `${GOOGLE_SHEETS_BASE_URL}?mode=dpe_check`;
 const PANORAMAX_API_URL = "https://api.panoramax.xyz/api/search";
 const GEOCODE_CACHE_KEY = "ecm_geocode_cache_v1";
 const PANORAMAX_CACHE_KEY = "ecm_panoramax_cache_v1";
 
 let allDpes = [];
-let knownSheetAddresses = [];
+let knownListedAddresses = [];
+let knownDpeLeads = [];
 let geocodeCache = {};
 let panoramaxCache = {};
 const selectedTourIds = new Set();
@@ -67,6 +69,38 @@ window.openPhotoZoom = function(url) {
         img.src = url;
         modal.classList.add("open");
     }
+};
+
+window.saveDpeContact = function(id) {
+    const item = allDpes.find(d => d.id === id);
+    if (!item) return;
+
+    const contactName = prompt(`Nom du propriétaire trouvé sur PagesBlanches pour :\n${item.address}`, "");
+    if (!contactName || !contactName.trim()) return;
+
+    const contactPhone = prompt(`Numéro de téléphone (optionnel) pour ${contactName.trim()} :`, "") || "";
+
+    const params = new URLSearchParams({
+        action: "addDpeLead",
+        ref: item.id,
+        cp: item.cp,
+        commune: item.commune,
+        surface: item.surface || "",
+        dpe: item.dpe || "NC",
+        ges: item.ges || "NC",
+        address: item.address,
+        dateDpe: item.dateFr,
+        contactName: contactName.trim(),
+        contactPhone: contactPhone.trim()
+    });
+
+    fetch(`${GOOGLE_SHEETS_BASE_URL}?${params.toString()}`, { mode: "no-cors" }).catch(() => {});
+
+    item.isSavedLead = true;
+    item.leadLabel = `👤 ${contactName.trim()}${contactPhone.trim() ? " — " + contactPhone.trim() : ""}`;
+
+    populateCommuneSelect();
+    renderAll();
 };
 
 function bindEvents() {
@@ -223,9 +257,17 @@ async function loadAllSources() {
         if (sheetRes && sheetRes.ok) {
             const sheetJson = await sheetRes.json();
             if (sheetJson && Array.isArray(sheetJson.properties)) {
-                knownSheetAddresses = sheetJson.properties
+                knownListedAddresses = sheetJson.properties
                     .map(p => normalizeText(p.address))
                     .filter(a => a.length > 6);
+            }
+            if (sheetJson && Array.isArray(sheetJson.dpeLeads)) {
+                knownDpeLeads = sheetJson.dpeLeads.map(l => ({
+                    ref: String(l.ref || "").trim(),
+                    normAddr: normalizeText(l.address),
+                    contactName: String(l.contactName || "").trim(),
+                    contactPhone: String(l.contactPhone || "").trim()
+                }));
             }
         }
 
@@ -253,9 +295,19 @@ async function loadAllSources() {
             const cleanAddress = fullAddr || `${cp} ${commune}`;
             const normAddr = normalizeText(cleanAddress);
 
-            const alreadyInSheet = normAddr.length > 6 && knownSheetAddresses.some(known =>
+            const isListedInEcm = normAddr.length > 6 && knownListedAddresses.some(known =>
                 known.includes(normAddr) || normAddr.includes(known)
             );
+
+            const savedLead = knownDpeLeads.find(l =>
+                l.ref === numDpe ||
+                (normAddr.length > 6 && l.normAddr.length > 6 && (l.normAddr.includes(normAddr) || normAddr.includes(l.normAddr)))
+            );
+
+            let leadLabel = "";
+            if (savedLead && savedLead.contactName) {
+                leadLabel = `👤 ${savedLead.contactName}${savedLead.contactPhone ? " — " + savedLead.contactPhone : ""}`;
+            }
 
             allDpes.push({
                 id: numDpe,
@@ -273,7 +325,9 @@ async function loadAllSources() {
                 ageDays,
                 annee,
                 chauffage,
-                alreadyInSheet
+                isListedInEcm,
+                isSavedLead: Boolean(savedLead),
+                leadLabel
             });
         }
 
@@ -292,7 +346,7 @@ function getBaseFilteredPool() {
         if (state.minSurf > 0 && item.surface < state.minSurf) return false;
         if (state.cp !== "ALL" && item.cp !== state.cp) return false;
 
-        if (state.quickMode === "OFF_MARKET" && item.alreadyInSheet) return false;
+        if (state.quickMode === "OFF_MARKET" && item.isListedInEcm) return false;
         if (state.quickMode === "LAST_30" && (item.ageDays === null || item.ageDays > 30)) return false;
         if (state.quickMode === "LAST_90" && (item.ageDays === null || item.ageDays > 90)) return false;
 
@@ -328,7 +382,7 @@ function getFinalList() {
     return getBaseFilteredPool().filter(item => {
         if (state.commune !== "ALL" && item.commune !== state.commune) return false;
         if (state.search) {
-            const hay = `${item.cp} ${item.commune} ${item.address} ${item.chauffage}`.toLowerCase();
+            const hay = `${item.cp} ${item.commune} ${item.address} ${item.chauffage} ${item.leadLabel}`.toLowerCase();
             if (!hay.includes(state.search)) return false;
         }
         return true;
@@ -343,7 +397,7 @@ function renderAll() {
 
 function renderKpis(list) {
     const total = list.length;
-    const offMarket = list.filter(i => !i.alreadyInSheet).length;
+    const offMarket = list.filter(i => !i.isListedInEcm).length;
     const fresh = list.filter(i => i.ageDays !== null && i.ageDays <= 30).length;
     const validSurfs = list.filter(i => i.surface > 0);
     const avgSurf = validSurfs.length > 0
@@ -370,7 +424,7 @@ async function renderTable(list) {
         const tr = document.createElement("tr");
         const isInTour = selectedTourIds.has(item.id);
         const classes = [];
-        if (!item.alreadyInSheet) classes.push("row-offmarket");
+        if (!item.isListedInEcm) classes.push("row-offmarket");
         if (isInTour) classes.push("row-in-tour");
         tr.className = classes.join(" ");
 
@@ -380,9 +434,18 @@ async function renderTable(list) {
         const thumbCellId = `ign-thumb-${index}`;
         const svBtnId = `sv-btn-${index}`;
 
-        const statusBadge = item.alreadyInSheet
-            ? `<span class="status-pill status-listed">📋 Déjà en annonce (ECM)</span>`
-            : `<span class="status-pill status-offmarket">🆕 Hors marché (pas d'annonce)</span>`;
+        let statusBadge = "";
+        if (item.isListedInEcm) {
+            statusBadge = `<span class="status-pill status-listed">📋 Déjà en annonce (ECM)</span>`;
+        } else if (item.isSavedLead) {
+            statusBadge = `<span class="status-pill" style="background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;">🎯 Prospect enregistré</span>`;
+        } else {
+            statusBadge = `<span class="status-pill status-offmarket">🆕 Hors marché (pas d'annonce)</span>`;
+        }
+
+        const leadNoteHtml = item.leadLabel
+            ? `<div style="margin-top:4px;font-size:0.75rem;font-weight:700;color:#1e3a8a;background:#eff6ff;padding:2px 6px;border-radius:5px;border:1px solid #bfdbfe;">${escapeHtml(item.leadLabel)}</div>`
+            : "";
 
         tr.innerHTML = `
             <td class="col-tour">
@@ -398,6 +461,7 @@ async function renderTable(list) {
             <td>
                 <div class="commune-title">${escapeHtml(item.cp)} ${escapeHtml(item.commune)}</div>
                 <div class="address-pill">📍 ${escapeHtml(item.address)}</div>
+                ${leadNoteHtml}
             </td>
             <td>${statusBadge}</td>
             <td>
@@ -415,7 +479,8 @@ async function renderTable(list) {
                 <div class="actions-stack">
                     <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action btn-gps">🗺️ GPS</a>
                     <a id="${svBtnId}" href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action" style="background:#0284c7;color:#fff;">👁️ Street View</a>
-                    <a href="${pbUrl}" target="_blank" rel="noopener noreferrer" class="btn-action" style="background:#fef3c7;color:#92400e;border-color:#fde68a;" title="Rechercher le nom de l'occupant sur PagesBlanches pour le courrier">📇 Nom / Annuaire</a>
+                    <a href="${pbUrl}" target="_blank" rel="noopener noreferrer" class="btn-action" style="background:#fef3c7;color:#92400e;border-color:#fde68a;" title="Rechercher le nom de l'occupant sur PagesBlanches">📇 Nom / Annuaire</a>
+                    <button type="button" class="btn-action" style="background:#dcfce7;color:#15803d;border-color:#86efac;" onclick="saveDpeContact('${escapeAttr(item.id)}')" title="Enregistrer le nom et le téléphone dans l'onglet Prospection DPE">➕ Enregistrer Nom/Tél</button>
                     <button type="button" class="btn-action btn-copy-mini" onclick="copyAddress(this, '${escapeAttr(item.address)}')">📋 Copier</button>
                 </div>
             </td>
