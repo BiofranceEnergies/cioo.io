@@ -306,6 +306,9 @@ thead th {
   margin-top: 10px;
 }
 
+/* ============================================================
+   AFFICHAGE MOBILE (ÉCRANS <= 768px) : CARTES EMPILÉES LISIBLES
+   ============================================================ */
 @media (max-width: 768px) {
   .topbar-inner {
     padding: 12px 14px;
@@ -332,21 +335,18 @@ thead th {
 
   .card-header .topbar-actions {
     width: 100%;
-    justify-content: flex-start;
     flex-wrap: wrap;
   }
 
-  /* Évite le zoom automatique sur mobile au clic dans un champ */
   input[type="date"],
   input[type="number"] {
     font-size: 16px;
   }
 
   input[type="number"] {
-    width: 88px;
+    width: 94px;
   }
 
-  /* Grille KPI en 2 colonnes compactes sur mobile */
   .kpi-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
@@ -360,27 +360,91 @@ thead th {
     font-size: 1.18rem;
   }
 
-  /* Tableau facture : fige la 1re colonne au défilement horizontal + compacte */
-  .invoice-table th,
+  /* Transformation du tableau facture en cartes individuelles sans scroll horizontal */
+  .invoice-table,
+  .invoice-table tbody,
+  .invoice-table tfoot,
+  .invoice-table tr,
   .invoice-table td {
-    padding: 8px 6px;
-    font-size: 0.8rem;
+    display: block;
+    width: 100%;
   }
 
-  .invoice-table th:first-child,
-  .invoice-table td:first-child {
-    position: sticky;
-    left: 0;
-    background: var(--surface);
-    z-index: 2;
-    max-width: 135px;
+  .invoice-table thead {
+    display: none;
+  }
+
+  .invoice-table tbody tr {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    background: #ffffff;
+  }
+
+  .invoice-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-align: right;
+    padding: 5px 0;
+    border-bottom: 1px dashed #e2e8f0;
     white-space: normal;
-    box-shadow: 2px 0 5px rgba(15, 23, 42, 0.06);
   }
 
-  .invoice-table thead th:first-child {
-    background: #f8fafc;
-    z-index: 3;
+  .invoice-table td:last-child {
+    border-bottom: none;
+  }
+
+  .invoice-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--muted);
+    font-size: 0.8rem;
+    text-align: left;
+    margin-right: 8px;
+  }
+
+  .invoice-table td.cell-title {
+    display: block;
+    text-align: left;
+    font-weight: 700;
+    font-size: 0.94rem;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 7px;
+    margin-bottom: 4px;
+  }
+
+  .invoice-table td.cell-title::before {
+    display: none;
+  }
+
+  .invoice-table td.col-sim {
+    background: transparent;
+  }
+
+  /* Carte récapitulative du TOTAL en bas */
+  .invoice-table tfoot .total-row {
+    border: 2px solid var(--blue);
+    background: #f0f9ff;
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 6px;
+  }
+
+  .invoice-table tfoot .total-label {
+    display: block;
+    text-align: left;
+    font-size: 0.9rem;
+    color: var(--text);
+    border-bottom: 1px solid #bae6fd;
+    padding-bottom: 6px;
+    margin-bottom: 6px;
+  }
+
+  .invoice-table tfoot .total-label::before {
+    display: none;
   }
 
   .charts-grid {
