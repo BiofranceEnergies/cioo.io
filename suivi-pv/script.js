@@ -16,6 +16,7 @@ const DEFAULT_TARIFS = {
 let appData = {
   releves: [],
   factures: [],
+  tarifs: {},
   chargeUrbanSolar: 4752,
   dateFinChargeUrban: '2026-10-31'
 };
@@ -27,13 +28,13 @@ let chartInvoicesInstance = null;
 // INITIALISATION
 // ============================================================
 document.addEventListener('DOMContentLoaded', () => {
-  chargerTarifsSauvegardes();
   attacherEvenements();
   chargerDonnees();
 });
 
 function attacherEvenements() {
   document.getElementById('btnRefresh').addEventListener('click', chargerDonnees);
+  document.getElementById('btnSaveTarifs').addEventListener('click', enregistrerTarifsDansSheets);
   document.getElementById('dateDebut').addEventListener('change', recalculerTout);
   document.getElementById('dateFin').addEventListener('change', recalculerTout);
 
@@ -48,16 +49,14 @@ function attacherEvenements() {
 
   Object.keys(DEFAULT_TARIFS).forEach((id) => {
     document.getElementById(id).addEventListener('input', () => {
-      sauvegarderTarifs();
+      document.getElementById('saveTarifsStatus').textContent = 'Modifié (non enregistré dans Sheets)';
       recalculerTout();
     });
   });
 
   document.getElementById('btnResetTarifs').addEventListener('click', () => {
-    Object.entries(DEFAULT_TARIFS).forEach(([id, val]) => {
-      document.getElementById(id).value = val;
-    });
-    sauvegarderTarifs();
+    appliquerTarifsDansInputs(appData.tarifs && Object.keys(appData.tarifs).length ? appData.tarifs : DEFAULT_TARIFS);
+    document.getElementById('saveTarifsStatus').textContent = '';
     recalculerTout();
   });
 
@@ -66,23 +65,19 @@ function attacherEvenements() {
   });
 }
 
-function chargerTarifsSauvegardes() {
-  try {
-    const saved = JSON.parse(localStorage.getItem('pv_tarifs_urban'));
-    if (saved) {
-      Object.entries(DEFAULT_TARIFS).forEach(([id, defVal]) => {
-        document.getElementById(id).value = saved[id] !== undefined ? saved[id] : defVal;
-      });
-    }
-  } catch (e) {}
+function appliquerTarifsDansInputs(sourceTarifs) {
+  Object.entries(DEFAULT_TARIFS).forEach(([id, defVal]) => {
+    const val = sourceTarifs && sourceTarifs[id] !== undefined ? sourceTarifs[id] : defVal;
+    document.getElementById(id).value = val;
+  });
 }
 
-function sauvegarderTarifs() {
-  const current = {};
+function lireTarifsInputs() {
+  const obj = {};
   Object.keys(DEFAULT_TARIFS).forEach((id) => {
-    current[id] = Number(document.getElementById(id).value) || 0;
+    obj[id] = Number(document.getElementById(id).value) || 0;
   });
-  localStorage.setItem('pv_tarifs_urban', JSON.stringify(current));
+  return obj;
 }
 
 function appliquerPreset(type) {
@@ -109,7 +104,7 @@ function appliquerPreset(type) {
 }
 
 // ============================================================
-// CHARGEMENT DES DONNÉES DEPUIS GOOGLE SHEETS
+// CHARGEMENT & ENREGISTREMENT GOOGLE SHEETS
 // ============================================================
 async function chargerDonnees() {
   const badge = document.getElementById('statusBadge');
@@ -122,6 +117,12 @@ async function chargerDonnees() {
     const json = await res.json();
     appData = json;
 
+    // Applique les tarifs lus depuis l'onglet CALCUL FACTURE
+    if (appData.tarifs && Object.keys(appData.tarifs).length > 0) {
+      appliquerTarifsDansInputs(appData.tarifs);
+    }
+
+    document.getElementById('saveTarifsStatus').textContent = '';
     badge.className = 'badge badge-ok';
     badge.textContent = `Connecté (${appData.releves.length} jours)`;
     recalculerTout();
@@ -133,6 +134,38 @@ async function chargerDonnees() {
   }
 }
 
+async function enregistrerTarifsDansSheets() {
+  const btn = document.getElementById('btnSaveTarifs');
+  const status = document.getElementById('saveTarifsStatus');
+  const tarifsActuels = lireTarifsInputs();
+
+  btn.disabled = true;
+  status.textContent = 'Enregistrement dans Sheets...';
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'saveTarifs',
+        tarifs: tarifsActuels
+      })
+    });
+    const result = await res.json();
+    if (result.ok) {
+      appData.tarifs = { ...tarifsActuels };
+      status.textContent = `✓ ${result.updated} tarifs enregistrés dans CALCUL FACTURE`;
+    } else {
+      status.textContent = `Erreur : ${result.error || 'échec'}`;
+    }
+  } catch (err) {
+    status.textContent = 'Erreur réseau lors de la sauvegarde';
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 // ============================================================
 // CALCULS ÉNERGÉTIQUES & FACTURE URBAN SOLAR
 // ============================================================
@@ -141,10 +174,8 @@ function recalculerTout() {
   const dateFin = document.getElementById('dateFin').value;
   const simFactor = Number(document.getElementById('simFactor').value) || 1;
 
-  // Filtrage des relevés sur la période
   const periode = appData.releves.filter((r) => r.date >= dateDebut && r.date <= dateFin);
 
-  // Nombre de jours calendaires entre dateDebut et dateFin inclus
   const d1 = new Date(dateDebut + 'T00:00:00');
   const d2 = new Date(dateFin + 'T00:00:00');
   const nbJours = !isNaN(d1) && !isNaN(d2) && d2 >= d1
@@ -163,12 +194,10 @@ function recalculerTout() {
     sumAuto += r.autoconso;
   });
 
-  // Stock BV au début et à la fin de la période
   const avantPeriode = appData.releves.filter((r) => r.date < dateDebut);
   const stockDebut = avantPeriode.length > 0 ? avantPeriode[avantPeriode.length - 1].stockBV : 0;
   const stockFin = periode.length > 0 ? periode[periode.length - 1].stockBV : stockDebut;
 
-  // Mise à jour des KPI
   document.getElementById('kpiConso').textContent = fmtKwh(sumConso);
   document.getElementById('kpiJours').textContent = `${nbJours} jours (${periode.length} relevés)`;
   document.getElementById('kpiProd').textContent = fmtKwh(sumProd);
@@ -181,7 +210,6 @@ function recalculerTout() {
   document.getElementById('kpiChargeUrban').textContent =
     `Charge Urban Solar : ${fmtNum(appData.chargeUrbanSolar)} kWh (au ${formatDateFR(appData.dateFinChargeUrban)})`;
 
-  // Lecture des tarifs
   const tAbo = Number(document.getElementById('tarifAbo').value) || 0;
   const tAboBV = Number(document.getElementById('tarifAboBV').value) || 0;
   const tBase = Number(document.getElementById('tarifBase').value) || 0;
@@ -202,11 +230,10 @@ function recalculerTout() {
   const achReelHT = kwhDansBVReel * tAch;
   const ceeReelHT = sumConso * tCEE;
   const ticfeReelHT = sumConso * tTICFE;
-  // CTA calculée sur la part fixe d'acheminement (environ 25,6 % de l'abonnement base + acheminement fixe)
   const ctaReelHT = (aboReelHT + bvReelHT) * tCTA * 1.27;
   const totalReelHT = aboReelHT + bvReelHT + baseReelHT + achReelHT + ceeReelHT + ticfeReelHT + ctaReelHT;
 
-  // --- SCÉNARIO SIMULÉ (Conso × simFactor) ---
+  // --- SCÉNARIO SIMULÉ ---
   const consoSim = sumConso * simFactor;
   const kwhHorsBVSim = Math.max(0, consoSim - stockDispoReel);
   const kwhDansBVSim = consoSim - kwhHorsBVSim;
@@ -218,7 +245,6 @@ function recalculerTout() {
   const ctaSimHT = ctaReelHT;
   const totalSimHT = aboReelHT + bvReelHT + baseSimHT + achSimHT + ceeSimHT + ticfeSimHT + ctaSimHT;
 
-  // Affichage tableau facture
   document.getElementById('cellJoursAbo').textContent = `${nbJours} j`;
   document.getElementById('cellJoursBV').textContent = `${nbJours} j`;
   document.getElementById('cellKwhBase').textContent = `${fmtNum(kwhHorsBVReel)} kWh`;
