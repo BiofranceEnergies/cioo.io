@@ -306,8 +306,88 @@ thead th {
   margin-top: 10px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
+  .topbar-inner {
+    padding: 12px 14px;
+  }
+
+  h1 {
+    font-size: 1.08rem;
+  }
+
+  .container {
+    margin: 12px auto;
+    padding: 0 12px 32px;
+    gap: 14px;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  .card-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .card-header .topbar-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  /* Évite le zoom automatique sur mobile au clic dans un champ */
+  input[type="date"],
+  input[type="number"] {
+    font-size: 16px;
+  }
+
+  input[type="number"] {
+    width: 88px;
+  }
+
+  /* Grille KPI en 2 colonnes compactes sur mobile */
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .kpi-grid .kpi-card:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .kpi-value {
+    font-size: 1.18rem;
+  }
+
+  /* Tableau facture : fige la 1re colonne au défilement horizontal + compacte */
+  .invoice-table th,
+  .invoice-table td {
+    padding: 8px 6px;
+    font-size: 0.8rem;
+  }
+
+  .invoice-table th:first-child,
+  .invoice-table td:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--surface);
+    z-index: 2;
+    max-width: 135px;
+    white-space: normal;
+    box-shadow: 2px 0 5px rgba(15, 23, 42, 0.06);
+  }
+
+  .invoice-table thead th:first-child {
+    background: #f8fafc;
+    z-index: 3;
+  }
+
   .charts-grid {
     grid-template-columns: 1fr;
+  }
+
+  .chart-box {
+    height: 240px;
   }
 }
