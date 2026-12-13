@@ -307,7 +307,7 @@ thead th {
 }
 
 /* ============================================================
-   AFFICHAGE MOBILE (ÉCRANS <= 768px) : CARTES EMPILÉES LISIBLES
+   AFFICHAGE MOBILE EXPRESS (<= 768px) — PC/TABLETTE INCHANGÉS
    ============================================================ */
 @media (max-width: 768px) {
   .topbar-inner {
@@ -315,38 +315,30 @@ thead th {
   }
 
   h1 {
-    font-size: 1.08rem;
+    font-size: 1.05rem;
   }
 
   .container {
     margin: 12px auto;
-    padding: 0 12px 32px;
-    gap: 14px;
+    padding: 0 12px 28px;
+    gap: 12px;
   }
 
   .card {
     padding: 14px;
   }
 
-  .card-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .card-header .topbar-actions {
-    width: 100%;
-    flex-wrap: wrap;
-  }
-
-  input[type="date"],
-  input[type="number"] {
+  input[type="date"] {
     font-size: 16px;
+    width: 100%;
   }
 
-  input[type="number"] {
-    width: 94px;
+  /* Masque le curseur de simulation sur mobile */
+  .sim-group {
+    display: none;
   }
 
+  /* Grille KPI compacte (2 par ligne + Stock BV en pleine largeur) */
   .kpi-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
@@ -357,101 +349,80 @@ thead th {
   }
 
   .kpi-value {
-    font-size: 1.18rem;
+    font-size: 1.15rem;
   }
 
-  /* Transformation du tableau facture en cartes individuelles sans scroll horizontal */
-  .invoice-table,
+  /* Carte facture : masque sous-titre, boutons tarifs, en-tête, détail et colonnes simulées */
+  .invoice-table thead,
   .invoice-table tbody,
+  .invoice-table .col-sim,
+  .card-header .muted,
+  .card-header .topbar-actions {
+    display: none;
+  }
+
+  .card-header {
+    margin-bottom: 8px;
+  }
+
+  /* Affiche uniquement le total Réel HT et Réel TTC bien lisible */
+  .invoice-table,
   .invoice-table tfoot,
-  .invoice-table tr,
-  .invoice-table td {
+  .invoice-table tfoot tr {
     display: block;
     width: 100%;
   }
 
-  .invoice-table thead {
-    display: none;
-  }
-
-  .invoice-table tbody tr {
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 12px;
-    margin-bottom: 10px;
-    background: #ffffff;
-  }
-
-  .invoice-table td {
+  .invoice-table tfoot .total-row {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    text-align: right;
-    padding: 5px 0;
-    border-bottom: 1px dashed #e2e8f0;
-    white-space: normal;
+    gap: 8px;
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 10px;
+    padding: 12px;
   }
 
-  .invoice-table td:last-child {
-    border-bottom: none;
+  .invoice-table tfoot .total-row td {
+    border: none;
+    padding: 0;
   }
 
-  .invoice-table td::before {
-    content: attr(data-label);
-    font-weight: 600;
+  .invoice-table tfoot .total-row td:first-child {
+    width: 100%;
+    font-size: 0.85rem;
     color: var(--muted);
-    font-size: 0.8rem;
-    text-align: left;
-    margin-right: 8px;
-  }
-
-  .invoice-table td.cell-title {
-    display: block;
-    text-align: left;
-    font-weight: 700;
-    font-size: 0.94rem;
-    color: var(--text);
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 7px;
     margin-bottom: 4px;
   }
 
-  .invoice-table td.cell-title::before {
-    display: none;
-  }
-
-  .invoice-table td.col-sim {
-    background: transparent;
-  }
-
-  /* Carte récapitulative du TOTAL en bas */
-  .invoice-table tfoot .total-row {
-    border: 2px solid var(--blue);
-    background: #f0f9ff;
-    border-radius: 10px;
-    padding: 12px;
-    margin-top: 6px;
-  }
-
-  .invoice-table tfoot .total-label {
-    display: block;
-    text-align: left;
-    font-size: 0.9rem;
+  #totalReelHT {
+    font-size: 1.05rem;
     color: var(--text);
-    border-bottom: 1px solid #bae6fd;
-    padding-bottom: 6px;
-    margin-bottom: 6px;
   }
 
-  .invoice-table tfoot .total-label::before {
+  #totalReelHT::after {
+    content: " HT";
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  #totalReelTTC {
+    font-size: 1.25rem;
+    color: var(--blue);
+  }
+
+  #totalReelTTC::after {
+    content: " TTC";
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  /* Masque les graphiques et le détail journalier sur téléphone */
+  .charts-grid,
+  .container > .card:last-child {
     display: none;
-  }
-
-  .charts-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .chart-box {
-    height: 240px;
   }
 }
