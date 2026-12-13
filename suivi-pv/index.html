@@ -94,7 +94,11 @@
           <h2>🧾 Calcul & Simulation Facture Urban Solar Energy</h2>
           <p class="muted">Comparaison entre votre consommation réelle et le scénario simulé (<span id="simTitleFactor">× 2.0</span>)</p>
         </div>
-        <button id="btnResetTarifs" class="btn btn-ghost" type="button">Réinitialiser les tarifs</button>
+        <div class="topbar-actions">
+          <span id="saveTarifsStatus" class="muted"></span>
+          <button id="btnSaveTarifs" class="btn btn-primary" type="button">💾 Enregistrer tarifs dans Sheets</button>
+          <button id="btnResetTarifs" class="btn btn-ghost" type="button">Réinitialiser</button>
+        </div>
       </div>
 
       <div class="table-responsive">
