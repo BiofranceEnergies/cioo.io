@@ -1,191 +1,159 @@
 const BASE_URL = "https://cioo.io";
 const GITHUB_API_URL = "https://api.github.com/repos/BiofranceEnergies/cioo.io/contents/";
 
-// Catalogue pré-rempli avec les noms exacts des dossiers de BiofranceEnergies/cioo.io
-const DEFAULT_PAGES = [
-  {
-    slug: "Bon-de-visite",
+// Métadonnées personnalisées pour les dossiers connus (auditimmo retiré)
+const PAGES_METADATA = {
+  "Bon-de-visite": {
     title: "Bon de Visite",
     category: "immo-terrain",
     icon: "📝",
     description: "Génération de bons de visite numériques avec signature et import JSON."
   },
-  {
-    slug: "bilan-technique-pp",
+  "bilan-technique-pp": {
     title: "Bilan Technique Maisons",
     category: "immo-terrain",
     icon: "🏠",
     description: "Audit technique complet du bien, diagnostics DDT, cadastre et ARCEP."
   },
-  {
-    slug: "mesures",
+  "mesures": {
     title: "Relevé de Mesures & Photos",
     category: "immo-terrain",
     icon: "📐",
     description: "Checklist mobile pièce par pièce des surfaces, huisseries et prises de vues."
   },
-  {
-    slug: "etat-des-lieux",
+  "etat-des-lieux": {
     title: "État des Lieux Pré-Acte",
     category: "immo-terrain",
     icon: "🔎",
     description: "Relevé des compteurs (eau, Linky) et vérifications avant acte authentique."
   },
-  {
-    slug: "remise-cles-pp",
+  "remise-cles-pp": {
     title: "Attestation de Remise des Clés",
     category: "immo-terrain",
     icon: "🔑",
     description: "Attestation officielle de remise des clés le jour de la vente."
   },
-  {
-    slug: "fiche-acquereurs",
+  "fiche-acquereurs": {
     title: "Fiche Acquéreurs (TRACFIN)",
     category: "immo-admin",
     icon: "🪪",
     description: "Collecte d'identité, financement et obligations réglementaires TRACFIN."
   },
-  {
-    slug: "suivi-mandats-et-ventes-sylvain",
+  "suivi-mandats-et-ventes-sylvain": {
     title: "Suivi Mandats & Ventes",
     category: "immo-admin",
     icon: "📋",
     description: "Tableau de bord de suivi des mandats en cours, délais et ventes."
   },
-  {
-    slug: "izimail",
+  "izimail": {
     title: "Générateur Email IziMail",
     category: "immo-admin",
     icon: "✉️",
     description: "Création d'emails HTML aux couleurs Propriétés-Privées pour IziConnect."
   },
-  {
-    slug: "lecteur-izimail",
+  "lecteur-izimail": {
     title: "Lecteur / Prévisualisation IziMail",
     category: "immo-admin",
     icon: "📨",
     description: "Visualisation et test du rendu HTML des modèles IziMail."
   },
-  {
-    slug: "dossier-jb",
+  "dossier-jb": {
     title: "Dossier Jean-Baptiste Berthelot",
     category: "immo-admin",
     icon: "🤝",
     description: "Outils et signature HTML dédiés pour Jean-Baptiste Berthelot."
   },
-  {
-    slug: "reseau-proprietes-privees-smat",
+  "reseau-proprietes-privees-smat": {
     title: "Mini-site Propriétés-Privées (Sylvain)",
     category: "immo-admin",
     icon: "🌐",
     description: "Page de présentation, formulaire de contact et accès observatoire."
   },
-  {
-    slug: "reseau-proprietes-privees-je-visite",
+  "reseau-proprietes-privees-je-visite": {
     title: "Page Je Visite — Propriétés-Privées",
     category: "immo-admin",
     icon: "🏡",
     description: "Formulaire et page dédiée aux acquéreurs et demandes de visite."
   },
-  {
-    slug: "ecm",
+  "ecm": {
     title: "Observatoire Immo & ECM",
     category: "prospection",
     icon: "📈",
     description: "Étude comparative de marché, références vendues et biens concurrents."
   },
-  {
-    slug: "estimation",
+  "estimation": {
     title: "Estimation Immobilière",
     category: "prospection",
     icon: "💶",
     description: "Outil d'estimation et présentation de valeur vénale."
   },
-  {
-    slug: "estimation-immo-perigord-vert",
+  "estimation-immo-perigord-vert": {
     title: "Estimation Immo Périgord Vert",
     category: "prospection",
     icon: "🌲",
     description: "Page d'acquisition vendeurs ciblée secteur Nontron / Périgord Vert."
   },
-  {
-    slug: "fiche-pour-estimation",
+  "fiche-pour-estimation": {
     title: "Fiche Prise de Notes Estimation",
     category: "prospection",
     icon: "🗒️",
     description: "Formulaire préparatoire lors d'un premier rendez-vous d'estimation."
   },
-  {
-    slug: "prospection",
+  "prospection": {
     title: "Interface Prospection Terrain",
     category: "prospection",
     icon: "📍",
     description: "Outil mobile de suivi de prospection et repérage sur le terrain."
   },
-  {
-    slug: "courriers-prospection",
+  "courriers-prospection": {
     title: "Courriers de Prospection",
     category: "prospection",
     icon: "📬",
     description: "Modèles de courriers ciblés (boîtage, biens en vente, avis de recherche)."
   },
-  {
-    slug: "radar-dpe-adem",
+  "radar-dpe-adem": {
     title: "Radar DPE ADEME",
     category: "prospection",
     icon: "📡",
     description: "Repérage et croisement des diagnostics DPE ADEME sur le secteur."
   },
-  {
-    slug: "auditimmo",
-    title: "Audit Immo",
-    category: "prospection",
-    icon: "🧐",
-    description: "Analyse et audit de mise en valeur immobilière."
-  },
-  {
-    slug: "suivi-pv",
+  "suivi-pv": {
     title: "Suivi Production Solaire (PV)",
     category: "perso",
     icon: "☀️",
     description: "Tableau de suivi de l'installation photovoltaïque."
   },
-  {
-    slug: "biofrance-energies",
+  "biofrance-energies": {
     title: "Biofrance Énergies",
     category: "perso",
     icon: "⚡",
     description: "Page vitrine historique Biofrance Énergies."
   },
-  {
-    slug: "bon-de-commande",
+  "bon-de-commande": {
     title: "Bon de Commande",
     category: "perso",
     icon: "🧾",
     description: "Générateur de bon de commande."
   },
-  {
-    slug: "bookwater",
+  "bookwater": {
     title: "Bookwater",
     category: "perso",
     icon: "💧",
     description: "Application / page web Bookwater."
   },
-  {
-    slug: "watersoftplus",
+  "watersoftplus": {
     title: "Watersoft Plus",
     category: "perso",
     icon: "🚰",
     description: "Page dédiée traitement de l'eau Watersoft Plus."
   },
-  {
-    slug: "moi",
+  "moi": {
     title: "CV / Page Personnelle",
     category: "perso",
     icon: "👤",
     description: "Présentation personnelle et parcours professionnel."
   }
-];
+};
 
 const CATEGORY_LABELS = {
   "immo-terrain": "Terrain & Visites",
@@ -194,12 +162,32 @@ const CATEGORY_LABELS = {
   "perso": "Perso & Autres"
 };
 
-let pagesList = [...DEFAULT_PAGES];
+const CATEGORY_ORDER = {
+  "immo-terrain": 1,
+  "immo-admin": 2,
+  "prospection": 3,
+  "perso": 4
+};
+
+function buildFallbackList() {
+  const list = Object.entries(PAGES_METADATA).map(([slug, meta]) => ({
+    slug,
+    ...meta
+  }));
+  list.sort((a, b) => {
+    const orderA = CATEGORY_ORDER[a.category] || 99;
+    const orderB = CATEGORY_ORDER[b.category] || 99;
+    if (orderA !== orderB) return orderA - orderB;
+    return a.title.localeCompare(b.title, "fr");
+  });
+  return list;
+}
+
+let pagesList = buildFallbackList();
 let activeCategory = "all";
 let searchQuery = "";
 let allPreviewsLoaded = false;
 
-// Éléments DOM
 const catalogGrid = document.getElementById("catalogGrid");
 const searchInput = document.getElementById("searchInput");
 const clearSearch = document.getElementById("clearSearch");
@@ -209,7 +197,6 @@ const btnToggleAllPreviews = document.getElementById("btnToggleAllPreviews");
 const btnSyncGithub = document.getElementById("btnSyncGithub");
 const statusBanner = document.getElementById("statusBanner");
 
-// Modale
 const previewModal = document.getElementById("previewModal");
 const modalBackdrop = document.getElementById("modalBackdrop");
 const modalTitle = document.getElementById("modalTitle");
@@ -223,12 +210,14 @@ function getPageUrl(slug) {
   return `${BASE_URL}/${slug}/`;
 }
 
-function showBanner(message) {
+function showBanner(message, duration = 4500) {
   statusBanner.textContent = message;
   statusBanner.hidden = false;
-  setTimeout(() => {
-    statusBanner.hidden = true;
-  }, 5000);
+  if (duration > 0) {
+    setTimeout(() => {
+      statusBanner.hidden = true;
+    }, duration);
+  }
 }
 
 function copyToClipboard(text, buttonEl) {
@@ -351,49 +340,57 @@ function renderCatalog() {
   });
 }
 
-// Synchronisation automatique avec l'API publique GitHub pour détecter de nouveaux dossiers
-async function syncWithGithub() {
+async function syncWithGithub(silent = false) {
   btnSyncGithub.disabled = true;
   btnSyncGithub.textContent = "⏳ Synchro...";
 
   try {
-    const res = await fetch(GITHUB_API_URL);
+    const res = await fetch(`${GITHUB_API_URL}?t=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) throw new Error("Erreur API GitHub");
     const items = await res.json();
 
-    const existingSlugs = new Set(pagesList.map(p => p.slug.toLowerCase()));
-    let addedCount = 0;
+    const githubDirs = items.filter(
+      item => item.type === "dir" && !item.name.startsWith(".")
+    );
 
-    items.forEach(item => {
-      if (item.type === "dir" && !item.name.startsWith(".")) {
-        if (!existingSlugs.has(item.name.toLowerCase())) {
-          pagesList.unshift({
-            slug: item.name,
-            title: item.name.replace(/-/g, " "),
-            category: "perso",
-            icon: "🆕",
-            description: "Nouveau dossier détecté automatiquement sur GitHub."
-          });
-          addedCount++;
-        }
+    const updatedList = githubDirs.map(dir => {
+      const slug = dir.name;
+      const meta = PAGES_METADATA[slug];
+      if (meta) {
+        return { slug, ...meta };
       }
+      return {
+        slug,
+        title: slug.replace(/-/g, " "),
+        category: "perso",
+        icon: "🆕",
+        description: "Dossier détecté automatiquement sur GitHub."
+      };
     });
 
+    updatedList.sort((a, b) => {
+      const orderA = CATEGORY_ORDER[a.category] || 99;
+      const orderB = CATEGORY_ORDER[b.category] || 99;
+      if (orderA !== orderB) return orderA - orderB;
+      return a.title.localeCompare(b.title, "fr");
+    });
+
+    pagesList = updatedList;
     renderCatalog();
-    if (addedCount > 0) {
-      showBanner(`✅ ${addedCount} nouveau(x) dossier(s) détecté(s) sur GitHub et ajouté(s) au catalogue !`);
-    } else {
-      showBanner("✅ Catalogue déjà à jour avec tous les dossiers du dépôt GitHub.");
+
+    if (!silent) {
+      showBanner(`✅ Synchronisé avec GitHub (${pagesList.length} dossiers actifs).`);
     }
   } catch (err) {
-    showBanner("⚠️ Impossible de joindre l'API GitHub pour le moment (affichage de la liste locale).");
+    if (!silent) {
+      showBanner("⚠️ Impossible de joindre l'API GitHub (affichage de la liste de secours).");
+    }
   } finally {
     btnSyncGithub.disabled = false;
     btnSyncGithub.textContent = "🔄 Sync GitHub";
   }
 }
 
-// Événements
 searchInput.addEventListener("input", e => {
   searchQuery = e.target.value;
   clearSearch.hidden = !searchQuery;
@@ -424,12 +421,12 @@ btnToggleAllPreviews.addEventListener("click", () => {
   renderCatalog();
 });
 
-btnSyncGithub.addEventListener("click", syncWithGithub);
+btnSyncGithub.addEventListener("click", () => syncWithGithub(false));
 modalCloseBtn.addEventListener("click", closeModal);
 modalBackdrop.addEventListener("click", closeModal);
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !previewModal.hidden) closeModal();
 });
 
-// Initialisation
 renderCatalog();
+syncWithGithub(true);
