@@ -86,7 +86,31 @@ body {
 
 .header-actions {
   display: flex;
+  align-items: center;
   gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.tva-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 0.5rem 0.85rem;
+  border-radius: 7px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #f8fafc;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tva-toggle input {
+  accent-color: var(--pp-magenta);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
 }
 
 /* Container pleine largeur */
@@ -157,19 +181,20 @@ body {
 /* KPI Grid (5 colonnes sur écran large) */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
   gap: 1rem;
   margin-bottom: 1.5rem;
 }
 
 .kpi-card {
   background: var(--bg-card);
-  padding: 1.1rem 1.25rem;
+  padding: 1.05rem 1.2rem;
   border-radius: 10px;
   border: 1px solid var(--border-color);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
 }
 
 .kpi-card.highlight-card {
@@ -185,7 +210,7 @@ body {
 }
 
 .kpi-label {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   font-weight: 700;
   text-transform: uppercase;
@@ -193,8 +218,8 @@ body {
 }
 
 .kpi-icon {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -207,22 +232,53 @@ body {
 .kpi-icon.green { background: #ecfdf5; color: #059669; }
 .kpi-icon.navy { background: #f1f5f9; color: var(--pp-navy); }
 
+.kpi-dual {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin: 0.15rem 0;
+}
+
+.kpi-dual-tag {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+.kpi-dual-sep {
+  width: 1px;
+  height: 28px;
+  background: var(--border-color);
+}
+
 .kpi-value {
-  font-size: 1.65rem;
+  font-size: 1.4rem;
   font-weight: 800;
   color: var(--pp-navy);
   letter-spacing: -0.02em;
   line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-value.secondary-val {
+  font-size: 1.2rem;
+  color: var(--text-secondary);
 }
 
 .highlight-card .kpi-value {
   color: var(--pp-magenta);
 }
 
+.highlight-card .kpi-value.secondary-val {
+  color: #be185d;
+}
+
 .kpi-sub {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
-  margin-top: 0.25rem;
+  margin-top: 0.35rem;
 }
 
 /* Toolbar */
@@ -404,23 +460,23 @@ body {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
 }
 
 .mandats-table th {
   background: #f8fafc;
   color: var(--text-muted);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  padding: 0.85rem 1rem;
+  padding: 0.85rem 0.9rem;
   border-bottom: 1px solid var(--border-color);
   white-space: nowrap;
 }
 
 .mandats-table td {
-  padding: 0.9rem 1rem;
+  padding: 0.85rem 0.9rem;
   border-bottom: 1px solid var(--border-color);
   vertical-align: middle;
 }
@@ -441,7 +497,7 @@ body {
 
 .col-date-sub {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   color: var(--text-muted);
   font-weight: 400;
 }
@@ -452,9 +508,9 @@ body {
 }
 
 .cell-adresse {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
-  max-width: 260px;
+  max-width: 240px;
 }
 
 .cell-money {
@@ -464,17 +520,24 @@ body {
 
 .cell-money strong {
   display: block;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  color: var(--text-main);
 }
 
 .cell-money span {
+  display: block;
   font-size: 0.75rem;
   color: var(--text-muted);
 }
 
 .cell-com strong {
   color: var(--pp-magenta);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
+}
+
+.cell-com span {
+  color: #be185d;
+  font-weight: 500;
 }
 
 /* Mini Stepper dans le tableau */
@@ -489,7 +552,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 0.2rem;
-  min-width: 56px;
+  min-width: 54px;
 }
 
 .step-bar {
@@ -503,12 +566,8 @@ body {
   background: var(--status-acte);
 }
 
-.step-dot.active .step-bar {
-  background: var(--pp-magenta);
-}
-
 .step-label {
-  font-size: 0.68rem;
+  font-size: 0.67rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -518,7 +577,7 @@ body {
 }
 
 .step-date {
-  font-size: 0.66rem;
+  font-size: 0.65rem;
   color: var(--text-muted);
 }
 
@@ -564,7 +623,7 @@ body {
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
   padding: 1.25rem 1.5rem;
   display: grid;
-  grid-template-columns: 1.3fr 1.6fr 1fr auto;
+  grid-template-columns: 1.2fr 1.4fr 1.2fr auto;
   gap: 1.5rem;
   align-items: center;
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -575,7 +634,7 @@ body {
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1150px) {
   .wide-card {
     grid-template-columns: 1fr;
     gap: 1rem;
@@ -640,14 +699,14 @@ body {
 }
 
 .tl-title {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   text-transform: uppercase;
   font-weight: 700;
   color: var(--text-muted);
 }
 
 .tl-val {
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: var(--text-main);
   margin-top: 0.15rem;
@@ -658,28 +717,32 @@ body {
   font-weight: 500;
 }
 
-/* Bloc finances dans la fiche */
+/* Bloc finances dans la fiche (3 colonnes : Prix | CA | Com) */
 .wc-finances {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem 1rem;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem 0.75rem;
   font-size: 0.82rem;
+  background: #f8fafc;
+  padding: 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
 }
 
 .wc-fin-item span {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: var(--text-muted);
 }
 
 .wc-fin-item strong {
-  font-size: 0.92rem;
+  display: block;
+  font-size: 0.88rem;
   color: var(--text-main);
 }
 
 .wc-fin-item.com strong {
   color: var(--pp-magenta);
-  font-size: 1rem;
 }
 
 .wc-actions {
@@ -782,6 +845,12 @@ legend {
   font-size: 0.88rem;
   width: 100%;
   font-family: inherit;
+}
+
+.readonly-neutral {
+  background-color: #f1f5f9;
+  color: var(--pp-navy);
+  font-weight: 700;
 }
 
 .readonly-highlight {
