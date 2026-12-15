@@ -20,10 +20,16 @@
 
       <div class="actions-header">
         <button id="btnToggleAllPreviews" class="btn btn-primary" title="Charger ou masquer tous les aperçus en direct">
-          👁️ Charger tous les aperçus
+          🙈 Masquer les aperçus
         </button>
-        <button id="btnSyncGithub" class="btn btn-secondary" title="Vérifier les nouveaux dossiers sur GitHub">
+        <button id="btnToggleHidden" class="btn btn-secondary" title="Afficher ou cacher les fiches masquées" hidden>
+          👁️ Fiches masquées (<span id="hiddenCount">0</span>)
+        </button>
+        <button id="btnSyncGithub" class="btn btn-secondary" title="Vérifier les dossiers sur GitHub">
           🔄 Sync GitHub
+        </button>
+        <button id="btnResetOrder" class="btn btn-secondary" title="Revenir au classement par défaut" hidden>
+          ↺ Réinitialiser l'ordre
         </button>
       </div>
     </div>
