@@ -1,7 +1,7 @@
 const BASE_URL = "https://cioo.io";
 const GITHUB_API_URL = "https://api.github.com/repos/BiofranceEnergies/cioo.io/contents/";
 
-// Catalogue pré-rempli avec tous les dossiers actuels de BiofranceEnergies/cioo.io
+// Catalogue pré-rempli avec les noms exacts des dossiers de BiofranceEnergies/cioo.io
 const DEFAULT_PAGES = [
   {
     slug: "Bon-de-visite",
@@ -25,7 +25,7 @@ const DEFAULT_PAGES = [
     description: "Checklist mobile pièce par pièce des surfaces, huisseries et prises de vues."
   },
   {
-    slug: "etat-des-lieux-pp",
+    slug: "etat-des-lieux",
     title: "État des Lieux Pré-Acte",
     category: "immo-terrain",
     icon: "🔎",
@@ -137,8 +137,7 @@ const DEFAULT_PAGES = [
     description: "Repérage et croisement des diagnostics DPE ADEME sur le secteur."
   },
   {
-    slug: "audit-immo",
-    slug: "audit-immo",
+    slug: "auditimmo",
     title: "Audit Immo",
     category: "prospection",
     icon: "🧐",
@@ -187,11 +186,6 @@ const DEFAULT_PAGES = [
     description: "Présentation personnelle et parcours professionnel."
   }
 ];
-
-// Correction exacte du slug "audit-immo" -> "auditimmo" vu sur la capture GitHub
-DEFAULT_PAGES.forEach(p => {
-  if (p.slug === "audit-immo") p.slug = "auditimmo";
-});
 
 const CATEGORY_LABELS = {
   "immo-terrain": "Terrain & Visites",
