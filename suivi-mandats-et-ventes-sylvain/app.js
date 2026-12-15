@@ -1,5 +1,5 @@
 // COLLE ICI L'URL DE TON DEPLOIEMENT GOOGLE APPS SCRIPT (/exec)
-const SCRIPT_URL = "REMPLACE_PAR_TON_URL_GOOGLE_APPS_SCRIPT";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzekPiQN6d6N34yReGArPAuqByeUIH1Rtvftw3ikVyIVRSN25f2ZAuaCR4CnkxKWnS8RQ/exec";
 
 let allMandats = [];
 let currentFilter = "TOUS";
