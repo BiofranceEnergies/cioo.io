@@ -1,7 +1,11 @@
 const BASE_URL = "https://cioo.io";
 const GITHUB_API_URL = "https://api.github.com/repos/BiofranceEnergies/cioo.io/contents/";
+const GITHUB_FOLDER_BASE_URL = "https://github.com/BiofranceEnergies/cioo.io/tree/main";
 const STORAGE_ORDER_KEY = "cioo_custom_cards_order_v1";
 const STORAGE_HIDDEN_KEY = "cioo_hidden_cards_v1";
+
+// Icône SVG GitHub compacte
+const GITHUB_ICON_SVG = `<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>`;
 
 // Dossiers sans index.html à la racine (masqués par défaut, réaffichables en 1 clic)
 const DEFAULT_HIDDEN_SLUGS = ["courriers-prospection", "dossier-jb"];
@@ -324,9 +328,19 @@ const modalBackdrop = document.getElementById("modalBackdrop");
 const modalTitle = document.getElementById("modalTitle");
 const modalUrl = document.getElementById("modalUrl");
 const modalIframe = document.getElementById("modalIframe");
+const modalActions = document.querySelector(".modal-actions");
 const modalCopyBtn = document.getElementById("modalCopyBtn");
 const modalOpenBtn = document.getElementById("modalOpenBtn");
 const modalCloseBtn = document.getElementById("modalCloseBtn");
+
+// Ajout d'un bouton "Dossier GitHub" dans la barre d'actions de la modale
+const modalGithubBtn = document.createElement("a");
+modalGithubBtn.id = "modalGithubBtn";
+modalGithubBtn.className = "btn btn-secondary";
+modalGithubBtn.target = "_blank";
+modalGithubBtn.rel = "noopener";
+modalGithubBtn.innerHTML = `${GITHUB_ICON_SVG} Code GitHub`;
+modalActions.insertBefore(modalGithubBtn, modalCopyBtn);
 
 const previewObserver = new IntersectionObserver(
   entries => {
@@ -343,6 +357,10 @@ const previewObserver = new IntersectionObserver(
 
 function getPageUrl(slug) {
   return `${BASE_URL}/${slug}/`;
+}
+
+function getGithubFolderUrl(slug) {
+  return `${GITHUB_FOLDER_BASE_URL}/${slug}`;
 }
 
 function showBanner(message, duration = 4500) {
@@ -367,10 +385,12 @@ function copyToClipboard(text, buttonEl) {
 
 function openModal(page) {
   const url = getPageUrl(page.slug);
+  const githubUrl = getGithubFolderUrl(page.slug);
   modalTitle.textContent = `${page.icon} ${page.title}`;
   modalUrl.textContent = url;
   modalUrl.href = url;
   modalOpenBtn.href = url;
+  modalGithubBtn.href = githubUrl;
   modalIframe.src = url;
   modalCopyBtn.onclick = () => copyToClipboard(url, modalCopyBtn);
   previewModal.hidden = false;
@@ -461,6 +481,7 @@ function renderCatalog() {
 
   filtered.forEach(page => {
     const url = getPageUrl(page.slug);
+    const githubUrl = getGithubFolderUrl(page.slug);
     const isHidden = hiddenSlugs.has(page.slug);
     const card = document.createElement("article");
     card.className = `card${isHidden ? " is-hidden-card" : ""}`;
@@ -485,7 +506,9 @@ function renderCatalog() {
       <div class="card-body">
         <div>
           <h2 class="card-title">${page.title}</h2>
-          <span class="card-slug">/${page.slug}/</span>
+          <a href="${githubUrl}" target="_blank" rel="noopener" class="card-slug-link" title="Ouvrir le dossier sur GitHub">
+            ${GITHUB_ICON_SVG} /${page.slug}/ ↗
+          </a>
           <p class="card-desc">${page.description}</p>
         </div>
 
