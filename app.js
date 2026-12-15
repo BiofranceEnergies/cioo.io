@@ -1,7 +1,6 @@
 const BASE_URL = "https://cioo.io";
 const GITHUB_API_URL = "https://api.github.com/repos/BiofranceEnergies/cioo.io/contents/";
 
-// Métadonnées personnalisées pour les dossiers connus (auditimmo retiré)
 const PAGES_METADATA = {
   "Bon-de-visite": {
     title: "Bon de Visite",
@@ -186,7 +185,7 @@ function buildFallbackList() {
 let pagesList = buildFallbackList();
 let activeCategory = "all";
 let searchQuery = "";
-let allPreviewsLoaded = false;
+let previewsEnabled = true; // Aperçus activés par défaut
 
 const catalogGrid = document.getElementById("catalogGrid");
 const searchInput = document.getElementById("searchInput");
@@ -205,6 +204,20 @@ const modalIframe = document.getElementById("modalIframe");
 const modalCopyBtn = document.getElementById("modalCopyBtn");
 const modalOpenBtn = document.getElementById("modalOpenBtn");
 const modalCloseBtn = document.getElementById("modalCloseBtn");
+
+// Charge automatiquement les aperçus uniquement quand la carte devient visible à l'écran
+const previewObserver = new IntersectionObserver(
+  entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting && previewsEnabled) {
+        const box = entry.target;
+        loadCardPreview(box, box.dataset.url);
+        previewObserver.unobserve(box);
+      }
+    });
+  },
+  { rootMargin: "200px" }
+);
 
 function getPageUrl(slug) {
   return `${BASE_URL}/${slug}/`;
@@ -249,7 +262,7 @@ function closeModal() {
 }
 
 function loadCardPreview(previewBox, url) {
-  if (previewBox.dataset.loaded === "true") return;
+  if (!previewBox || previewBox.dataset.loaded === "true") return;
   previewBox.dataset.loaded = "true";
 
   const placeholder = previewBox.querySelector(".preview-placeholder");
@@ -267,7 +280,14 @@ function loadCardPreview(previewBox, url) {
   previewBox.insertBefore(wrapper, previewBox.firstChild);
 }
 
+function updateToggleBtnLabel() {
+  btnToggleAllPreviews.textContent = previewsEnabled
+    ? "🙈 Masquer les aperçus"
+    : "👁️ Afficher les aperçus";
+}
+
 function renderCatalog() {
+  previewObserver.disconnect();
   countAll.textContent = pagesList.length;
 
   const filtered = pagesList.filter(page => {
@@ -298,7 +318,7 @@ function renderCatalog() {
         <span class="badge-cat">${CATEGORY_LABELS[page.category] || "Page"}</span>
         <div class="preview-placeholder">
           <span class="folder-icon">${page.icon}</span>
-          <button type="button" class="btn btn-secondary btn-load-preview">👁️ Charger l'aperçu</button>
+          <span style="font-size:0.78rem; color:#64748b;">${previewsEnabled ? "Chargement de l'aperçu..." : "Aperçu masqué"}</span>
         </div>
         <div class="preview-overlay-actions">
           <button type="button" class="btn btn-primary btn-zoom">🔍 Agrandir</button>
@@ -322,18 +342,16 @@ function renderCatalog() {
     `;
 
     const previewBox = card.querySelector(".preview-box");
-    const btnLoad = card.querySelector(".btn-load-preview");
     const btnZoom = card.querySelector(".btn-zoom");
     const btnZoomFooter = card.querySelector(".btn-zoom-footer");
     const btnCopy = card.querySelector(".btn-copy");
 
-    btnLoad.addEventListener("click", () => loadCardPreview(previewBox, url));
     btnZoom.addEventListener("click", () => openModal(page));
     btnZoomFooter.addEventListener("click", () => openModal(page));
     btnCopy.addEventListener("click", () => copyToClipboard(url, btnCopy));
 
-    if (allPreviewsLoaded) {
-      loadCardPreview(previewBox, url);
+    if (previewsEnabled) {
+      previewObserver.observe(previewBox);
     }
 
     catalogGrid.appendChild(card);
@@ -414,10 +432,8 @@ categoryFilters.addEventListener("click", e => {
 });
 
 btnToggleAllPreviews.addEventListener("click", () => {
-  allPreviewsLoaded = !allPreviewsLoaded;
-  btnToggleAllPreviews.textContent = allPreviewsLoaded
-    ? "🙈 Masquer les aperçus"
-    : "👁️ Charger tous les aperçus";
+  previewsEnabled = !previewsEnabled;
+  updateToggleBtnLabel();
   renderCatalog();
 });
 
@@ -428,5 +444,6 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !previewModal.hidden) closeModal();
 });
 
+updateToggleBtnLabel();
 renderCatalog();
 syncWithGithub(true);
