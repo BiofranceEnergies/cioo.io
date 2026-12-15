@@ -138,6 +138,11 @@ body {
   transform: scale(0.98);
 }
 
+.btn-sm {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.8rem;
+}
+
 .btn-primary {
   background-color: var(--pp-magenta);
   color: #ffffff;
@@ -178,7 +183,7 @@ body {
   background-color: #fecaca;
 }
 
-/* KPI Grid (5 colonnes sur écran large) */
+/* KPI Grid */
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
@@ -608,148 +613,254 @@ body {
 }
 
 /* =========================================================
-   VUE 2 : FICHES HORIZONTALES LARGES (PLEINE LARGEUR)
+   VUE 2 : VRAIES FICHES DOSSIERS IMMOBILIERS (GRILLE 2 COLONNES)
    ========================================================= */
-.cards-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.wide-card {
-  background: var(--bg-card);
-  border-radius: 10px;
-  border: 1px solid var(--border-color);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
-  padding: 1.25rem 1.5rem;
+.dossier-grid {
   display: grid;
-  grid-template-columns: 1.2fr 1.4fr 1.2fr auto;
+  grid-template-columns: repeat(auto-fill, minmax(560px, 1fr));
   gap: 1.5rem;
-  align-items: center;
-  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.wide-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-}
-
-@media (max-width: 1150px) {
-  .wide-card {
+@media (max-width: 640px) {
+  .dossier-grid {
     grid-template-columns: 1fr;
-    gap: 1rem;
   }
 }
 
-.wc-header {
+.dossier-sheet {
+  background: var(--bg-card);
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Bandeau supérieur de la fiche dossier */
+.ds-header {
+  background: #f8fafc;
+  padding: 1rem 1.35rem;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.ds-title-group {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  margin-bottom: 0.4rem;
+  gap: 0.75rem;
 }
 
-.wc-num {
-  font-weight: 800;
-  font-size: 1rem;
-  color: var(--pp-navy);
-}
-
-.wc-vendeur {
+.ds-mandat-tag {
+  background: var(--pp-navy);
+  color: #ffffff;
   font-weight: 700;
-  font-size: 1.05rem;
-  color: var(--text-main);
+  font-size: 0.85rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 6px;
+  letter-spacing: 0.02em;
 }
 
-.wc-adresse {
-  font-size: 0.82rem;
+.ds-body {
+  padding: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  flex: 1;
+}
+
+/* Bloc 1 : Identité Bien & Vendeur */
+.ds-parties-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+@media (max-width: 550px) {
+  .ds-parties-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ds-info-box {
+  background: #f8fafc;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+}
+
+.ds-box-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--text-muted);
+  margin-bottom: 0.35rem;
+}
+
+.ds-box-main {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 0.2rem;
+}
+
+.ds-box-sub {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* Bloc 2 : Frise chronologique avec délais calculés */
+.ds-section-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+}
+
+.ds-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+}
+
+.ds-step {
+  border: 1px solid var(--border-color);
+  border-top: 3px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.65rem 0.7rem;
+  background: #ffffff;
+}
+
+.ds-step.done {
+  border-top-color: var(--status-acte);
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.ds-step-name {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.ds-step.done .ds-step-name {
+  color: #166534;
+}
+
+.ds-step-date {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-main);
   margin-top: 0.2rem;
 }
 
-.wc-notes {
-  margin-top: 0.5rem;
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-  background: #f8fafc;
-  padding: 0.35rem 0.6rem;
-  border-radius: 5px;
-  border-left: 3px solid var(--pp-navy);
-}
-
-/* Frise chronologique horizontale dans la fiche */
-.wc-timeline {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.5rem;
-  background: #f8fafc;
-  padding: 0.75rem;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-}
-
-.tl-step {
-  display: flex;
-  flex-direction: column;
-  border-left: 3px solid #cbd5e1;
-  padding-left: 0.55rem;
-}
-
-.tl-step.done {
-  border-left-color: var(--status-acte);
-}
-
-.tl-title {
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
-.tl-val {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--text-main);
-  margin-top: 0.15rem;
-}
-
-.tl-step:not(.done) .tl-val {
+.ds-step:not(.done) .ds-step-date {
   color: #94a3b8;
   font-weight: 500;
 }
 
-/* Bloc finances dans la fiche (3 colonnes : Prix | CA | Com) */
-.wc-finances {
+.ds-step-delay {
+  display: inline-block;
+  margin-top: 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #059669;
+  background: #dcfce7;
+  padding: 0.08rem 0.4rem;
+  border-radius: 4px;
+}
+
+/* Bloc 3 : Tableau financier de la fiche */
+.ds-finance-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem 0.75rem;
-  font-size: 0.82rem;
-  background: #f8fafc;
-  padding: 0.75rem;
-  border-radius: 8px;
+  gap: 0.75rem;
+}
+
+.ds-fin-card {
   border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0.75rem 0.9rem;
+  background: #ffffff;
 }
 
-.wc-fin-item span {
-  display: block;
+.ds-fin-card.accent {
+  background: var(--pp-magenta-soft);
+  border-color: #fbcfe8;
+}
+
+.ds-fin-title {
   font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
   color: var(--text-muted);
+  margin-bottom: 0.35rem;
 }
 
-.wc-fin-item strong {
-  display: block;
-  font-size: 0.88rem;
+.ds-fin-card.accent .ds-fin-title {
+  color: #be185d;
+}
+
+.ds-fin-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.82rem;
+  margin-top: 0.2rem;
+}
+
+.ds-fin-row span {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.ds-fin-row strong {
+  font-size: 0.92rem;
   color: var(--text-main);
+  font-variant-numeric: tabular-nums;
 }
 
-.wc-fin-item.com strong {
+.ds-fin-card.accent .ds-fin-row strong {
   color: var(--pp-magenta);
 }
 
-.wc-actions {
+/* Bloc 4 : Facturation & Notes */
+.ds-footer-block {
+  background: #f8fafc;
+  border-top: 1px solid var(--border-color);
+  padding: 1rem 1.35rem;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 0.6rem;
+  gap: 0.75rem;
+}
+
+.ds-invoices-row {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.ds-notes-box {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--pp-navy);
+  padding: 0.6rem 0.85rem;
+  border-radius: 6px;
+  line-height: 1.45;
 }
 
 /* =========================================================
