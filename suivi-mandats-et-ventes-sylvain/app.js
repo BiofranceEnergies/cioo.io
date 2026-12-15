@@ -150,6 +150,17 @@ function normalizeDateISO(dateStr) {
   }).format(d);
 }
 
+// Calcul du nombre de jours entre deux dates YYYY-MM-DD
+function daysBetween(startStr, endStr) {
+  const s = normalizeDateISO(startStr);
+  const e = normalizeDateISO(endStr);
+  if (!s || !e) return null;
+  const d1 = new Date(s + "T00:00:00");
+  const d2 = new Date(e + "T00:00:00");
+  const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+  return diff >= 0 ? diff : null;
+}
+
 // Charger les données depuis Google Sheets
 async function loadMandats() {
   loaderEl.classList.remove("hidden");
@@ -211,33 +222,27 @@ function updateKPIs() {
     }
   });
 
-  // Carte 1 : Portefeuille
   document.getElementById("kpi-actifs").textContent = `${actifs} actif${actifs > 1 ? "s" : ""}`;
   document.getElementById("kpi-compromis-sub").textContent = `${compromis} sous compromis · ${actes} acté${actes > 1 ? "s" : ""}`;
 
-  // Carte 2 : CA Acté (Honoraires)
   document.getElementById("kpi-ca-hono-ht").textContent = formatMoney(acteCaHT);
   document.getElementById("kpi-ca-hono-ttc").textContent = formatMoney(acteCaTTC);
   document.getElementById("kpi-nb-actes").textContent = `${actes} vente${actes > 1 ? "s" : ""} actée${actes > 1 ? "s" : ""}`;
 
-  // Carte 3 : Ma Commission Actée
   document.getElementById("kpi-com-acte-ht").textContent = formatMoney(acteComHT);
   document.getElementById("kpi-com-acte-ttc").textContent = formatMoney(acteComTTC);
   document.getElementById("kpi-tva-mention").textContent = isTvaSubject
     ? "TVA 20% incluse sur commission"
     : "Franchise TVA (Art. 293B — HT = TTC)";
 
-  // Carte 4 : Sous Compromis
   document.getElementById("kpi-comp-ca-ht").textContent = formatMoney(compCaHT);
   document.getElementById("kpi-comp-com-ht").textContent = formatMoney(compComHT);
   document.getElementById("kpi-comp-ttc-sub").textContent = `CA TTC : ${formatMoney(compCaTTC)} · Com. TTC : ${formatMoney(compComTTC)}`;
 
-  // Carte 5 : Pipe Total
   document.getElementById("kpi-pipe-ca-ht").textContent = formatMoney(pipeCaHT);
   document.getElementById("kpi-pipe-com-ht").textContent = formatMoney(pipeComHT);
   document.getElementById("kpi-pipe-ttc-sub").textContent = `CA TTC : ${formatMoney(pipeCaTTC)} · Com. TTC : ${formatMoney(pipeComTTC)}`;
 
-  // Compteurs dans les onglets
   document.getElementById("count-all").textContent = allMandats.length;
   document.getElementById("count-actif").textContent = actifs;
   document.getElementById("count-compromis").textContent = compromis;
@@ -370,10 +375,10 @@ function buildMiniStep(label, dateVal) {
   `;
 }
 
-// VUE 2 : FICHES LARGES HORIZONTALES
+// VUE 2 : VRAIES FICHES DOSSIERS IMMOBILIERS COMPLETES
 function renderCardsView(mandats) {
-  const stack = document.createElement("div");
-  stack.className = "cards-stack";
+  const grid = document.createElement("div");
+  grid.className = "dossier-grid";
 
   mandats.forEach((m, idx) => {
     const badgeClass = getBadgeClass(m.Statut);
@@ -381,74 +386,122 @@ function renderCardsView(mandats) {
     const factComDone = isYes(m.Facture_Com_Envoyee);
     const { caTTC, caHT, comHT, comTTC } = computeFinances(m.Honoraires_TTC, m.Taux_Commission);
 
-    const card = document.createElement("div");
-    card.className = "wide-card";
-    card.innerHTML = `
-      <div>
-        <div class="wc-header">
-          <span class="wc-num">Mandat ${escapeHtml(m.Num_Mandat || "N/C")}</span>
+    const delayLia = daysBetween(m.Date_Mandat, m.Date_LIA);
+    const delayComp = daysBetween(m.Date_LIA || m.Date_Mandat, m.Date_Compromis);
+    const delayActe = daysBetween(m.Date_Compromis, m.Date_Acte);
+    const delayTotal = daysBetween(m.Date_Mandat, m.Date_Acte);
+
+    const mapsUrl = m.Adresse_Bien
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.Adresse_Bien)}`
+      : "";
+
+    const sheet = document.createElement("article");
+    sheet.className = "dossier-sheet";
+    sheet.innerHTML = `
+      <!-- En-tête de fiche dossier -->
+      <div class="ds-header">
+        <div class="ds-title-group">
+          <span class="ds-mandat-tag">Mandat N° ${escapeHtml(m.Num_Mandat || "N/C")}</span>
           <span class="badge ${badgeClass}">${escapeHtml(m.Statut || "En cours")}</span>
         </div>
-        <div class="wc-vendeur">${escapeHtml(m.Nom_Vendeur || "Vendeur inconnu")}</div>
-        <div class="wc-adresse">${escapeHtml(m.Adresse_Bien || "")}</div>
-        ${m.Notes ? `<div class="wc-notes">${escapeHtml(m.Notes)}</div>` : ""}
+        <button class="btn btn-secondary btn-sm btn-edit" data-idx="${idx}">Modifier le dossier</button>
       </div>
 
-      <div class="wc-timeline">
-        <div class="tl-step ${normalizeDateISO(m.Date_Mandat) ? "done" : ""}">
-          <span class="tl-title">Mandat</span>
-          <span class="tl-val">${formatDateFR(m.Date_Mandat)}</span>
+      <!-- Corps de la fiche -->
+      <div class="ds-body">
+        <!-- Bloc 1 : Bien & Vendeur -->
+        <div class="ds-parties-grid">
+          <div class="ds-info-box">
+            <div class="ds-box-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+              Bien immobilier
+            </div>
+            <div class="ds-box-main">${escapeHtml(m.Adresse_Bien || "Adresse non renseignée")}</div>
+            ${mapsUrl ? `<a href="${mapsUrl}" target="_blank" rel="noopener" style="font-size:0.76rem; color:#2563eb; text-decoration:none; font-weight:600;">Voir sur Google Maps ↗</a>` : ""}
+          </div>
+
+          <div class="ds-info-box">
+            <div class="ds-box-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              Propriétaire(s) / Vendeur(s)
+            </div>
+            <div class="ds-box-main">${escapeHtml(m.Nom_Vendeur || "Vendeur inconnu")}</div>
+            <div class="ds-box-sub">${escapeHtml(m.Adresse_Vendeur || "Adresse identique au bien")}</div>
+          </div>
         </div>
-        <div class="tl-step ${normalizeDateISO(m.Date_LIA) ? "done" : ""}">
-          <span class="tl-title">L.I.A. (Offre)</span>
-          <span class="tl-val">${formatDateFR(m.Date_LIA)}</span>
+
+        <!-- Bloc 2 : Chronologie & Délais -->
+        <div>
+          <div class="ds-section-title">
+            Chronologie du dossier ${delayTotal !== null ? `· Durée totale : ${delayTotal} jours` : ""}
+          </div>
+          <div class="ds-stepper">
+            <div class="ds-step ${normalizeDateISO(m.Date_Mandat) ? "done" : ""}">
+              <div class="ds-step-name">1. Mandat</div>
+              <div class="ds-step-date">${formatDateFR(m.Date_Mandat)}</div>
+            </div>
+            <div class="ds-step ${normalizeDateISO(m.Date_LIA) ? "done" : ""}">
+              <div class="ds-step-name">2. L.I.A.</div>
+              <div class="ds-step-date">${formatDateFR(m.Date_LIA)}</div>
+              ${delayLia !== null ? `<span class="ds-step-delay">+${delayLia} j</span>` : ""}
+            </div>
+            <div class="ds-step ${normalizeDateISO(m.Date_Compromis) ? "done" : ""}">
+              <div class="ds-step-name">3. Compromis</div>
+              <div class="ds-step-date">${formatDateFR(m.Date_Compromis)}</div>
+              ${delayComp !== null ? `<span class="ds-step-delay">+${delayComp} j</span>` : ""}
+            </div>
+            <div class="ds-step ${normalizeDateISO(m.Date_Acte) ? "done" : ""}">
+              <div class="ds-step-name">4. Acte définitif</div>
+              <div class="ds-step-date">${formatDateFR(m.Date_Acte)}</div>
+              ${delayActe !== null ? `<span class="ds-step-delay">+${delayActe} j</span>` : ""}
+            </div>
+          </div>
         </div>
-        <div class="tl-step ${normalizeDateISO(m.Date_Compromis) ? "done" : ""}">
-          <span class="tl-title">Compromis</span>
-          <span class="tl-val">${formatDateFR(m.Date_Compromis)}</span>
-        </div>
-        <div class="tl-step ${normalizeDateISO(m.Date_Acte) ? "done" : ""}">
-          <span class="tl-title">Acte définitif</span>
-          <span class="tl-val">${formatDateFR(m.Date_Acte)}</span>
+
+        <!-- Bloc 3 : Ventilation financière -->
+        <div>
+          <div class="ds-section-title">Ventilation financière</div>
+          <div class="ds-finance-grid">
+            <div class="ds-fin-card">
+              <div class="ds-fin-title">Prix du bien</div>
+              <div class="ds-fin-row"><span>Prix FAI</span><strong>${formatMoney(m.Prix_FAI)}</strong></div>
+              <div class="ds-fin-row"><span>Net Vendeur</span><strong>${formatMoney(m.Net_Vendeur)}</strong></div>
+            </div>
+
+            <div class="ds-fin-card">
+              <div class="ds-fin-title">CA Agence (Honoraires)</div>
+              <div class="ds-fin-row"><span>CA HT</span><strong>${formatMoney(caHT)}</strong></div>
+              <div class="ds-fin-row"><span>CA TTC</span><strong>${formatMoney(caTTC)}</strong></div>
+            </div>
+
+            <div class="ds-fin-card accent">
+              <div class="ds-fin-title">Ma Commission (${m.Taux_Commission || 0}%)</div>
+              <div class="ds-fin-row"><span>Com. HT</span><strong>${formatMoney(comHT)}</strong></div>
+              <div class="ds-fin-row"><span>Com. TTC</span><strong>${formatMoney(comTTC)}</strong></div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="wc-finances">
-        <div class="wc-fin-item">
-          <span>Prix FAI / Net</span>
-          <strong>${formatMoney(m.Prix_FAI)}</strong>
-          <span>Net : ${formatMoney(m.Net_Vendeur)}</span>
-        </div>
-        <div class="wc-fin-item">
-          <span>CA HT / TTC</span>
-          <strong>${formatMoney(caHT)} HT</strong>
-          <span>${formatMoney(caTTC)} TTC</span>
-        </div>
-        <div class="wc-fin-item com">
-          <span>Ma Com. (${m.Taux_Commission || 0}%)</span>
-          <strong>${formatMoney(comHT)} HT</strong>
-          <span>${formatMoney(comTTC)} TTC</span>
-        </div>
-      </div>
-
-      <div class="wc-actions">
-        <div class="inv-stack">
+      <!-- Pied de fiche : Facturation & Notes -->
+      <div class="ds-footer-block">
+        <div class="ds-invoices-row">
           <span class="inv-badge ${factPPDone ? "done" : ""}">
-            ${factPPDone ? "✓ Facture PP (" + formatDateFR(m.Date_Facture_PP) + ")" : "⏳ Facture PP"}
+            ${factPPDone ? "✓ Facture honoraires PP envoyée le " + formatDateFR(m.Date_Facture_PP) : "⏳ Facture honoraires PP en attente"}
           </span>
           <span class="inv-badge ${factComDone ? "done" : ""}">
-            ${factComDone ? "✓ Ma facture (" + formatDateFR(m.Date_Facture_Com) + ")" : "⏳ Ma facture"}
+            ${factComDone ? "✓ Ma facture commission envoyée le " + formatDateFR(m.Date_Facture_Com) : "⏳ Ma facture commission à envoyer"}
           </span>
         </div>
-        <button class="btn btn-secondary btn-edit" data-idx="${idx}">Modifier / Compléter</button>
+        ${m.Notes ? `<div class="ds-notes-box"><strong>Suivi & Notes :</strong> ${escapeHtml(m.Notes)}</div>` : ""}
       </div>
     `;
 
-    card.querySelector(".btn-edit").addEventListener("click", () => openModal(m));
-    stack.appendChild(card);
+    sheet.querySelector(".btn-edit").addEventListener("click", () => openModal(m));
+    grid.appendChild(sheet);
   });
 
-  containerEl.appendChild(stack);
+  containerEl.appendChild(grid);
 }
 
 // Ouvrir la modale (Création ou Édition)
