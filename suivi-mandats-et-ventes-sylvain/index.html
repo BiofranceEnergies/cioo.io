@@ -18,6 +18,10 @@
         </div>
       </div>
       <div class="header-actions">
+        <label class="tva-toggle" title="Active le calcul avec TVA 20% sur tes commissions si tu n'es plus en franchise Art. 293B">
+          <input type="checkbox" id="global-tva-check">
+          <span>Assujetti TVA (20%)</span>
+        </label>
         <button id="btn-refresh" class="btn btn-ghost" title="Actualiser depuis Google Sheets">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
           Actualiser
@@ -35,57 +39,97 @@
     <section class="kpi-grid">
       <div class="kpi-card">
         <div class="kpi-top">
-          <span class="kpi-label">Mandats actifs</span>
+          <span class="kpi-label">Portefeuille</span>
           <span class="kpi-icon blue">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           </span>
         </div>
-        <span class="kpi-value" id="kpi-actifs">0</span>
-        <span class="kpi-sub">En commercialisation</span>
+        <span class="kpi-value" id="kpi-actifs">0 actif</span>
+        <span class="kpi-sub" id="kpi-compromis-sub">0 sous compromis</span>
       </div>
 
       <div class="kpi-card">
         <div class="kpi-top">
-          <span class="kpi-label">Sous compromis</span>
-          <span class="kpi-icon amber">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          </span>
-        </div>
-        <span class="kpi-value" id="kpi-compromis">0</span>
-        <span class="kpi-sub" id="kpi-ca-compromis">0 € HT en attente</span>
-      </div>
-
-      <div class="kpi-card highlight-card">
-        <div class="kpi-top">
-          <span class="kpi-label">CA Acté / Facturé</span>
-          <span class="kpi-icon magenta">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          </span>
-        </div>
-        <span class="kpi-value" id="kpi-ca-acte">0 €</span>
-        <span class="kpi-sub" id="kpi-nb-actes">0 vente actée</span>
-      </div>
-
-      <div class="kpi-card">
-        <div class="kpi-top">
-          <span class="kpi-label">Volume Ventes FAI</span>
+          <span class="kpi-label">CA Acté (Honoraires)</span>
           <span class="kpi-icon green">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
           </span>
         </div>
-        <span class="kpi-value" id="kpi-volume-fai">0 €</span>
-        <span class="kpi-sub" id="kpi-hono-total">0 € honoraires TTC</span>
+        <div class="kpi-dual">
+          <div>
+            <span class="kpi-dual-tag">CA HT</span>
+            <span class="kpi-value" id="kpi-ca-hono-ht">0 €</span>
+          </div>
+          <div class="kpi-dual-sep"></div>
+          <div>
+            <span class="kpi-dual-tag">CA TTC</span>
+            <span class="kpi-value secondary-val" id="kpi-ca-hono-ttc">0 €</span>
+          </div>
+        </div>
+        <span class="kpi-sub" id="kpi-nb-actes">0 vente actée</span>
+      </div>
+
+      <div class="kpi-card highlight-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Ma Commission Actée</span>
+          <span class="kpi-icon magenta">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </span>
+        </div>
+        <div class="kpi-dual">
+          <div>
+            <span class="kpi-dual-tag">COM. HT</span>
+            <span class="kpi-value" id="kpi-com-acte-ht">0 €</span>
+          </div>
+          <div class="kpi-dual-sep"></div>
+          <div>
+            <span class="kpi-dual-tag">COM. TTC</span>
+            <span class="kpi-value secondary-val" id="kpi-com-acte-ttc">0 €</span>
+          </div>
+        </div>
+        <span class="kpi-sub" id="kpi-tva-mention">Franchise TVA (Art. 293B)</span>
       </div>
 
       <div class="kpi-card">
         <div class="kpi-top">
-          <span class="kpi-label">Potentiel Total Pipe</span>
+          <span class="kpi-label">Sous Compromis (En attente)</span>
+          <span class="kpi-icon amber">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </span>
+        </div>
+        <div class="kpi-dual">
+          <div>
+            <span class="kpi-dual-tag">CA HT</span>
+            <span class="kpi-value" id="kpi-comp-ca-ht">0 €</span>
+          </div>
+          <div class="kpi-dual-sep"></div>
+          <div>
+            <span class="kpi-dual-tag">MA COM. HT</span>
+            <span class="kpi-value secondary-val" id="kpi-comp-com-ht">0 €</span>
+          </div>
+        </div>
+        <span class="kpi-sub" id="kpi-comp-ttc-sub">CA TTC : 0 € | Com. TTC : 0 €</span>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Pipe Total (Hors annulés)</span>
           <span class="kpi-icon navy">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
           </span>
         </div>
-        <span class="kpi-value" id="kpi-ca-total">0 €</span>
-        <span class="kpi-sub">Commissions HT hors annulés</span>
+        <div class="kpi-dual">
+          <div>
+            <span class="kpi-dual-tag">CA HT</span>
+            <span class="kpi-value" id="kpi-pipe-ca-ht">0 €</span>
+          </div>
+          <div class="kpi-dual-sep"></div>
+          <div>
+            <span class="kpi-dual-tag">MA COM. HT</span>
+            <span class="kpi-value secondary-val" id="kpi-pipe-com-ht">0 €</span>
+          </div>
+        </div>
+        <span class="kpi-sub" id="kpi-pipe-ttc-sub">CA TTC : 0 € | Com. TTC : 0 €</span>
       </div>
     </section>
 
@@ -185,9 +229,9 @@
           </div>
         </fieldset>
 
-        <!-- Section 2 : Prix & Honoraires -->
+        <!-- Section 2 : Prix, CA & Commission -->
         <fieldset>
-          <legend>2. Prix & Commission</legend>
+          <legend>2. Prix, CA & Commission</legend>
           <div class="form-row">
             <div class="form-group">
               <label for="field-prix-fai">Prix de vente FAI (€) *</label>
@@ -197,9 +241,16 @@
               <label for="field-net-vendeur">Net Vendeur (€) *</label>
               <input type="number" id="field-net-vendeur" step="1" min="0" placeholder="130600" required>
             </div>
+          </div>
+
+          <div class="form-row">
             <div class="form-group">
-              <label for="field-honoraires">Honoraires TTC (€)</label>
-              <input type="number" id="field-honoraires" step="0.01" min="0" placeholder="Calcul auto">
+              <label for="field-honoraires">CA TTC (Honoraires TTC €)</label>
+              <input type="number" id="field-honoraires" step="0.01" min="0" placeholder="8400">
+            </div>
+            <div class="form-group">
+              <label for="field-ca-ht">CA HT (Base HAI HT €)</label>
+              <input type="number" id="field-ca-ht" step="0.01" readonly class="readonly-neutral">
             </div>
           </div>
 
@@ -209,8 +260,12 @@
               <input type="number" id="field-taux-com" step="0.5" min="0" max="100" value="60">
             </div>
             <div class="form-group">
-              <label for="field-com-ht">Ma commission estimée HT (€)</label>
+              <label for="field-com-ht">Ma Commission HT (€)</label>
               <input type="number" id="field-com-ht" step="0.01" readonly class="readonly-highlight">
+            </div>
+            <div class="form-group">
+              <label for="field-com-ttc">Ma Commission TTC (€)</label>
+              <input type="number" id="field-com-ttc" step="0.01" readonly class="readonly-highlight">
             </div>
           </div>
         </fieldset>
