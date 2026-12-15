@@ -1,5 +1,5 @@
 // COLLE ICI L'URL DE TON DEPLOIEMENT GOOGLE APPS SCRIPT (/exec)
-const SCRIPT_URL = "https://script.google.com/macros/library/d/1kK8XnbvUjfwe5U53IC-dgQ2iCjQoI_VW_k28P8swulrFnQPHL5KQ_xPe/4";
+const SCRIPT_URL = "https://script.google.com/macros/library/d/1kK8XnbvUjfwe5U53IC-dgQ2iCjQoI_VW_k28P8swulrFnQPHL5KQ_xPe/5";
 
 let allMandats = [];
 let currentFilter = "TOUS";
@@ -87,7 +87,6 @@ function setupEvents() {
 function calculateCommission() {
   const honoTTC = parseFloat(honoInput.value) || 0;
   const taux = parseFloat(tauxInput.value) || 0;
-  // Honoraires HT (TVA 20%) * taux de rétrocession
   const honoHT = honoTTC / 1.20;
   const comHT = honoHT * (taux / 100);
   comHtInput.value = comHT.toFixed(2);
@@ -124,7 +123,6 @@ async function loadMandats() {
     const response = await fetch(SCRIPT_URL);
     const data = await response.json();
     allMandats = Array.isArray(data) ? data : [];
-    // Trier par date de mandat décroissante
     allMandats.sort((a, b) => normalizeDateISO(b.Date_Mandat).localeCompare(normalizeDateISO(a.Date_Mandat)));
     updateKPIs();
     renderMandats();
@@ -225,6 +223,7 @@ function renderMandats() {
 
         <div class="card-dates">
           <div>📝 Mandat : <strong>${formatDateFR(m.Date_Mandat)}</strong></div>
+          ${m.Date_LIA ? `<div>📩 L.I.A. (Offre) : <strong>${formatDateFR(m.Date_LIA)}</strong></div>` : ""}
           ${m.Date_Compromis ? `<div>🤝 Compromis : <strong>${formatDateFR(m.Date_Compromis)}</strong></div>` : ""}
           ${m.Date_Acte ? `<div>🔑 Acte définitif : <strong>${formatDateFR(m.Date_Acte)}</strong></div>` : ""}
         </div>
@@ -283,6 +282,7 @@ function openModal(mandat = null) {
     document.getElementById("field-taux-com").value = mandat.Taux_Commission || 60;
     document.getElementById("field-com-ht").value = mandat.Commission_HT || "";
 
+    document.getElementById("field-date-lia").value = normalizeDateISO(mandat.Date_LIA);
     document.getElementById("field-date-compromis").value = normalizeDateISO(mandat.Date_Compromis);
     document.getElementById("field-date-acte").value = normalizeDateISO(mandat.Date_Acte);
 
@@ -327,6 +327,7 @@ async function handleSave(e) {
     Honoraires_TTC: parseFloat(document.getElementById("field-honoraires").value) || 0,
     Taux_Commission: parseFloat(document.getElementById("field-taux-com").value) || 0,
     Commission_HT: parseFloat(document.getElementById("field-com-ht").value) || 0,
+    Date_LIA: document.getElementById("field-date-lia").value,
     Date_Compromis: document.getElementById("field-date-compromis").value,
     Date_Acte: document.getElementById("field-date-acte").value,
     Facture_PP_Envoyee: document.getElementById("field-facture-pp").checked ? "Oui" : "Non",
