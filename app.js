@@ -1,5 +1,6 @@
 const BASE_URL = "https://cioo.io";
 const GITHUB_API_URL = "https://api.github.com/repos/BiofranceEnergies/cioo.io/contents/";
+const STORAGE_ORDER_KEY = "cioo_custom_cards_order_v1";
 
 const PAGES_METADATA = {
   "Bon-de-visite": {
@@ -168,24 +169,57 @@ const CATEGORY_ORDER = {
   "perso": 4
 };
 
-function buildFallbackList() {
-  const list = Object.entries(PAGES_METADATA).map(([slug, meta]) => ({
-    slug,
-    ...meta
-  }));
-  list.sort((a, b) => {
+function getSavedOrder() {
+  try {
+    const raw = localStorage.getItem(STORAGE_ORDER_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCustomOrder(list) {
+  try {
+    const slugs = list.map(p => p.slug);
+    localStorage.setItem(STORAGE_ORDER_KEY, JSON.stringify(slugs));
+    updateResetOrderBtn();
+  } catch {
+    // Ignorer si stockage indisponible
+  }
+}
+
+function sortPagesWithCustomOrder(list) {
+  const savedOrder = getSavedOrder();
+  const orderMap = new Map(savedOrder.map((slug, idx) => [slug, idx]));
+
+  return [...list].sort((a, b) => {
+    const hasA = orderMap.has(a.slug);
+    const hasB = orderMap.has(b.slug);
+
+    if (hasA && hasB) return orderMap.get(a.slug) - orderMap.get(b.slug);
+    if (hasA) return -1;
+    if (hasB) return 1;
+
     const orderA = CATEGORY_ORDER[a.category] || 99;
     const orderB = CATEGORY_ORDER[b.category] || 99;
     if (orderA !== orderB) return orderA - orderB;
     return a.title.localeCompare(b.title, "fr");
   });
-  return list;
+}
+
+function buildFallbackList() {
+  const list = Object.entries(PAGES_METADATA).map(([slug, meta]) => ({
+    slug,
+    ...meta
+  }));
+  return sortPagesWithCustomOrder(list);
 }
 
 let pagesList = buildFallbackList();
 let activeCategory = "all";
 let searchQuery = "";
-let previewsEnabled = true; // Aperçus activés par défaut
+let previewsEnabled = true;
+let draggedSlug = null;
 
 const catalogGrid = document.getElementById("catalogGrid");
 const searchInput = document.getElementById("searchInput");
@@ -194,7 +228,20 @@ const categoryFilters = document.getElementById("categoryFilters");
 const countAll = document.getElementById("countAll");
 const btnToggleAllPreviews = document.getElementById("btnToggleAllPreviews");
 const btnSyncGithub = document.getElementById("btnSyncGithub");
+const actionsHeader = document.querySelector(".actions-header");
 const statusBanner = document.getElementById("statusBanner");
+
+// Création dynamique du bouton "Réinitialiser l'ordre" dans le header
+const btnResetOrder = document.createElement("button");
+btnResetOrder.id = "btnResetOrder";
+btnResetOrder.className = "btn btn-secondary";
+btnResetOrder.textContent = "↺ Réinitialiser l'ordre";
+btnResetOrder.title = "Revenir au classement par défaut";
+actionsHeader.appendChild(btnResetOrder);
+
+function updateResetOrderBtn() {
+  btnResetOrder.hidden = getSavedOrder().length === 0;
+}
 
 const previewModal = document.getElementById("previewModal");
 const modalBackdrop = document.getElementById("modalBackdrop");
@@ -205,7 +252,6 @@ const modalCopyBtn = document.getElementById("modalCopyBtn");
 const modalOpenBtn = document.getElementById("modalOpenBtn");
 const modalCloseBtn = document.getElementById("modalCloseBtn");
 
-// Charge automatiquement les aperçus uniquement quand la carte devient visible à l'écran
 const previewObserver = new IntersectionObserver(
   entries => {
     entries.forEach(entry => {
@@ -286,6 +332,19 @@ function updateToggleBtnLabel() {
     : "👁️ Afficher les aperçus";
 }
 
+function moveCardInList(fromSlug, toSlug) {
+  if (!fromSlug || !toSlug || fromSlug === toSlug) return;
+  const fromIndex = pagesList.findIndex(p => p.slug === fromSlug);
+  const toIndex = pagesList.findIndex(p => p.slug === toSlug);
+  if (fromIndex === -1 || toIndex === -1) return;
+
+  const [movedItem] = pagesList.splice(fromIndex, 1);
+  pagesList.splice(toIndex, 0, movedItem);
+
+  saveCustomOrder(pagesList);
+  renderCatalog();
+}
+
 function renderCatalog() {
   previewObserver.disconnect();
   countAll.textContent = pagesList.length;
@@ -312,9 +371,12 @@ function renderCatalog() {
     const url = getPageUrl(page.slug);
     const card = document.createElement("article");
     card.className = "card";
+    card.draggable = true;
+    card.dataset.slug = page.slug;
 
     card.innerHTML = `
       <div class="preview-box" data-url="${url}">
+        <span class="drag-handle" title="Glisser la fiche pour déplacer">⋮⋮ Déplacer</span>
         <span class="badge-cat">${CATEGORY_LABELS[page.category] || "Page"}</span>
         <div class="preview-placeholder">
           <span class="folder-icon">${page.icon}</span>
@@ -340,6 +402,40 @@ function renderCatalog() {
         </div>
       </div>
     `;
+
+    // Événements Glisser-Déposer (Drag & Drop)
+    card.addEventListener("dragstart", e => {
+      draggedSlug = page.slug;
+      card.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", page.slug);
+    });
+
+    card.addEventListener("dragend", () => {
+      draggedSlug = null;
+      document.querySelectorAll(".card").forEach(c => {
+        c.classList.remove("dragging", "drag-over");
+      });
+    });
+
+    card.addEventListener("dragover", e => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      if (draggedSlug && draggedSlug !== page.slug) {
+        card.classList.add("drag-over");
+      }
+    });
+
+    card.addEventListener("dragleave", () => {
+      card.classList.remove("drag-over");
+    });
+
+    card.addEventListener("drop", e => {
+      e.preventDefault();
+      card.classList.remove("drag-over");
+      const sourceSlug = draggedSlug || e.dataTransfer.getData("text/plain");
+      moveCardInList(sourceSlug, page.slug);
+    });
 
     const previewBox = card.querySelector(".preview-box");
     const btnZoom = card.querySelector(".btn-zoom");
@@ -386,14 +482,7 @@ async function syncWithGithub(silent = false) {
       };
     });
 
-    updatedList.sort((a, b) => {
-      const orderA = CATEGORY_ORDER[a.category] || 99;
-      const orderB = CATEGORY_ORDER[b.category] || 99;
-      if (orderA !== orderB) return orderA - orderB;
-      return a.title.localeCompare(b.title, "fr");
-    });
-
-    pagesList = updatedList;
+    pagesList = sortPagesWithCustomOrder(updatedList);
     renderCatalog();
 
     if (!silent) {
@@ -437,6 +526,14 @@ btnToggleAllPreviews.addEventListener("click", () => {
   renderCatalog();
 });
 
+btnResetOrder.addEventListener("click", () => {
+  localStorage.removeItem(STORAGE_ORDER_KEY);
+  pagesList = sortPagesWithCustomOrder(pagesList);
+  updateResetOrderBtn();
+  renderCatalog();
+  showBanner("↺ Ordre par défaut rétabli.");
+});
+
 btnSyncGithub.addEventListener("click", () => syncWithGithub(false));
 modalCloseBtn.addEventListener("click", closeModal);
 modalBackdrop.addEventListener("click", closeModal);
@@ -445,5 +542,6 @@ document.addEventListener("keydown", e => {
 });
 
 updateToggleBtnLabel();
+updateResetOrderBtn();
 renderCatalog();
 syncWithGithub(true);
