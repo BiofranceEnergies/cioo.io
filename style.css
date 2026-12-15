@@ -309,7 +309,6 @@ body {
   transform: translateY(-5px);
 }
 
-/* Apparence d'une fiche masquée quand le mode "Afficher les masqués" est actif */
 .card.is-hidden-card {
   opacity: 0.68;
   border-style: dashed;
@@ -425,19 +424,35 @@ body {
   font-size: 1.06rem;
   font-weight: 700;
   color: var(--text);
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.3rem;
 }
 
-.card-slug {
+/* Badge dossier cliquable vers GitHub */
+.card-slug-link {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   color: #0369a1;
   background: #e0f2fe;
-  padding: 0.15rem 0.48rem;
-  border-radius: 5px;
-  display: inline-block;
-  margin-bottom: 0.45rem;
+  border: 1px solid #bae6fd;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  margin-bottom: 0.5rem;
   font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.card-slug-link:hover {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+}
+
+.card-slug-link svg {
+  flex-shrink: 0;
 }
 
 .card-desc {
@@ -524,6 +539,7 @@ body {
   display: flex;
   gap: 0.5rem;
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .modal-body {
