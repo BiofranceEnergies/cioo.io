@@ -1,152 +1,440 @@
-window.onload = () => { loadData(); };
+const BASE_URL = "https://cioo.io";
+const GITHUB_API_URL = "https://api.github.com/repos/BiofranceEnergies/cioo.io/contents/";
 
-function addRoom(type, data = null) {
-    const container = document.getElementById(type === 'habitable' ? 'habitableList' : 'annexList');
-    const roomId = 'id-' + Date.now() + Math.random();
-    const div = document.createElement('div');
-    div.className = `room-block ${type}`;
-    div.id = roomId;
-    div.dataset.type = type;
+// Métadonnées personnalisées (titres, catégories, icônes, descriptions) pour les dossiers connus
+const PAGES_METADATA = {
+  "Bon-de-visite": {
+    title: "Bon de Visite",
+    category: "immo-terrain",
+    icon: "📝",
+    description: "Génération de bons de visite numériques avec signature et import JSON."
+  },
+  "bilan-technique-pp": {
+    title: "Bilan Technique Maisons",
+    category: "immo-terrain",
+    icon: "🏠",
+    description: "Audit technique complet du bien, diagnostics DDT, cadastre et ARCEP."
+  },
+  "mesures": {
+    title: "Relevé de Mesures & Photos",
+    category: "immo-terrain",
+    icon: "📐",
+    description: "Checklist mobile pièce par pièce des surfaces, huisseries et prises de vues."
+  },
+  "etat-des-lieux": {
+    title: "État des Lieux Pré-Acte",
+    category: "immo-terrain",
+    icon: "🔎",
+    description: "Relevé des compteurs (eau, Linky) et vérifications avant acte authentique."
+  },
+  "remise-cles-pp": {
+    title: "Attestation de Remise des Clés",
+    category: "immo-terrain",
+    icon: "🔑",
+    description: "Attestation officielle de remise des clés le jour de la vente."
+  },
+  "fiche-acquereurs": {
+    title: "Fiche Acquéreurs (TRACFIN)",
+    category: "immo-admin",
+    icon: "🪪",
+    description: "Collecte d'identité, financement et obligations réglementaires TRACFIN."
+  },
+  "suivi-mandats-et-ventes-sylvain": {
+    title: "Suivi Mandats & Ventes",
+    category: "immo-admin",
+    icon: "📋",
+    description: "Tableau de bord de suivi des mandats en cours, délais et ventes."
+  },
+  "izimail": {
+    title: "Générateur Email IziMail",
+    category: "immo-admin",
+    icon: "✉️",
+    description: "Création d'emails HTML aux couleurs Propriétés-Privées pour IziConnect."
+  },
+  "lecteur-izimail": {
+    title: "Lecteur / Prévisualisation IziMail",
+    category: "immo-admin",
+    icon: "📨",
+    description: "Visualisation et test du rendu HTML des modèles IziMail."
+  },
+  "dossier-jb": {
+    title: "Dossier Jean-Baptiste Berthelot",
+    category: "immo-admin",
+    icon: "🤝",
+    description: "Outils et signature HTML dédiés pour Jean-Baptiste Berthelot."
+  },
+  "reseau-proprietes-privees-smat": {
+    title: "Mini-site Propriétés-Privées (Sylvain)",
+    category: "immo-admin",
+    icon: "🌐",
+    description: "Page de présentation, formulaire de contact et accès observatoire."
+  },
+  "reseau-proprietes-privees-je-visite": {
+    title: "Page Je Visite — Propriétés-Privées",
+    category: "immo-admin",
+    icon: "🏡",
+    description: "Formulaire et page dédiée aux acquéreurs et demandes de visite."
+  },
+  "ecm": {
+    title: "Observatoire Immo & ECM",
+    category: "prospection",
+    icon: "📈",
+    description: "Étude comparative de marché, références vendues et biens concurrents."
+  },
+  "estimation": {
+    title: "Estimation Immobilière",
+    category: "prospection",
+    icon: "💶",
+    description: "Outil d'estimation et présentation de valeur vénale."
+  },
+  "estimation-immo-perigord-vert": {
+    title: "Estimation Immo Périgord Vert",
+    category: "prospection",
+    icon: "🌲",
+    description: "Page d'acquisition vendeurs ciblée secteur Nontron / Périgord Vert."
+  },
+  "fiche-pour-estimation": {
+    title: "Fiche Prise de Notes Estimation",
+    category: "prospection",
+    icon: "🗒️",
+    description: "Formulaire préparatoire lors d'un premier rendez-vous d'estimation."
+  },
+  "prospection": {
+    title: "Interface Prospection Terrain",
+    category: "prospection",
+    icon: "📍",
+    description: "Outil mobile de suivi de prospection et repérage sur le terrain."
+  },
+  "courriers-prospection": {
+    title: "Courriers de Prospection",
+    category: "prospection",
+    icon: "📬",
+    description: "Modèles de courriers ciblés (boîtage, biens en vente, avis de recherche)."
+  },
+  "radar-dpe-adem": {
+    title: "Radar DPE ADEME",
+    category: "prospection",
+    icon: "📡",
+    description: "Repérage et croisement des diagnostics DPE ADEME sur le secteur."
+  },
+  "auditimmo": {
+    title: "Audit Immo",
+    category: "prospection",
+    icon: "🧐",
+    description: "Analyse et audit de mise en valeur immobilière."
+  },
+  "suivi-pv": {
+    title: "Suivi Production Solaire (PV)",
+    category: "perso",
+    icon: "☀️",
+    description: "Tableau de suivi de l'installation photovoltaïque."
+  },
+  "biofrance-energies": {
+    title: "Biofrance Énergies",
+    category: "perso",
+    icon: "⚡",
+    description: "Page vitrine historique Biofrance Énergies."
+  },
+  "bon-de-commande": {
+    title: "Bon de Commande",
+    category: "perso",
+    icon: "🧾",
+    description: "Générateur de bon de commande."
+  },
+  "bookwater": {
+    title: "Bookwater",
+    category: "perso",
+    icon: "💧",
+    description: "Application / page web Bookwater."
+  },
+  "watersoftplus": {
+    title: "Watersoft Plus",
+    category: "perso",
+    icon: "🚰",
+    description: "Page dédiée traitement de l'eau Watersoft Plus."
+  },
+  "moi": {
+    title: "CV / Page Personnelle",
+    category: "perso",
+    icon: "👤",
+    description: "Présentation personnelle et parcours professionnel."
+  }
+};
 
-    let fieldsHtml = '';
-    if (type === 'habitable') {
-        fieldsHtml = `
-            <div class="grid-2 mt-5">
-                <select class="room-ouvrants" onchange="saveData()">
-                    <option value="N/A">Ouvrant : N/A</option>
-                    <option value="Fenêtre" ${data?.ouvrant === 'Fenêtre' ? 'selected' : ''}>Fenêtre</option>
-                    <option value="P-Fenêtre" ${data?.ouvrant === 'P-Fenêtre' ? 'selected' : ''}>P-Fenêtre</option>
-                    <option value="Coulissant" ${data?.ouvrant === 'Coulissant' ? 'selected' : ''}>Coulissant</option>
-                    <option value="Vélux" ${data?.ouvrant === 'Vélux' ? 'selected' : ''}>Vélux</option>
-                </select>
-                <select class="room-volets" onchange="saveData()">
-                    <option value="N/A">Volet : N/A</option>
-                    <option value="Élec" ${data?.volet === 'Élec' ? 'selected' : ''}>Élec</option>
-                    <option value="Manuel" ${data?.volet === 'Manuel' ? 'selected' : ''}>Manuel</option>
-                    <option value="Battant" ${data?.volet === 'Battant' ? 'selected' : ''}>Battant</option>
-                </select>
-            </div>`;
-    }
+const CATEGORY_LABELS = {
+  "immo-terrain": "Terrain & Visites",
+  "immo-admin": "Documents & Suivi PP",
+  "prospection": "Estimation & Prospection",
+  "perso": "Perso & Autres"
+};
 
-    div.innerHTML = `
-        <div class="room-header">
-            <input type="text" placeholder="Nom" class="room-name" value="${data ? data.name : ''}" oninput="saveData()">
-            <input type="number" placeholder="m²" class="room-area" value="${data ? data.area : ''}" oninput="calculateTotals(); saveData();">
-            <button class="delete-btn" onclick="removeRoom('${roomId}')">✕</button>
+// Ordre d'affichage des catégories
+const CATEGORY_ORDER = {
+  "immo-terrain": 1,
+  "immo-admin": 2,
+  "prospection": 3,
+  "perso": 4
+};
+
+function buildFallbackList() {
+  return Object.entries(PAGES_METADATA).map(([slug, meta]) => ({
+    slug,
+    ...meta
+  }));
+}
+
+let pagesList = buildFallbackList();
+let activeCategory = "all";
+let searchQuery = "";
+let allPreviewsLoaded = false;
+
+// Éléments DOM
+const catalogGrid = document.getElementById("catalogGrid");
+const searchInput = document.getElementById("searchInput");
+const clearSearch = document.getElementById("clearSearch");
+const categoryFilters = document.getElementById("categoryFilters");
+const countAll = document.getElementById("countAll");
+const btnToggleAllPreviews = document.getElementById("btnToggleAllPreviews");
+const btnSyncGithub = document.getElementById("btnSyncGithub");
+const statusBanner = document.getElementById("statusBanner");
+
+// Modale
+const previewModal = document.getElementById("previewModal");
+const modalBackdrop = document.getElementById("modalBackdrop");
+const modalTitle = document.getElementById("modalTitle");
+const modalUrl = document.getElementById("modalUrl");
+const modalIframe = document.getElementById("modalIframe");
+const modalCopyBtn = document.getElementById("modalCopyBtn");
+const modalOpenBtn = document.getElementById("modalOpenBtn");
+const modalCloseBtn = document.getElementById("modalCloseBtn");
+
+function getPageUrl(slug) {
+  return `${BASE_URL}/${slug}/`;
+}
+
+function showBanner(message, duration = 4500) {
+  statusBanner.textContent = message;
+  statusBanner.hidden = false;
+  if (duration > 0) {
+    setTimeout(() => {
+      statusBanner.hidden = true;
+    }, duration);
+  }
+}
+
+function copyToClipboard(text, buttonEl) {
+  navigator.clipboard.writeText(text).then(() => {
+    const originalText = buttonEl.textContent;
+    buttonEl.textContent = "✅ Copié !";
+    setTimeout(() => {
+      buttonEl.textContent = originalText;
+    }, 1500);
+  });
+}
+
+function openModal(page) {
+  const url = getPageUrl(page.slug);
+  modalTitle.textContent = `${page.icon} ${page.title}`;
+  modalUrl.textContent = url;
+  modalUrl.href = url;
+  modalOpenBtn.href = url;
+  modalIframe.src = url;
+  modalCopyBtn.onclick = () => copyToClipboard(url, modalCopyBtn);
+  previewModal.hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+function closeModal() {
+  previewModal.hidden = true;
+  modalIframe.src = "about:blank";
+  document.body.style.overflow = "";
+}
+
+function loadCardPreview(previewBox, url) {
+  if (previewBox.dataset.loaded === "true") return;
+  previewBox.dataset.loaded = "true";
+
+  const placeholder = previewBox.querySelector(".preview-placeholder");
+  if (placeholder) placeholder.remove();
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "preview-iframe-wrapper";
+
+  const iframe = document.createElement("iframe");
+  iframe.src = url;
+  iframe.loading = "lazy";
+  iframe.title = "Aperçu miniature";
+
+  wrapper.appendChild(iframe);
+  previewBox.insertBefore(wrapper, previewBox.firstChild);
+}
+
+function renderCatalog() {
+  countAll.textContent = pagesList.length;
+
+  const filtered = pagesList.filter(page => {
+    const matchesCat = activeCategory === "all" || page.category === activeCategory;
+    const q = searchQuery.toLowerCase().trim();
+    const matchesQuery =
+      !q ||
+      page.title.toLowerCase().includes(q) ||
+      page.slug.toLowerCase().includes(q) ||
+      page.description.toLowerCase().includes(q);
+    return matchesCat && matchesQuery;
+  });
+
+  catalogGrid.innerHTML = "";
+
+  if (filtered.length === 0) {
+    catalogGrid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:#64748b; padding:2rem;">Aucune page trouvée pour cette recherche.</p>`;
+    return;
+  }
+
+  filtered.forEach(page => {
+    const url = getPageUrl(page.slug);
+    const card = document.createElement("article");
+    card.className = "card";
+
+    card.innerHTML = `
+      <div class="preview-box" data-url="${url}">
+        <span class="badge-cat">${CATEGORY_LABELS[page.category] || "Page"}</span>
+        <div class="preview-placeholder">
+          <span class="folder-icon">${page.icon}</span>
+          <button type="button" class="btn btn-secondary btn-load-preview">👁️ Charger l'aperçu</button>
         </div>
-        ${fieldsHtml}
-        <textarea class="room-notes" placeholder="Observations..." rows="1" oninput="saveData()">${data ? data.notes : ''}</textarea>
-        <div class="photo-zone">
-            <input type="file" accept="image/*" multiple onchange="previewImages(this, '${roomId}-photos')">
-            <div id="${roomId}-photos" class="photo-preview-container"></div>
+        <div class="preview-overlay-actions">
+          <button type="button" class="btn btn-primary btn-zoom">🔍 Agrandir</button>
+          <a href="${url}" target="_blank" rel="noopener" class="btn btn-secondary">↗️ Ouvrir</a>
         </div>
+      </div>
+
+      <div class="card-body">
+        <div>
+          <h2 class="card-title">${page.title}</h2>
+          <span class="card-slug">/${page.slug}/</span>
+          <p class="card-desc">${page.description}</p>
+        </div>
+
+        <div class="card-footer">
+          <a href="${url}" target="_blank" rel="noopener" class="btn btn-primary">↗️ Ouvrir</a>
+          <button type="button" class="btn btn-secondary btn-zoom-footer">🔍 Aperçu</button>
+          <button type="button" class="btn btn-secondary btn-icon-only btn-copy" title="Copier l'URL">📋</button>
+        </div>
+      </div>
     `;
-    container.appendChild(div);
-    calculateTotals();
-}
 
-function removeRoom(id) {
-    document.getElementById(id).remove();
-    calculateTotals();
-    saveData();
-}
+    const previewBox = card.querySelector(".preview-box");
+    const btnLoad = card.querySelector(".btn-load-preview");
+    const btnZoom = card.querySelector(".btn-zoom");
+    const btnZoomFooter = card.querySelector(".btn-zoom-footer");
+    const btnCopy = card.querySelector(".btn-copy");
 
-function calculateTotals() {
-    let hab = 0, ann = 0;
-    document.querySelectorAll('#habitableList .room-area').forEach(el => hab += Number(el.value));
-    document.querySelectorAll('#annexList .room-area').forEach(el => ann += Number(el.value));
-    document.getElementById('totalHabitable').innerText = hab + " m²";
-    document.getElementById('totalAnnex').innerText = ann + " m²";
-}
+    btnLoad.addEventListener("click", () => loadCardPreview(previewBox, url));
+    btnZoom.addEventListener("click", () => openModal(page));
+    btnZoomFooter.addEventListener("click", () => openModal(page));
+    btnCopy.addEventListener("click", () => copyToClipboard(url, btnCopy));
 
-function saveData() {
-    const auditData = {
-        vendeur: document.getElementById('vendeurName').value,
-        adresse: document.getElementById('adresseBien').value,
-        projet: document.getElementById('projetVendeur').value,
-        dpe: document.getElementById('dpeEnergie').value,
-        ges: document.getElementById('dpeClimat').value,
-        notes: document.getElementById('notesTechniquesGales').value,
-        rooms: []
-    };
-    document.querySelectorAll('.room-block').forEach(block => {
-        auditData.rooms.push({
-            type: block.dataset.type,
-            name: block.querySelector('.room-name').value,
-            area: block.querySelector('.room-area').value,
-            ouvrant: block.dataset.type === 'habitable' ? block.querySelector('.room-ouvrants').value : null,
-            volet: block.dataset.type === 'habitable' ? block.querySelector('.room-volets').value : null,
-            notes: block.querySelector('.room-notes').value
-        });
-    });
-    localStorage.setItem('monAuditSavePP', JSON.stringify(auditData));
-}
-
-function loadData() {
-    const saved = localStorage.getItem('monAuditSavePP');
-    if (!saved) { addRoom('habitable'); return; }
-    const data = JSON.parse(saved);
-    document.getElementById('vendeurName').value = data.vendeur || '';
-    document.getElementById('adresseBien').value = data.adresse || '';
-    document.getElementById('projetVendeur').value = data.projet || '';
-    document.getElementById('dpeEnergie').value = data.dpe || '-';
-    document.getElementById('dpeClimat').value = data.ges || '-';
-    document.getElementById('notesTechniquesGales').value = data.notes || '';
-    data.rooms.forEach(r => addRoom(r.type, r));
-}
-
-function resetForm() {
-    if(confirm("Effacer tout l'audit ?")) {
-        localStorage.removeItem('monAuditSavePP');
-        location.reload();
+    if (allPreviewsLoaded) {
+      loadCardPreview(previewBox, url);
     }
+
+    catalogGrid.appendChild(card);
+  });
 }
 
-function previewImages(input, containerId) {
-    Array.from(input.files).forEach(file => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            const wrap = document.createElement('div');
-            wrap.className = 'img-wrapper';
-            wrap.innerHTML = `<img src="${e.target.result}" class="stored-img"><span class="remove-img" onclick="this.parentElement.remove()">×</span>`;
-            document.getElementById(containerId).appendChild(wrap);
-        };
-        reader.readAsDataURL(file);
+// Synchronisation complète (ajouts + suppressions) avec le dépôt GitHub
+async function syncWithGithub(silent = false) {
+  btnSyncGithub.disabled = true;
+  btnSyncGithub.textContent = "⏳ Synchro...";
+
+  try {
+    // Cache-busting léger via en-tête ou paramètre pour éviter un cache obsolète
+    const res = await fetch(GITHUB_API_URL, { cache: "no-cache" });
+    if (!res.ok) throw new Error("Erreur API GitHub");
+    const items = await res.json();
+
+    // Ne retenir uniquement les dossiers réellement présents sur GitHub
+    const githubDirs = items.filter(
+      item => item.type === "dir" && !item.name.startsWith(".")
+    );
+
+    const updatedList = githubDirs.map(dir => {
+      const slug = dir.name;
+      const meta = PAGES_METADATA[slug];
+      if (meta) {
+        return { slug, ...meta };
+      }
+      return {
+        slug,
+        title: slug.replace(/-/g, " "),
+        category: "perso",
+        icon: "🆕",
+        description: "Dossier détecté automatiquement sur GitHub."
+      };
     });
-}
 
-function printReport() {
-    document.getElementById('p-date').innerText = "Expertise réalisée le " + new Date().toLocaleDateString();
-    document.getElementById('p-total-hab').innerText = document.getElementById('totalHabitable').innerText;
-    document.getElementById('p-total-annex').innerText = document.getElementById('totalAnnex').innerText;
-    
-    let content = `<h3>👤 CLIENT</h3><p>${document.getElementById('vendeurName').value} - ${document.getElementById('adresseBien').value}</p>`;
-    content += `<h3>🔧 TECHNIQUE</h3><p>DPE : ${document.getElementById('dpeEnergie').value} | GES : ${document.getElementById('dpeClimat').value}</p>`;
-    content += `<p><em>${document.getElementById('notesTechniquesGales').value}</em></p>`;
-    
-    content += `<h3 style="color:#2980b9">🏠 HABITABLE</h3>`;
-    document.querySelectorAll('#habitableList .room-block').forEach(el => content += getRoomHtml(el, true));
-    
-    content += `<h3 style="color:#d35400">📦 ANNEXES</h3>`;
-    document.querySelectorAll('#annexList .room-block').forEach(el => content += getRoomHtml(el, false));
+    // Trier par catégorie logique puis par titre
+    updatedList.sort((a, b) => {
+      const orderA = CATEGORY_ORDER[a.category] || 99;
+      const orderB = CATEGORY_ORDER[b.category] || 99;
+      if (orderA !== orderB) return orderA - orderB;
+      return a.title.localeCompare(b.title, "fr");
+    });
 
-    document.getElementById('p-content').innerHTML = content;
-    window.print();
-}
+    pagesList = updatedList;
+    renderCatalog();
 
-function getRoomHtml(el, isHab) {
-    const name = el.querySelector('.room-name').value;
-    const area = el.querySelector('.room-area').value;
-    if(!name) return "";
-    let tech = "";
-    if(isHab) {
-        tech = `<br><span style="font-size:0.8rem">Ouvrant : ${el.querySelector('.room-ouvrants').value} | Volet : ${el.querySelector('.room-volets').value}</span>`;
+    if (!silent) {
+      showBanner(`✅ Synchronisé avec GitHub (${pagesList.length} dossiers actifs).`);
     }
-    let h = `<div class="p-item"><strong>${name}</strong> : ${area} m² ${tech}`;
-    const notes = el.querySelector('.room-notes').value;
-    if(notes) h += `<br><span style="font-size:0.8rem; color:#666">Note : ${notes}</span>`;
-    h += `<div class="p-gallery">`;
-    el.querySelectorAll('.stored-img').forEach(img => h += `<img src="${img.src}">`);
-    h += `</div></div>`;
-    return h;
+  } catch (err) {
+    if (!silent) {
+      showBanner("⚠️ Impossible de joindre l'API GitHub (affichage de la liste de secours).");
+    }
+  } finally {
+    btnSyncGithub.disabled = false;
+    btnSyncGithub.textContent = "🔄 Sync GitHub";
+  }
 }
+
+// Événements
+searchInput.addEventListener("input", e => {
+  searchQuery = e.target.value;
+  clearSearch.hidden = !searchQuery;
+  renderCatalog();
+});
+
+clearSearch.addEventListener("click", () => {
+  searchQuery = "";
+  searchInput.value = "";
+  clearSearch.hidden = true;
+  renderCatalog();
+});
+
+categoryFilters.addEventListener("click", e => {
+  const btn = e.target.closest(".filter-chip");
+  if (!btn) return;
+  document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+  btn.classList.add("active");
+  activeCategory = btn.dataset.cat;
+  renderCatalog();
+});
+
+btnToggleAllPreviews.addEventListener("click", () => {
+  allPreviewsLoaded = !allPreviewsLoaded;
+  btnToggleAllPreviews.textContent = allPreviewsLoaded
+    ? "🙈 Masquer les aperçus"
+    : "👁️ Charger tous les aperçus";
+  renderCatalog();
+});
+
+btnSyncGithub.addEventListener("click", () => syncWithGithub(false));
+modalCloseBtn.addEventListener("click", closeModal);
+modalBackdrop.addEventListener("click", closeModal);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !previewModal.hidden) closeModal();
+});
+
+// Initialisation : affichage immédiat puis synchronisation automatique silencieuse avec GitHub
+renderCatalog();
+syncWithGithub(true);
