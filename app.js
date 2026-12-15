@@ -221,6 +221,57 @@ let searchQuery = "";
 let previewsEnabled = true;
 let draggedSlug = null;
 
+// Variables pour le défilement automatique pendant le glisser-déposer
+let autoScrollSpeed = 0;
+let autoScrollFrameId = null;
+
+function startAutoScrollLoop() {
+  if (autoScrollFrameId !== null) return;
+  function step() {
+    if (autoScrollSpeed !== 0 && draggedSlug) {
+      window.scrollBy(0, autoScrollSpeed);
+      autoScrollFrameId = requestAnimationFrame(step);
+    } else {
+      autoScrollFrameId = null;
+    }
+  }
+  autoScrollFrameId = requestAnimationFrame(step);
+}
+
+function stopAutoScrollLoop() {
+  autoScrollSpeed = 0;
+  if (autoScrollFrameId !== null) {
+    cancelAnimationFrame(autoScrollFrameId);
+    autoScrollFrameId = null;
+  }
+}
+
+// Détection de la position verticale de la souris pendant le glissement sur toute la fenêtre
+document.addEventListener("dragover", e => {
+  if (!draggedSlug) return;
+  e.preventDefault();
+
+  const edgeZone = 110; // Zone sensible de 110 px en haut et en bas
+  const maxSpeed = 24;  // Vitesse maximale de défilement
+  const y = e.clientY;
+  const viewHeight = window.innerHeight;
+
+  if (y < edgeZone) {
+    const intensity = (edgeZone - y) / edgeZone;
+    autoScrollSpeed = -Math.ceil(intensity * maxSpeed);
+    startAutoScrollLoop();
+  } else if (y > viewHeight - edgeZone) {
+    const intensity = (y - (viewHeight - edgeZone)) / edgeZone;
+    autoScrollSpeed = Math.ceil(intensity * maxSpeed);
+    startAutoScrollLoop();
+  } else {
+    stopAutoScrollLoop();
+  }
+});
+
+document.addEventListener("drop", () => stopAutoScrollLoop());
+document.addEventListener("dragend", () => stopAutoScrollLoop());
+
 const catalogGrid = document.getElementById("catalogGrid");
 const searchInput = document.getElementById("searchInput");
 const clearSearch = document.getElementById("clearSearch");
@@ -231,7 +282,6 @@ const btnSyncGithub = document.getElementById("btnSyncGithub");
 const actionsHeader = document.querySelector(".actions-header");
 const statusBanner = document.getElementById("statusBanner");
 
-// Création dynamique du bouton "Réinitialiser l'ordre" dans le header
 const btnResetOrder = document.createElement("button");
 btnResetOrder.id = "btnResetOrder";
 btnResetOrder.className = "btn btn-secondary";
@@ -403,7 +453,6 @@ function renderCatalog() {
       </div>
     `;
 
-    // Événements Glisser-Déposer (Drag & Drop)
     card.addEventListener("dragstart", e => {
       draggedSlug = page.slug;
       card.classList.add("dragging");
@@ -413,6 +462,7 @@ function renderCatalog() {
 
     card.addEventListener("dragend", () => {
       draggedSlug = null;
+      stopAutoScrollLoop();
       document.querySelectorAll(".card").forEach(c => {
         c.classList.remove("dragging", "drag-over");
       });
@@ -433,6 +483,7 @@ function renderCatalog() {
     card.addEventListener("drop", e => {
       e.preventDefault();
       card.classList.remove("drag-over");
+      stopAutoScrollLoop();
       const sourceSlug = draggedSlug || e.dataTransfer.getData("text/plain");
       moveCardInList(sourceSlug, page.slug);
     });
