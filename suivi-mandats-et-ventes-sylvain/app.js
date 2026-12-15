@@ -3,7 +3,8 @@ const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzekPiQN6d6N34yReGAr
 
 let allMandats = [];
 let currentFilter = "TOUS";
-let currentView = localStorage.getItem("suivi_mandats_view") || "table"; // "table" ou "cards"
+let currentView = localStorage.getItem("suivi_mandats_view") || "table";
+let isTvaSubject = localStorage.getItem("suivi_mandats_tva") === "true";
 
 // Éléments DOM
 const containerEl = document.getElementById("mandats-container");
@@ -11,16 +12,20 @@ const loaderEl = document.getElementById("loader");
 const modalEl = document.getElementById("modal");
 const formEl = document.getElementById("mandat-form");
 const searchInputEl = document.getElementById("search-input");
+const globalTvaCheck = document.getElementById("global-tva-check");
 
 // Champs de calcul financier
 const faiInput = document.getElementById("field-prix-fai");
 const netInput = document.getElementById("field-net-vendeur");
 const honoInput = document.getElementById("field-honoraires");
+const caHtInput = document.getElementById("field-ca-ht");
 const tauxInput = document.getElementById("field-taux-com");
 const comHtInput = document.getElementById("field-com-ht");
+const comTtcInput = document.getElementById("field-com-ttc");
 
 // Initialisation
 document.addEventListener("DOMContentLoaded", () => {
+  globalTvaCheck.checked = isTvaSubject;
   applyViewButtonsState();
   loadMandats();
   setupEvents();
@@ -32,6 +37,15 @@ function setupEvents() {
   document.getElementById("btn-close-modal").addEventListener("click", closeModal);
   document.getElementById("btn-cancel").addEventListener("click", closeModal);
   document.getElementById("btn-delete").addEventListener("click", handleDelete);
+
+  // Bascule régime TVA (Franchise Art. 293B vs Assujetti 20%)
+  globalTvaCheck.addEventListener("change", () => {
+    isTvaSubject = globalTvaCheck.checked;
+    localStorage.setItem("suivi_mandats_tva", isTvaSubject);
+    calculateCommission();
+    updateKPIs();
+    renderMandats();
+  });
 
   // Bascule vue Tableau / Fiches
   document.getElementById("view-table-btn").addEventListener("click", () => switchView("table"));
@@ -71,7 +85,7 @@ function setupEvents() {
     }
   });
 
-  // Calculs automatiques FAI / Net Vendeur / Honoraires / Commission HT
+  // Calculs automatiques FAI / Net Vendeur / CA HT & TTC / Commission HT & TTC
   [faiInput, netInput].forEach(el => {
     el.addEventListener("input", () => {
       const fai = parseFloat(faiInput.value) || 0;
@@ -103,12 +117,20 @@ function applyViewButtonsState() {
   document.getElementById("view-cards-btn").classList.toggle("active", currentView === "cards");
 }
 
+function computeFinances(honoTTCVal, tauxVal) {
+  const caTTC = parseFloat(honoTTCVal) || 0;
+  const caHT = caTTC / 1.20;
+  const taux = parseFloat(tauxVal) || 0;
+  const comHT = caHT * (taux / 100);
+  const comTTC = isTvaSubject ? comHT * 1.20 : comHT;
+  return { caTTC, caHT, comHT, comTTC };
+}
+
 function calculateCommission() {
-  const honoTTC = parseFloat(honoInput.value) || 0;
-  const taux = parseFloat(tauxInput.value) || 0;
-  const honoHT = honoTTC / 1.20;
-  const comHT = honoHT * (taux / 100);
+  const { caHT, comHT, comTTC } = computeFinances(honoInput.value, tauxInput.value);
+  caHtInput.value = caHT.toFixed(2);
   comHtInput.value = comHT.toFixed(2);
+  comTtcInput.value = comTTC.toFixed(2);
 }
 
 // Normalise n'importe quelle date (ISO UTC ou YYYY-MM-DD) en YYYY-MM-DD heure locale France
@@ -152,48 +174,68 @@ async function loadMandats() {
 function updateKPIs() {
   let actifs = 0;
   let compromis = 0;
-  let caCompromis = 0;
   let actes = 0;
-  let caActe = 0;
-  let caTotal = 0;
-  let volumeFai = 0;
-  let honoTotal = 0;
   let annules = 0;
 
+  let acteCaHT = 0, acteCaTTC = 0, acteComHT = 0, acteComTTC = 0;
+  let compCaHT = 0, compCaTTC = 0, compComHT = 0, compComTTC = 0;
+  let pipeCaHT = 0, pipeCaTTC = 0, pipeComHT = 0, pipeComTTC = 0;
+
   allMandats.forEach(m => {
-    const com = parseFloat(m.Commission_HT) || 0;
-    const fai = parseFloat(m.Prix_FAI) || 0;
-    const hono = parseFloat(m.Honoraires_TTC) || 0;
+    const { caTTC, caHT, comHT, comTTC } = computeFinances(m.Honoraires_TTC, m.Taux_Commission);
     const statut = m.Statut || "En commercialisation";
 
     if (statut !== "Annulé") {
-      caTotal += com;
+      pipeCaHT += caHT;
+      pipeCaTTC += caTTC;
+      pipeComHT += comHT;
+      pipeComTTC += comTTC;
     }
+
     if (statut === "En commercialisation") {
       actifs++;
     } else if (statut === "Sous compromis") {
       compromis++;
-      caCompromis += com;
-      volumeFai += fai;
-      honoTotal += hono;
+      compCaHT += caHT;
+      compCaTTC += caTTC;
+      compComHT += comHT;
+      compComTTC += comTTC;
     } else if (statut === "Acté / Facturé") {
       actes++;
-      caActe += com;
-      volumeFai += fai;
-      honoTotal += hono;
+      acteCaHT += caHT;
+      acteCaTTC += caTTC;
+      acteComHT += comHT;
+      acteComTTC += comTTC;
     } else if (statut === "Annulé") {
       annules++;
     }
   });
 
-  document.getElementById("kpi-actifs").textContent = actifs;
-  document.getElementById("kpi-compromis").textContent = compromis;
-  document.getElementById("kpi-ca-compromis").textContent = `${formatMoney(caCompromis)} HT en attente`;
-  document.getElementById("kpi-ca-acte").textContent = `${formatMoney(caActe)} HT`;
+  // Carte 1 : Portefeuille
+  document.getElementById("kpi-actifs").textContent = `${actifs} actif${actifs > 1 ? "s" : ""}`;
+  document.getElementById("kpi-compromis-sub").textContent = `${compromis} sous compromis · ${actes} acté${actes > 1 ? "s" : ""}`;
+
+  // Carte 2 : CA Acté (Honoraires)
+  document.getElementById("kpi-ca-hono-ht").textContent = formatMoney(acteCaHT);
+  document.getElementById("kpi-ca-hono-ttc").textContent = formatMoney(acteCaTTC);
   document.getElementById("kpi-nb-actes").textContent = `${actes} vente${actes > 1 ? "s" : ""} actée${actes > 1 ? "s" : ""}`;
-  document.getElementById("kpi-volume-fai").textContent = formatMoney(volumeFai);
-  document.getElementById("kpi-hono-total").textContent = `${formatMoney(honoTotal)} honoraires TTC`;
-  document.getElementById("kpi-ca-total").textContent = `${formatMoney(caTotal)} HT`;
+
+  // Carte 3 : Ma Commission Actée
+  document.getElementById("kpi-com-acte-ht").textContent = formatMoney(acteComHT);
+  document.getElementById("kpi-com-acte-ttc").textContent = formatMoney(acteComTTC);
+  document.getElementById("kpi-tva-mention").textContent = isTvaSubject
+    ? "TVA 20% incluse sur commission"
+    : "Franchise TVA (Art. 293B — HT = TTC)";
+
+  // Carte 4 : Sous Compromis
+  document.getElementById("kpi-comp-ca-ht").textContent = formatMoney(compCaHT);
+  document.getElementById("kpi-comp-com-ht").textContent = formatMoney(compComHT);
+  document.getElementById("kpi-comp-ttc-sub").textContent = `CA TTC : ${formatMoney(compCaTTC)} · Com. TTC : ${formatMoney(compComTTC)}`;
+
+  // Carte 5 : Pipe Total
+  document.getElementById("kpi-pipe-ca-ht").textContent = formatMoney(pipeCaHT);
+  document.getElementById("kpi-pipe-com-ht").textContent = formatMoney(pipeComHT);
+  document.getElementById("kpi-pipe-ttc-sub").textContent = `CA TTC : ${formatMoney(pipeCaTTC)} · Com. TTC : ${formatMoney(pipeComTTC)}`;
 
   // Compteurs dans les onglets
   document.getElementById("count-all").textContent = allMandats.length;
@@ -236,6 +278,7 @@ function renderTableView(mandats) {
     const badgeClass = getBadgeClass(m.Statut);
     const factPPDone = isYes(m.Facture_PP_Envoyee);
     const factComDone = isYes(m.Facture_Com_Envoyee);
+    const { caTTC, caHT, comHT, comTTC } = computeFinances(m.Honoraires_TTC, m.Taux_Commission);
 
     return `
       <tr>
@@ -259,12 +302,16 @@ function renderTableView(mandats) {
           </div>
         </td>
         <td class="cell-money">
-          <strong>${formatMoney(m.Prix_FAI)}</strong>
+          <strong>${formatMoney(m.Prix_FAI)} FAI</strong>
           <span>Net : ${formatMoney(m.Net_Vendeur)}</span>
         </td>
+        <td class="cell-money">
+          <strong>${formatMoney(caHT)} HT</strong>
+          <span>${formatMoney(caTTC)} TTC</span>
+        </td>
         <td class="cell-money cell-com">
-          <strong>${formatMoney(m.Commission_HT)} HT</strong>
-          <span>${m.Taux_Commission || 0}% de ${formatMoney(m.Honoraires_TTC)} TTC</span>
+          <strong>${formatMoney(comHT)} HT</strong>
+          <span>${formatMoney(comTTC)} TTC (${m.Taux_Commission || 0}%)</span>
         </td>
         <td>
           <div class="inv-stack">
@@ -291,7 +338,8 @@ function renderTableView(mandats) {
           <th>Vendeur & Bien</th>
           <th>Statut</th>
           <th>Avancement chronologique</th>
-          <th>Prix FAI / Net</th>
+          <th>Prix Bien</th>
+          <th>CA (Honoraires)</th>
           <th>Ma Commission</th>
           <th>Facturation</th>
           <th style="text-align:right;">Action</th>
@@ -331,6 +379,7 @@ function renderCardsView(mandats) {
     const badgeClass = getBadgeClass(m.Statut);
     const factPPDone = isYes(m.Facture_PP_Envoyee);
     const factComDone = isYes(m.Facture_Com_Envoyee);
+    const { caTTC, caHT, comHT, comTTC } = computeFinances(m.Honoraires_TTC, m.Taux_Commission);
 
     const card = document.createElement("div");
     card.className = "wide-card";
@@ -366,20 +415,19 @@ function renderCardsView(mandats) {
 
       <div class="wc-finances">
         <div class="wc-fin-item">
-          <span>Prix FAI</span>
+          <span>Prix FAI / Net</span>
           <strong>${formatMoney(m.Prix_FAI)}</strong>
+          <span>Net : ${formatMoney(m.Net_Vendeur)}</span>
         </div>
         <div class="wc-fin-item">
-          <span>Net Vendeur</span>
-          <strong>${formatMoney(m.Net_Vendeur)}</strong>
-        </div>
-        <div class="wc-fin-item">
-          <span>Honoraires TTC</span>
-          <strong>${formatMoney(m.Honoraires_TTC)}</strong>
+          <span>CA HT / TTC</span>
+          <strong>${formatMoney(caHT)} HT</strong>
+          <span>${formatMoney(caTTC)} TTC</span>
         </div>
         <div class="wc-fin-item com">
-          <span>Ma Com. HT (${m.Taux_Commission || 0}%)</span>
-          <strong>${formatMoney(m.Commission_HT)}</strong>
+          <span>Ma Com. (${m.Taux_Commission || 0}%)</span>
+          <strong>${formatMoney(comHT)} HT</strong>
+          <span>${formatMoney(comTTC)} TTC</span>
         </div>
       </div>
 
@@ -435,7 +483,7 @@ function openModal(mandat = null) {
     document.getElementById("field-net-vendeur").value = mandat.Net_Vendeur || "";
     document.getElementById("field-honoraires").value = mandat.Honoraires_TTC || "";
     document.getElementById("field-taux-com").value = mandat.Taux_Commission || 60;
-    document.getElementById("field-com-ht").value = mandat.Commission_HT || "";
+    calculateCommission();
 
     document.getElementById("field-date-lia").value = normalizeDateISO(mandat.Date_LIA);
     document.getElementById("field-date-compromis").value = normalizeDateISO(mandat.Date_Compromis);
@@ -453,6 +501,7 @@ function openModal(mandat = null) {
     deleteBtn.classList.add("hidden");
     document.getElementById("field-id").value = "ID-" + Date.now();
     document.getElementById("field-taux-com").value = 60;
+    calculateCommission();
   }
 
   modalEl.classList.remove("hidden");
