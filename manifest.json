@@ -1,8 +1,8 @@
 {
   "name": "Catalogue cioo.io",
   "short_name": "cioo.io",
-  "start_url": "/?v=2",
-  "display": "standalone",
+  "start_url": "/?v=3",
+  "display": "browser",
   "background_color": "#0f172a",
   "theme_color": "#1e293b",
   "icons": [
