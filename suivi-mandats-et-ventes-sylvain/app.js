@@ -1,5 +1,5 @@
 // COLLE ICI L'URL DE TON DEPLOIEMENT GOOGLE APPS SCRIPT (/exec)
-const SCRIPT_URL = "https://script.google.com/macros/library/d/1kK8XnbvUjfwe5U53IC-dgQ2iCjQoI_VW_k28P8swulrFnQPHL5KQ_xPe/2";
+const SCRIPT_URL = "https://script.google.com/macros/library/d/1kK8XnbvUjfwe5U53IC-dgQ2iCjQoI_VW_k28P8swulrFnQPHL5KQ_xPe/4";
 
 let allMandats = [];
 let currentFilter = "TOUS";
@@ -97,7 +97,7 @@ function calculateCommission() {
 function normalizeDateISO(dateStr) {
   if (!dateStr) return "";
   const str = String(dateStr).trim();
-  if (/^\d{4}-\d{2}-\d{2}\$/.test(str)) return str;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
 
   const d = new Date(str);
   if (isNaN(d.getTime())) return str;
@@ -225,13 +225,16 @@ function renderMandats() {
 
         <div class="card-dates">
           <div>📝 Mandat : <strong>${formatDateFR(m.Date_Mandat)}</strong></div>
-          ${m.Date_Compromis ? `<div>🤝 Compromis : <strong>${formatDateFR(m.Date_Compromis)}</strong></div>` : ""} ${m.Date_LIA ? `<div>🏛️ L.I.A. / Préemption : <strong>${formatDateFR(m.Date_LIA)}</strong></div>` : ""}
-          ${m.Date_Acte ? `<div>🔑 Acte définitif : <strong>\${formatDateFR(m.Date_Acte)}</strong></div>` : ""}
+          ${m.Date_Compromis ? `<div>🤝 Compromis : <strong>${formatDateFR(m.Date_Compromis)}</strong></div>` : ""}
+          ${m.Date_Acte ? `<div>🔑 Acte définitif : <strong>${formatDateFR(m.Date_Acte)}</strong></div>` : ""}
         </div>
 
         <div class="card-invoices">
           <span class="inv-pill ${factPPDone ? "done" : ""}">
-            ${factPPDone ? "✅ Facture PP" + (m.Date_Facture_PP ? ` (${formatDateFR(m.Date_Facture_PP)})` : "") : "⏳ Facture PP"} </span> <span class="inv-pill ${factComDone ? "done" : ""}"> ${factComDone ? "✅ Ma facture com." + (m.Date_Facture_Com ? ` (${formatDateFR(m.Date_Facture_Com)})` : "") : "⏳ Ma facture com."}
+            ${factPPDone ? "✅ Facture PP" + (m.Date_Facture_PP ? ` (${formatDateFR(m.Date_Facture_PP)})` : "") : "⏳ Facture PP"}
+          </span>
+          <span class="inv-pill ${factComDone ? "done" : ""}">
+            ${factComDone ? "✅ Ma facture com." + (m.Date_Facture_Com ? ` (${formatDateFR(m.Date_Facture_Com)})` : "") : "⏳ Ma facture com."}
           </span>
         </div>
       </div>
@@ -281,7 +284,6 @@ function openModal(mandat = null) {
     document.getElementById("field-com-ht").value = mandat.Commission_HT || "";
 
     document.getElementById("field-date-compromis").value = normalizeDateISO(mandat.Date_Compromis);
-    document.getElementById("field-date-lia").value = normalizeDateISO(mandat.Date_LIA);
     document.getElementById("field-date-acte").value = normalizeDateISO(mandat.Date_Acte);
 
     document.getElementById("field-facture-pp").checked = (mandat.Facture_PP_Envoyee === true || mandat.Facture_PP_Envoyee === "TRUE" || mandat.Facture_PP_Envoyee === "Oui");
@@ -305,4 +307,95 @@ function closeModal() {
   modalEl.classList.add("hidden");
 }
 
-// Sauvegarder dans
+// Sauvegarder dans Google Sheets
+async function handleSave(e) {
+  e.preventDefault();
+  const saveBtn = document.getElementById("btn-save");
+  saveBtn.disabled = true;
+  saveBtn.textContent = "Enregistrement...";
+
+  const record = {
+    ID: document.getElementById("field-id").value,
+    Statut: document.getElementById("field-statut").value,
+    Num_Mandat: document.getElementById("field-num-mandat").value.trim(),
+    Date_Mandat: document.getElementById("field-date-mandat").value,
+    Nom_Vendeur: document.getElementById("field-nom-vendeur").value.trim(),
+    Adresse_Vendeur: document.getElementById("field-adresse-vendeur").value.trim(),
+    Adresse_Bien: document.getElementById("field-adresse-bien").value.trim(),
+    Prix_FAI: parseFloat(document.getElementById("field-prix-fai").value) || 0,
+    Net_Vendeur: parseFloat(document.getElementById("field-net-vendeur").value) || 0,
+    Honoraires_TTC: parseFloat(document.getElementById("field-honoraires").value) || 0,
+    Taux_Commission: parseFloat(document.getElementById("field-taux-com").value) || 0,
+    Commission_HT: parseFloat(document.getElementById("field-com-ht").value) || 0,
+    Date_Compromis: document.getElementById("field-date-compromis").value,
+    Date_Acte: document.getElementById("field-date-acte").value,
+    Facture_PP_Envoyee: document.getElementById("field-facture-pp").checked ? "Oui" : "Non",
+    Date_Facture_PP: document.getElementById("field-date-facture-pp").value,
+    Facture_Com_Envoyee: document.getElementById("field-facture-com").checked ? "Oui" : "Non",
+    Date_Facture_Com: document.getElementById("field-date-facture-com").value,
+    Notes: document.getElementById("field-notes").value.trim()
+  };
+
+  try {
+    await fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({ action: "save", data: record })
+    });
+    closeModal();
+    await loadMandats();
+  } catch (err) {
+    console.error("Erreur sauvegarde :", err);
+    alert("Erreur lors de l'enregistrement dans Google Sheets.");
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = "Enregistrer dans le tableur";
+  }
+}
+
+// Supprimer une ligne
+async function handleDelete() {
+  const id = document.getElementById("field-id").value;
+  if (!confirm("Supprimer définitivement ce mandat du tableur ?")) return;
+
+  try {
+    await fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({ action: "delete", data: { ID: id } })
+    });
+    closeModal();
+    await loadMandats();
+  } catch (err) {
+    console.error("Erreur suppression :", err);
+    alert("Impossible de supprimer le mandat.");
+  }
+}
+
+// Utilitaires
+function getBadgeClass(statut) {
+  if (statut === "Sous compromis") return "badge-compromis";
+  if (statut === "Acté / Facturé") return "badge-acte";
+  if (statut === "Annulé") return "badge-annule";
+  return "badge-actif";
+}
+
+function formatMoney(val) {
+  const num = parseFloat(val) || 0;
+  return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(num);
+}
+
+function formatDateFR(dateStr) {
+  const iso = normalizeDateISO(dateStr);
+  if (!iso) return "—";
+  const parts = iso.split("-");
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function escapeHtml(str) {
+  if (!str) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
