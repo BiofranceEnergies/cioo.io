@@ -10,13 +10,22 @@
 
   <header class="app-header">
     <div class="header-content">
-      <div>
-        <h1>Suivi Mandats & Ventes</h1>
-        <p class="subtitle">Pilotage commercial & commissions — Sylvain MATIGNON</p>
+      <div class="brand">
+        <div class="brand-badge">PP</div>
+        <div>
+          <h1>Suivi Mandats & Ventes</h1>
+          <p class="subtitle">Pilotage commercial & commissions — Sylvain MATIGNON</p>
+        </div>
       </div>
       <div class="header-actions">
-        <button id="btn-refresh" class="btn btn-secondary" title="Actualiser depuis Google Sheets">↻ Actualiser</button>
-        <button id="btn-new" class="btn btn-primary">+ Nouveau mandat</button>
+        <button id="btn-refresh" class="btn btn-ghost" title="Actualiser depuis Google Sheets">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          Actualiser
+        </button>
+        <button id="btn-new" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nouveau mandat
+        </button>
       </div>
     </div>
   </header>
@@ -25,44 +34,98 @@
     <!-- Indicateurs Clés (KPI) -->
     <section class="kpi-grid">
       <div class="kpi-card">
-        <span class="kpi-label">Mandats actifs</span>
+        <div class="kpi-top">
+          <span class="kpi-label">Mandats actifs</span>
+          <span class="kpi-icon blue">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </span>
+        </div>
         <span class="kpi-value" id="kpi-actifs">0</span>
         <span class="kpi-sub">En commercialisation</span>
       </div>
+
       <div class="kpi-card">
-        <span class="kpi-label">Sous compromis</span>
+        <div class="kpi-top">
+          <span class="kpi-label">Sous compromis</span>
+          <span class="kpi-icon amber">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </span>
+        </div>
         <span class="kpi-value" id="kpi-compromis">0</span>
-        <span class="kpi-sub" id="kpi-ca-compromis">0 € HT de com.</span>
+        <span class="kpi-sub" id="kpi-ca-compromis">0 € HT en attente</span>
       </div>
+
       <div class="kpi-card highlight-card">
-        <span class="kpi-label">CA Acté / Facturé</span>
+        <div class="kpi-top">
+          <span class="kpi-label">CA Acté / Facturé</span>
+          <span class="kpi-icon magenta">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </span>
+        </div>
         <span class="kpi-value" id="kpi-ca-acte">0 €</span>
-        <span class="kpi-sub" id="kpi-nb-actes">0 vente(s) actée(s)</span>
+        <span class="kpi-sub" id="kpi-nb-actes">0 vente actée</span>
       </div>
+
       <div class="kpi-card">
-        <span class="kpi-label">Potentiel Total Pipe</span>
+        <div class="kpi-top">
+          <span class="kpi-label">Volume Ventes FAI</span>
+          <span class="kpi-icon green">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+          </span>
+        </div>
+        <span class="kpi-value" id="kpi-volume-fai">0 €</span>
+        <span class="kpi-sub" id="kpi-hono-total">0 € honoraires TTC</span>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Potentiel Total Pipe</span>
+          <span class="kpi-icon navy">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          </span>
+        </div>
         <span class="kpi-value" id="kpi-ca-total">0 €</span>
-        <span class="kpi-sub">Commissions HT cumulées</span>
+        <span class="kpi-sub">Commissions HT hors annulés</span>
       </div>
     </section>
 
-    <!-- Filtres & Recherche -->
+    <!-- Barre d'outils : Filtres, Recherche et Bascule de vue -->
     <section class="toolbar">
       <div class="filter-tabs" id="filter-tabs">
-        <button class="tab active" data-filter="TOUS">Tous</button>
-        <button class="tab" data-filter="En commercialisation">En cours</button>
-        <button class="tab" data-filter="Sous compromis">Sous compromis</button>
-        <button class="tab" data-filter="Acté / Facturé">Actés / Facturés</button>
-        <button class="tab" data-filter="Annulé">Annulés</button>
+        <button class="tab active" data-filter="TOUS">Tous <span class="tab-count" id="count-all">0</span></button>
+        <button class="tab" data-filter="En commercialisation">En cours <span class="tab-count" id="count-actif">0</span></button>
+        <button class="tab" data-filter="Sous compromis">Sous compromis <span class="tab-count" id="count-compromis">0</span></button>
+        <button class="tab" data-filter="Acté / Facturé">Actés / Facturés <span class="tab-count" id="count-acte">0</span></button>
+        <button class="tab" data-filter="Annulé">Annulés <span class="tab-count" id="count-annule">0</span></button>
       </div>
-      <input type="text" id="search-input" class="search-input" placeholder="Rechercher un mandat, vendeur, adresse...">
+
+      <div class="toolbar-right">
+        <div class="search-wrapper">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="search-input" class="search-input" placeholder="Mandat, vendeur, commune, note...">
+        </div>
+
+        <div class="view-switcher" role="group" aria-label="Mode d'affichage">
+          <button id="view-table-btn" class="view-btn active" title="Vue Tableau de pilotage">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            Tableau
+          </button>
+          <button id="view-cards-btn" class="view-btn" title="Vue Fiches détaillées">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="7" rx="1"/><rect x="3" y="14" width="18" height="7" rx="1"/></svg>
+            Fiches
+          </button>
+        </div>
+      </div>
     </section>
 
     <!-- État de chargement -->
-    <div id="loader" class="loader hidden">Chargement des données depuis Google Sheets...</div>
+    <div id="loader" class="loader hidden">
+      <div class="spinner"></div>
+      <span>Synchronisation avec Google Sheets...</span>
+    </div>
 
-    <!-- Liste des mandats -->
-    <section id="mandats-list" class="mandats-grid"></section>
+    <!-- Conteneur d'affichage (Tableau ou Fiches) -->
+    <section id="mandats-container"></section>
   </main>
 
   <!-- Modale Ajout / Édition -->
@@ -70,7 +133,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h2 id="modal-title">Nouveau mandat</h2>
-        <button id="btn-close-modal" class="btn-close">&times;</button>
+        <button id="btn-close-modal" class="btn-close" aria-label="Fermer">&times;</button>
       </div>
 
       <form id="mandat-form">
@@ -82,7 +145,7 @@
           <div class="form-row">
             <div class="form-group">
               <label for="field-num-mandat">N° de mandat *</label>
-              <input type="text" id="field-num-mandat" placeholder="Ex: M-2026-015" required>
+              <input type="text" id="field-num-mandat" placeholder="Ex: 446712" required>
             </div>
             <div class="form-group">
               <label for="field-date-mandat">Date signature mandat *</label>
@@ -128,11 +191,11 @@
           <div class="form-row">
             <div class="form-group">
               <label for="field-prix-fai">Prix de vente FAI (€) *</label>
-              <input type="number" id="field-prix-fai" step="1" min="0" placeholder="200000" required>
+              <input type="number" id="field-prix-fai" step="1" min="0" placeholder="139000" required>
             </div>
             <div class="form-group">
               <label for="field-net-vendeur">Net Vendeur (€) *</label>
-              <input type="number" id="field-net-vendeur" step="1" min="0" placeholder="190000" required>
+              <input type="number" id="field-net-vendeur" step="1" min="0" placeholder="130600" required>
             </div>
             <div class="form-group">
               <label for="field-honoraires">Honoraires TTC (€)</label>
@@ -200,8 +263,8 @@
         </fieldset>
 
         <div class="form-group">
-          <label for="field-notes">Notes / Suivi notaire</label>
-          <textarea id="field-notes" rows="2" placeholder="Ex: Offre acceptée, notaire Me Dupont..."></textarea>
+          <label for="field-notes">Notes / Suivi notaire & règlement</label>
+          <textarea id="field-notes" rows="2" placeholder="Ex: Offre acceptée, notaire Me Fercoq, réglé sur compte le..."></textarea>
         </div>
 
         <div class="modal-footer">
