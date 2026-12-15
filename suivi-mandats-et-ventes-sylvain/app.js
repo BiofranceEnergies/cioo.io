@@ -1,5 +1,5 @@
 // COLLE ICI L'URL DE TON DEPLOIEMENT GOOGLE APPS SCRIPT (/exec)
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzekPiQN6d6N34yReGArPAuqByeUIH1Rtvftw3ikVyIVRSN25f2ZAuaCR4CnkxKWnS8RQ/exec";
+const SCRIPT_URL = "REMPLACE_PAR_TON_URL_GOOGLE_APPS_SCRIPT";
 
 let allMandats = [];
 let currentFilter = "TOUS";
@@ -93,6 +93,23 @@ function calculateCommission() {
   comHtInput.value = comHT.toFixed(2);
 }
 
+// Normalise n'importe quelle date (ISO UTC ou YYYY-MM-DD) en YYYY-MM-DD heure locale France
+function normalizeDateISO(dateStr) {
+  if (!dateStr) return "";
+  const str = String(dateStr).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+
+  const d = new Date(str);
+  if (isNaN(d.getTime())) return str;
+
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(d);
+}
+
 // Charger les données depuis Google Sheets
 async function loadMandats() {
   if (SCRIPT_URL.includes("REMPLACE_PAR")) {
@@ -108,7 +125,7 @@ async function loadMandats() {
     const data = await response.json();
     allMandats = Array.isArray(data) ? data : [];
     // Trier par date de mandat décroissante
-    allMandats.sort((a, b) => (b.Date_Mandat || "").localeCompare(a.Date_Mandat || ""));
+    allMandats.sort((a, b) => normalizeDateISO(b.Date_Mandat).localeCompare(normalizeDateISO(a.Date_Mandat)));
     updateKPIs();
     renderMandats();
   } catch (err) {
@@ -250,7 +267,7 @@ function openModal(mandat = null) {
     document.getElementById("field-id").value = mandat.ID || "";
     document.getElementById("field-statut").value = mandat.Statut || "En commercialisation";
     document.getElementById("field-num-mandat").value = mandat.Num_Mandat || "";
-    document.getElementById("field-date-mandat").value = mandat.Date_Mandat || "";
+    document.getElementById("field-date-mandat").value = normalizeDateISO(mandat.Date_Mandat);
     document.getElementById("field-nom-vendeur").value = mandat.Nom_Vendeur || "";
     document.getElementById("field-adresse-bien").value = mandat.Adresse_Bien || "";
     document.getElementById("field-adresse-vendeur").value = mandat.Adresse_Vendeur || "";
@@ -263,24 +280,24 @@ function openModal(mandat = null) {
     document.getElementById("field-prix-fai").value = mandat.Prix_FAI || "";
     document.getElementById("field-net-vendeur").value = mandat.Net_Vendeur || "";
     document.getElementById("field-honoraires").value = mandat.Honoraires_TTC || "";
-    document.getElementById("field-taux-com").value = mandat.Taux_Commission || 70;
+    document.getElementById("field-taux-com").value = mandat.Taux_Commission || 60;
     document.getElementById("field-com-ht").value = mandat.Commission_HT || "";
 
-    document.getElementById("field-date-compromis").value = mandat.Date_Compromis || "";
-    document.getElementById("field-date-acte").value = mandat.Date_Acte || "";
+    document.getElementById("field-date-compromis").value = normalizeDateISO(mandat.Date_Compromis);
+    document.getElementById("field-date-acte").value = normalizeDateISO(mandat.Date_Acte);
 
     document.getElementById("field-facture-pp").checked = (mandat.Facture_PP_Envoyee === true || mandat.Facture_PP_Envoyee === "TRUE" || mandat.Facture_PP_Envoyee === "Oui");
-    document.getElementById("field-date-facture-pp").value = mandat.Date_Facture_PP || "";
+    document.getElementById("field-date-facture-pp").value = normalizeDateISO(mandat.Date_Facture_PP);
 
     document.getElementById("field-facture-com").checked = (mandat.Facture_Com_Envoyee === true || mandat.Facture_Com_Envoyee === "TRUE" || mandat.Facture_Com_Envoyee === "Oui");
-    document.getElementById("field-date-facture-com").value = mandat.Date_Facture_Com || "";
+    document.getElementById("field-date-facture-com").value = normalizeDateISO(mandat.Date_Facture_Com);
 
     document.getElementById("field-notes").value = mandat.Notes || "";
   } else {
     modalTitle.textContent = "Nouveau mandat";
     deleteBtn.classList.add("hidden");
     document.getElementById("field-id").value = "ID-" + Date.now();
-    document.getElementById("field-taux-com").value = 70;
+    document.getElementById("field-taux-com").value = 60;
   }
 
   modalEl.classList.remove("hidden");
@@ -367,9 +384,10 @@ function formatMoney(val) {
 }
 
 function formatDateFR(dateStr) {
-  if (!dateStr) return "—";
-  const parts = String(dateStr).split("-");
-  if (parts.length !== 3) return dateStr;
+  const iso = normalizeDateISO(dateStr);
+  if (!iso) return "—";
+  const parts = iso.split("-");
+  if (parts.length !== 3) return iso;
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
