@@ -1,12 +1,12 @@
-// COLLE ICI L'URL DE TON DEPLOIEMENT GOOGLE APPS SCRIPT (/exec)
+// URL DE TON DEPLOIEMENT GOOGLE APPS SCRIPT (/exec)
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzekPiQN6d6N34yReGArPAuqByeUIH1Rtvftw3ikVyIVRSN25f2ZAuaCR4CnkxKWnS8RQ/exec";
-
 
 let allMandats = [];
 let currentFilter = "TOUS";
+let currentView = localStorage.getItem("suivi_mandats_view") || "table"; // "table" ou "cards"
 
 // Éléments DOM
-const mandatsListEl = document.getElementById("mandats-list");
+const containerEl = document.getElementById("mandats-container");
 const loaderEl = document.getElementById("loader");
 const modalEl = document.getElementById("modal");
 const formEl = document.getElementById("mandat-form");
@@ -21,6 +21,7 @@ const comHtInput = document.getElementById("field-com-ht");
 
 // Initialisation
 document.addEventListener("DOMContentLoaded", () => {
+  applyViewButtonsState();
   loadMandats();
   setupEvents();
 });
@@ -32,12 +33,17 @@ function setupEvents() {
   document.getElementById("btn-cancel").addEventListener("click", closeModal);
   document.getElementById("btn-delete").addEventListener("click", handleDelete);
 
+  // Bascule vue Tableau / Fiches
+  document.getElementById("view-table-btn").addEventListener("click", () => switchView("table"));
+  document.getElementById("view-cards-btn").addEventListener("click", () => switchView("cards"));
+
   // Filtres onglets
   document.querySelectorAll(".tab").forEach(tab => {
     tab.addEventListener("click", (e) => {
+      const btn = e.currentTarget;
       document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-      e.target.classList.add("active");
-      currentFilter = e.target.dataset.filter;
+      btn.classList.add("active");
+      currentFilter = btn.dataset.filter;
       renderMandats();
     });
   });
@@ -85,6 +91,18 @@ function setupEvents() {
   formEl.addEventListener("submit", handleSave);
 }
 
+function switchView(view) {
+  currentView = view;
+  localStorage.setItem("suivi_mandats_view", view);
+  applyViewButtonsState();
+  renderMandats();
+}
+
+function applyViewButtonsState() {
+  document.getElementById("view-table-btn").classList.toggle("active", currentView === "table");
+  document.getElementById("view-cards-btn").classList.toggle("active", currentView === "cards");
+}
+
 function calculateCommission() {
   const honoTTC = parseFloat(honoInput.value) || 0;
   const taux = parseFloat(tauxInput.value) || 0;
@@ -112,13 +130,8 @@ function normalizeDateISO(dateStr) {
 
 // Charger les données depuis Google Sheets
 async function loadMandats() {
-  if (SCRIPT_URL.includes("REMPLACE_PAR")) {
-    alert("Pense à coller l'URL de ton script Google Apps Script dans app.js (ligne 2) !");
-    return;
-  }
-
   loaderEl.classList.remove("hidden");
-  mandatsListEl.innerHTML = "";
+  containerEl.innerHTML = "";
 
   try {
     const response = await fetch(SCRIPT_URL);
@@ -129,13 +142,13 @@ async function loadMandats() {
     renderMandats();
   } catch (err) {
     console.error("Erreur chargement :", err);
-    mandatsListEl.innerHTML = `<p style="color:red;">Erreur de connexion au tableur Google Sheets. Vérifie l'URL et les permissions du déploiement.</p>`;
+    containerEl.innerHTML = `<p style="color:#dc2626; background:#fee2e2; padding:1rem; border-radius:8px;">Erreur de connexion au tableur Google Sheets. Vérifie ton déploiement Apps Script.</p>`;
   } finally {
     loaderEl.classList.add("hidden");
   }
 }
 
-// Mise à jour des compteurs en haut
+// Mise à jour des compteurs en haut et dans les onglets
 function updateKPIs() {
   let actifs = 0;
   let compromis = 0;
@@ -143,9 +156,14 @@ function updateKPIs() {
   let actes = 0;
   let caActe = 0;
   let caTotal = 0;
+  let volumeFai = 0;
+  let honoTotal = 0;
+  let annules = 0;
 
   allMandats.forEach(m => {
     const com = parseFloat(m.Commission_HT) || 0;
+    const fai = parseFloat(m.Prix_FAI) || 0;
+    const hono = parseFloat(m.Honoraires_TTC) || 0;
     const statut = m.Statut || "En commercialisation";
 
     if (statut !== "Annulé") {
@@ -156,97 +174,233 @@ function updateKPIs() {
     } else if (statut === "Sous compromis") {
       compromis++;
       caCompromis += com;
+      volumeFai += fai;
+      honoTotal += hono;
     } else if (statut === "Acté / Facturé") {
       actes++;
       caActe += com;
+      volumeFai += fai;
+      honoTotal += hono;
+    } else if (statut === "Annulé") {
+      annules++;
     }
   });
 
   document.getElementById("kpi-actifs").textContent = actifs;
   document.getElementById("kpi-compromis").textContent = compromis;
-  document.getElementById("kpi-ca-compromis").textContent = `${formatMoney(caCompromis)} HT de com.`;
+  document.getElementById("kpi-ca-compromis").textContent = `${formatMoney(caCompromis)} HT en attente`;
   document.getElementById("kpi-ca-acte").textContent = `${formatMoney(caActe)} HT`;
-  document.getElementById("kpi-nb-actes").textContent = `${actes} vente(s) actée(s)`;
+  document.getElementById("kpi-nb-actes").textContent = `${actes} vente${actes > 1 ? "s" : ""} actée${actes > 1 ? "s" : ""}`;
+  document.getElementById("kpi-volume-fai").textContent = formatMoney(volumeFai);
+  document.getElementById("kpi-hono-total").textContent = `${formatMoney(honoTotal)} honoraires TTC`;
   document.getElementById("kpi-ca-total").textContent = `${formatMoney(caTotal)} HT`;
+
+  // Compteurs dans les onglets
+  document.getElementById("count-all").textContent = allMandats.length;
+  document.getElementById("count-actif").textContent = actifs;
+  document.getElementById("count-compromis").textContent = compromis;
+  document.getElementById("count-acte").textContent = actes;
+  document.getElementById("count-annule").textContent = annules;
 }
 
-// Affichage des cartes
+// Affichage principal (Tableau ou Fiches)
 function renderMandats() {
   const query = searchInputEl.value.toLowerCase().trim();
-  mandatsListEl.innerHTML = "";
+  containerEl.innerHTML = "";
 
   const filtered = allMandats.filter(m => {
     const matchFilter = currentFilter === "TOUS" || m.Statut === currentFilter;
-    const searchStr = `${m.Num_Mandat} ${m.Nom_Vendeur} ${m.Adresse_Bien} ${m.Adresse_Vendeur}`.toLowerCase();
+    const searchStr = `${m.Num_Mandat} ${m.Nom_Vendeur} ${m.Adresse_Bien} ${m.Adresse_Vendeur} ${m.Notes}`.toLowerCase();
     const matchSearch = !query || searchStr.includes(query);
     return matchFilter && matchSearch;
   });
 
   if (filtered.length === 0) {
-    mandatsListEl.innerHTML = `<p style="color:#6b7280; grid-column: 1/-1; text-align:center; padding:2rem;">Aucun mandat trouvé pour ce filtre.</p>`;
+    containerEl.innerHTML = `<div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:3rem; text-align:center; color:#64748b;">Aucun mandat ne correspond à ce filtre.</div>`;
     return;
   }
 
-  filtered.forEach(m => {
+  if (currentView === "table") {
+    renderTableView(filtered);
+  } else {
+    renderCardsView(filtered);
+  }
+}
+
+// VUE 1 : TABLEAU DE PILOTAGE
+function renderTableView(mandats) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "table-wrapper";
+
+  const rowsHtml = mandats.map((m, idx) => {
     const badgeClass = getBadgeClass(m.Statut);
-    const factPPDone = m.Facture_PP_Envoyee === true || m.Facture_PP_Envoyee === "TRUE" || m.Facture_PP_Envoyee === "Oui";
-    const factComDone = m.Facture_Com_Envoyee === true || m.Facture_Com_Envoyee === "TRUE" || m.Facture_Com_Envoyee === "Oui";
+    const factPPDone = isYes(m.Facture_PP_Envoyee);
+    const factComDone = isYes(m.Facture_Com_Envoyee);
+
+    return `
+      <tr>
+        <td class="col-num">
+          N° ${escapeHtml(m.Num_Mandat || "N/C")}
+          <span class="col-date-sub">Signé le ${formatDateFR(m.Date_Mandat)}</span>
+        </td>
+        <td>
+          <div class="cell-vendeur">${escapeHtml(m.Nom_Vendeur || "—")}</div>
+          <div class="cell-adresse">${escapeHtml(m.Adresse_Bien || "")}</div>
+        </td>
+        <td>
+          <span class="badge ${badgeClass}">${escapeHtml(m.Statut || "En cours")}</span>
+        </td>
+        <td>
+          <div class="mini-stepper">
+            ${buildMiniStep("Mandat", m.Date_Mandat)}
+            ${buildMiniStep("L.I.A.", m.Date_LIA)}
+            ${buildMiniStep("Compromis", m.Date_Compromis)}
+            ${buildMiniStep("Acte", m.Date_Acte)}
+          </div>
+        </td>
+        <td class="cell-money">
+          <strong>${formatMoney(m.Prix_FAI)}</strong>
+          <span>Net : ${formatMoney(m.Net_Vendeur)}</span>
+        </td>
+        <td class="cell-money cell-com">
+          <strong>${formatMoney(m.Commission_HT)} HT</strong>
+          <span>${m.Taux_Commission || 0}% de ${formatMoney(m.Honoraires_TTC)} TTC</span>
+        </td>
+        <td>
+          <div class="inv-stack">
+            <span class="inv-badge ${factPPDone ? "done" : ""}">
+              ${factPPDone ? "✓ Fact. PP " + formatDateShort(m.Date_Facture_PP) : "⏳ Fact. PP"}
+            </span>
+            <span class="inv-badge ${factComDone ? "done" : ""}">
+              ${factComDone ? "✓ Ma fact. " + formatDateShort(m.Date_Facture_Com) : "⏳ Ma fact."}
+            </span>
+          </div>
+        </td>
+        <td style="text-align:right;">
+          <button class="btn btn-secondary btn-edit" data-idx="${idx}">Gérer</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+
+  wrapper.innerHTML = `
+    <table class="mandats-table">
+      <thead>
+        <tr>
+          <th>Mandat</th>
+          <th>Vendeur & Bien</th>
+          <th>Statut</th>
+          <th>Avancement chronologique</th>
+          <th>Prix FAI / Net</th>
+          <th>Ma Commission</th>
+          <th>Facturation</th>
+          <th style="text-align:right;">Action</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+  `;
+
+  wrapper.querySelectorAll(".btn-edit").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const m = mandats[parseInt(btn.dataset.idx, 10)];
+      openModal(m);
+    });
+  });
+
+  containerEl.appendChild(wrapper);
+}
+
+function buildMiniStep(label, dateVal) {
+  const done = Boolean(normalizeDateISO(dateVal));
+  return `
+    <div class="step-dot ${done ? "done" : ""}">
+      <div class="step-bar"></div>
+      <span class="step-label">${label}</span>
+      <span class="step-date">${done ? formatDateShort(dateVal) : "—"}</span>
+    </div>
+  `;
+}
+
+// VUE 2 : FICHES LARGES HORIZONTALES
+function renderCardsView(mandats) {
+  const stack = document.createElement("div");
+  stack.className = "cards-stack";
+
+  mandats.forEach((m, idx) => {
+    const badgeClass = getBadgeClass(m.Statut);
+    const factPPDone = isYes(m.Facture_PP_Envoyee);
+    const factComDone = isYes(m.Facture_Com_Envoyee);
 
     const card = document.createElement("div");
-    card.className = "mandat-card";
+    card.className = "wide-card";
     card.innerHTML = `
       <div>
-        <div class="card-top">
-          <span class="mandat-num">Mandat ${escapeHtml(m.Num_Mandat || "N/C")}</span>
+        <div class="wc-header">
+          <span class="wc-num">Mandat ${escapeHtml(m.Num_Mandat || "N/C")}</span>
           <span class="badge ${badgeClass}">${escapeHtml(m.Statut || "En cours")}</span>
         </div>
-        <div class="card-vendeur">${escapeHtml(m.Nom_Vendeur || "Vendeur inconnu")}</div>
-        <div class="card-adresse">📍 ${escapeHtml(m.Adresse_Bien || "")}</div>
+        <div class="wc-vendeur">${escapeHtml(m.Nom_Vendeur || "Vendeur inconnu")}</div>
+        <div class="wc-adresse">${escapeHtml(m.Adresse_Bien || "")}</div>
+        ${m.Notes ? `<div class="wc-notes">${escapeHtml(m.Notes)}</div>` : ""}
+      </div>
 
-        <div class="card-finances">
-          <div class="finance-item">
-            <span>Prix FAI</span>
-            <strong>${formatMoney(m.Prix_FAI)}</strong>
-          </div>
-          <div class="finance-item">
-            <span>Net Vendeur</span>
-            <strong>${formatMoney(m.Net_Vendeur)}</strong>
-          </div>
-          <div class="finance-item">
-            <span>Honoraires TTC</span>
-            <strong>${formatMoney(m.Honoraires_TTC)}</strong>
-          </div>
-          <div class="finance-item com-highlight">
-            <span>Ma Com. HT (${m.Taux_Commission || 0}%)</span>
-            <strong>${formatMoney(m.Commission_HT)}</strong>
-          </div>
+      <div class="wc-timeline">
+        <div class="tl-step ${normalizeDateISO(m.Date_Mandat) ? "done" : ""}">
+          <span class="tl-title">Mandat</span>
+          <span class="tl-val">${formatDateFR(m.Date_Mandat)}</span>
         </div>
-
-        <div class="card-dates">
-          <div>📝 Mandat : <strong>${formatDateFR(m.Date_Mandat)}</strong></div>
-          ${m.Date_LIA ? `<div>📩 L.I.A. (Offre) : <strong>${formatDateFR(m.Date_LIA)}</strong></div>` : ""}
-          ${m.Date_Compromis ? `<div>🤝 Compromis : <strong>${formatDateFR(m.Date_Compromis)}</strong></div>` : ""}
-          ${m.Date_Acte ? `<div>🔑 Acte définitif : <strong>${formatDateFR(m.Date_Acte)}</strong></div>` : ""}
+        <div class="tl-step ${normalizeDateISO(m.Date_LIA) ? "done" : ""}">
+          <span class="tl-title">L.I.A. (Offre)</span>
+          <span class="tl-val">${formatDateFR(m.Date_LIA)}</span>
         </div>
-
-        <div class="card-invoices">
-          <span class="inv-pill ${factPPDone ? "done" : ""}">
-            ${factPPDone ? "✅ Facture PP" + (m.Date_Facture_PP ? ` (${formatDateFR(m.Date_Facture_PP)})` : "") : "⏳ Facture PP"}
-          </span>
-          <span class="inv-pill ${factComDone ? "done" : ""}">
-            ${factComDone ? "✅ Ma facture com." + (m.Date_Facture_Com ? ` (${formatDateFR(m.Date_Facture_Com)})` : "") : "⏳ Ma facture com."}
-          </span>
+        <div class="tl-step ${normalizeDateISO(m.Date_Compromis) ? "done" : ""}">
+          <span class="tl-title">Compromis</span>
+          <span class="tl-val">${formatDateFR(m.Date_Compromis)}</span>
+        </div>
+        <div class="tl-step ${normalizeDateISO(m.Date_Acte) ? "done" : ""}">
+          <span class="tl-title">Acte définitif</span>
+          <span class="tl-val">${formatDateFR(m.Date_Acte)}</span>
         </div>
       </div>
 
-      <div class="card-footer">
-        <button class="btn btn-secondary btn-edit">Modifier / Compléter</button>
+      <div class="wc-finances">
+        <div class="wc-fin-item">
+          <span>Prix FAI</span>
+          <strong>${formatMoney(m.Prix_FAI)}</strong>
+        </div>
+        <div class="wc-fin-item">
+          <span>Net Vendeur</span>
+          <strong>${formatMoney(m.Net_Vendeur)}</strong>
+        </div>
+        <div class="wc-fin-item">
+          <span>Honoraires TTC</span>
+          <strong>${formatMoney(m.Honoraires_TTC)}</strong>
+        </div>
+        <div class="wc-fin-item com">
+          <span>Ma Com. HT (${m.Taux_Commission || 0}%)</span>
+          <strong>${formatMoney(m.Commission_HT)}</strong>
+        </div>
+      </div>
+
+      <div class="wc-actions">
+        <div class="inv-stack">
+          <span class="inv-badge ${factPPDone ? "done" : ""}">
+            ${factPPDone ? "✓ Facture PP (" + formatDateFR(m.Date_Facture_PP) + ")" : "⏳ Facture PP"}
+          </span>
+          <span class="inv-badge ${factComDone ? "done" : ""}">
+            ${factComDone ? "✓ Ma facture (" + formatDateFR(m.Date_Facture_Com) + ")" : "⏳ Ma facture"}
+          </span>
+        </div>
+        <button class="btn btn-secondary btn-edit" data-idx="${idx}">Modifier / Compléter</button>
       </div>
     `;
 
     card.querySelector(".btn-edit").addEventListener("click", () => openModal(m));
-    mandatsListEl.appendChild(card);
+    stack.appendChild(card);
   });
+
+  containerEl.appendChild(stack);
 }
 
 // Ouvrir la modale (Création ou Édition)
@@ -287,10 +441,10 @@ function openModal(mandat = null) {
     document.getElementById("field-date-compromis").value = normalizeDateISO(mandat.Date_Compromis);
     document.getElementById("field-date-acte").value = normalizeDateISO(mandat.Date_Acte);
 
-    document.getElementById("field-facture-pp").checked = (mandat.Facture_PP_Envoyee === true || mandat.Facture_PP_Envoyee === "TRUE" || mandat.Facture_PP_Envoyee === "Oui");
+    document.getElementById("field-facture-pp").checked = isYes(mandat.Facture_PP_Envoyee);
     document.getElementById("field-date-facture-pp").value = normalizeDateISO(mandat.Date_Facture_PP);
 
-    document.getElementById("field-facture-com").checked = (mandat.Facture_Com_Envoyee === true || mandat.Facture_Com_Envoyee === "TRUE" || mandat.Facture_Com_Envoyee === "Oui");
+    document.getElementById("field-facture-com").checked = isYes(mandat.Facture_Com_Envoyee);
     document.getElementById("field-date-facture-com").value = normalizeDateISO(mandat.Date_Facture_Com);
 
     document.getElementById("field-notes").value = mandat.Notes || "";
@@ -373,6 +527,10 @@ async function handleDelete() {
 }
 
 // Utilitaires
+function isYes(val) {
+  return val === true || val === "TRUE" || val === "Oui";
+}
+
 function getBadgeClass(statut) {
   if (statut === "Sous compromis") return "badge-compromis";
   if (statut === "Acté / Facturé") return "badge-acte";
@@ -391,6 +549,14 @@ function formatDateFR(dateStr) {
   const parts = iso.split("-");
   if (parts.length !== 3) return iso;
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function formatDateShort(dateStr) {
+  const iso = normalizeDateISO(dateStr);
+  if (!iso) return "";
+  const parts = iso.split("-");
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}/${parts[0].slice(2)}`;
 }
 
 function escapeHtml(str) {
