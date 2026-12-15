@@ -1,6 +1,10 @@
 const BASE_URL = "https://cioo.io";
 const GITHUB_API_URL = "https://api.github.com/repos/BiofranceEnergies/cioo.io/contents/";
 const STORAGE_ORDER_KEY = "cioo_custom_cards_order_v1";
+const STORAGE_HIDDEN_KEY = "cioo_hidden_cards_v1";
+
+// Dossiers sans index.html à la racine (masqués par défaut, réaffichables en 1 clic)
+const DEFAULT_HIDDEN_SLUGS = ["courriers-prospection", "dossier-jb"];
 
 const PAGES_METADATA = {
   "Bon-de-visite": {
@@ -61,7 +65,7 @@ const PAGES_METADATA = {
     title: "Dossier Jean-Baptiste Berthelot",
     category: "immo-admin",
     icon: "🤝",
-    description: "Outils et signature HTML dédiés pour Jean-Baptiste Berthelot."
+    description: "Sous-dossier contenant les fichiers dédiés à Jean-Baptiste Berthelot."
   },
   "reseau-proprietes-privees-smat": {
     title: "Mini-site Propriétés-Privées (Sylvain)",
@@ -109,7 +113,7 @@ const PAGES_METADATA = {
     title: "Courriers de Prospection",
     category: "prospection",
     icon: "📬",
-    description: "Modèles de courriers ciblés (boîtage, biens en vente, avis de recherche)."
+    description: "Sous-dossier contenant les modèles HTML de courriers ciblés."
   },
   "radar-dpe-adem": {
     title: "Radar DPE ADEME",
@@ -183,9 +187,26 @@ function saveCustomOrder(list) {
     const slugs = list.map(p => p.slug);
     localStorage.setItem(STORAGE_ORDER_KEY, JSON.stringify(slugs));
     updateResetOrderBtn();
+  } catch {}
+}
+
+function getHiddenSlugs() {
+  try {
+    const raw = localStorage.getItem(STORAGE_HIDDEN_KEY);
+    if (raw === null) {
+      localStorage.setItem(STORAGE_HIDDEN_KEY, JSON.stringify(DEFAULT_HIDDEN_SLUGS));
+      return new Set(DEFAULT_HIDDEN_SLUGS);
+    }
+    return new Set(JSON.parse(raw));
   } catch {
-    // Ignorer si stockage indisponible
+    return new Set(DEFAULT_HIDDEN_SLUGS);
   }
+}
+
+function saveHiddenSlugs(set) {
+  try {
+    localStorage.setItem(STORAGE_HIDDEN_KEY, JSON.stringify([...set]));
+  } catch {}
 }
 
 function sortPagesWithCustomOrder(list) {
@@ -216,12 +237,14 @@ function buildFallbackList() {
 }
 
 let pagesList = buildFallbackList();
+let hiddenSlugs = getHiddenSlugs();
+let showHiddenCards = false;
 let activeCategory = "all";
 let searchQuery = "";
 let previewsEnabled = true;
 let draggedSlug = null;
 
-// Variables pour le défilement automatique pendant le glisser-déposer
+// Défilement automatique pendant le glisser-déposer
 let autoScrollSpeed = 0;
 let autoScrollFrameId = null;
 
@@ -246,13 +269,12 @@ function stopAutoScrollLoop() {
   }
 }
 
-// Détection de la position verticale de la souris pendant le glissement sur toute la fenêtre
 document.addEventListener("dragover", e => {
   if (!draggedSlug) return;
   e.preventDefault();
 
-  const edgeZone = 110; // Zone sensible de 110 px en haut et en bas
-  const maxSpeed = 24;  // Vitesse maximale de défilement
+  const edgeZone = 110;
+  const maxSpeed = 24;
   const y = e.clientY;
   const viewHeight = window.innerHeight;
 
@@ -278,19 +300,23 @@ const clearSearch = document.getElementById("clearSearch");
 const categoryFilters = document.getElementById("categoryFilters");
 const countAll = document.getElementById("countAll");
 const btnToggleAllPreviews = document.getElementById("btnToggleAllPreviews");
+const btnToggleHidden = document.getElementById("btnToggleHidden");
+const hiddenCountSpan = document.getElementById("hiddenCount");
 const btnSyncGithub = document.getElementById("btnSyncGithub");
-const actionsHeader = document.querySelector(".actions-header");
+const btnResetOrder = document.getElementById("btnResetOrder");
 const statusBanner = document.getElementById("statusBanner");
-
-const btnResetOrder = document.createElement("button");
-btnResetOrder.id = "btnResetOrder";
-btnResetOrder.className = "btn btn-secondary";
-btnResetOrder.textContent = "↺ Réinitialiser l'ordre";
-btnResetOrder.title = "Revenir au classement par défaut";
-actionsHeader.appendChild(btnResetOrder);
 
 function updateResetOrderBtn() {
   btnResetOrder.hidden = getSavedOrder().length === 0;
+}
+
+function updateHiddenBtn() {
+  const activeHiddenCount = pagesList.filter(p => hiddenSlugs.has(p.slug)).length;
+  hiddenCountSpan.textContent = activeHiddenCount;
+  btnToggleHidden.hidden = activeHiddenCount === 0 && !showHiddenCards;
+  btnToggleHidden.innerHTML = showHiddenCards
+    ? `🙈 Cacher les masquées (<span id="hiddenCount">${activeHiddenCount}</span>)`
+    : `👁️ Fiches masquées (<span id="hiddenCount">${activeHiddenCount}</span>)`;
 }
 
 const previewModal = document.getElementById("previewModal");
@@ -395,11 +421,27 @@ function moveCardInList(fromSlug, toSlug) {
   renderCatalog();
 }
 
+function toggleHideCard(slug) {
+  if (hiddenSlugs.has(slug)) {
+    hiddenSlugs.delete(slug);
+    showBanner(`👁️ Fiche « ${slug} » réaffichée.`);
+  } else {
+    hiddenSlugs.add(slug);
+    showBanner(`🙈 Fiche « ${slug} » masquée (retrouvable via le bouton « Fiches masquées »).`);
+  }
+  saveHiddenSlugs(hiddenSlugs);
+  updateHiddenBtn();
+  renderCatalog();
+}
+
 function renderCatalog() {
   previewObserver.disconnect();
-  countAll.textContent = pagesList.length;
+  updateHiddenBtn();
 
-  const filtered = pagesList.filter(page => {
+  const visiblePages = pagesList.filter(p => showHiddenCards || !hiddenSlugs.has(p.slug));
+  countAll.textContent = visiblePages.length;
+
+  const filtered = visiblePages.filter(page => {
     const matchesCat = activeCategory === "all" || page.category === activeCategory;
     const q = searchQuery.toLowerCase().trim();
     const matchesQuery =
@@ -413,16 +455,18 @@ function renderCatalog() {
   catalogGrid.innerHTML = "";
 
   if (filtered.length === 0) {
-    catalogGrid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:#64748b; padding:2rem;">Aucune page trouvée pour cette recherche.</p>`;
+    catalogGrid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:#cbd5e1; padding:2rem;">Aucune page trouvée pour cette recherche.</p>`;
     return;
   }
 
   filtered.forEach(page => {
     const url = getPageUrl(page.slug);
+    const isHidden = hiddenSlugs.has(page.slug);
     const card = document.createElement("article");
-    card.className = "card";
+    card.className = `card${isHidden ? " is-hidden-card" : ""}`;
     card.draggable = true;
     card.dataset.slug = page.slug;
+    card.dataset.cat = page.category || "perso";
 
     card.innerHTML = `
       <div class="preview-box" data-url="${url}">
@@ -430,7 +474,7 @@ function renderCatalog() {
         <span class="badge-cat">${CATEGORY_LABELS[page.category] || "Page"}</span>
         <div class="preview-placeholder">
           <span class="folder-icon">${page.icon}</span>
-          <span style="font-size:0.78rem; color:#64748b;">${previewsEnabled ? "Chargement de l'aperçu..." : "Aperçu masqué"}</span>
+          <span style="font-size:0.78rem; color:#475569;">${previewsEnabled ? "Chargement de l'aperçu..." : "Aperçu masqué"}</span>
         </div>
         <div class="preview-overlay-actions">
           <button type="button" class="btn btn-primary btn-zoom">🔍 Agrandir</button>
@@ -449,6 +493,7 @@ function renderCatalog() {
           <a href="${url}" target="_blank" rel="noopener" class="btn btn-primary">↗️ Ouvrir</a>
           <button type="button" class="btn btn-secondary btn-zoom-footer">🔍 Aperçu</button>
           <button type="button" class="btn btn-secondary btn-icon-only btn-copy" title="Copier l'URL">📋</button>
+          <button type="button" class="btn btn-secondary btn-icon-only btn-hide" title="${isHidden ? "Réafficher cette fiche" : "Masquer cette fiche"}">${isHidden ? "👁️" : "🙈"}</button>
         </div>
       </div>
     `;
@@ -492,10 +537,12 @@ function renderCatalog() {
     const btnZoom = card.querySelector(".btn-zoom");
     const btnZoomFooter = card.querySelector(".btn-zoom-footer");
     const btnCopy = card.querySelector(".btn-copy");
+    const btnHide = card.querySelector(".btn-hide");
 
     btnZoom.addEventListener("click", () => openModal(page));
     btnZoomFooter.addEventListener("click", () => openModal(page));
     btnCopy.addEventListener("click", () => copyToClipboard(url, btnCopy));
+    btnHide.addEventListener("click", () => toggleHideCard(page.slug));
 
     if (previewsEnabled) {
       previewObserver.observe(previewBox);
@@ -574,6 +621,11 @@ categoryFilters.addEventListener("click", e => {
 btnToggleAllPreviews.addEventListener("click", () => {
   previewsEnabled = !previewsEnabled;
   updateToggleBtnLabel();
+  renderCatalog();
+});
+
+btnToggleHidden.addEventListener("click", () => {
+  showHiddenCards = !showHiddenCards;
   renderCatalog();
 });
 
