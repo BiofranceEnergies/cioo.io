@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checklist Dossiers Vendeurs</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Dossiers Vendeurs</h1>
+      <p class="subtitle">Checklist liée au scanner Google Drive</p>
+    </header>
+
+    <section class="card controls">
+      <div class="row">
+        <select id="propertySelect">
+          <option value="">Chargement des dossiers...</option>
+        </select>
+        <button id="refreshBtn" class="btn secondary" title="Actualiser">↻</button>
+      </div>
+      <div class="row new-folder">
+        <input type="text" id="newFolderName" placeholder="Ex : Dupont_Nontron">
+        <button id="createBtn" class="btn primary">+ Nouveau</button>
+      </div>
+    </section>
+
+    <section id="progressSection" class="card hidden">
+      <div class="progress-header">
+        <span id="progressText">0 / 14 pièces</span>
+        <a id="openRootLink" href="#" target="_blank" class="root-link">Ouvrir le dossier ↗</a>
+      </div>
+      <div class="progress-bar">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+    </section>
+
+    <div id="message" class="message hidden"></div>
+
+    <main id="checklistContainer" class="hidden">
+      <h2>Pièces générales</h2>
+      <div id="generalGrid" class="grid"></div>
+
+      <h2>Diagnostics (DDT)</h2>
+      <div id="diagGrid" class="grid"></div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
