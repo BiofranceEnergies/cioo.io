@@ -1,21 +1,22 @@
-// === CONFIGURATION (à coller une seule fois) ===
+// === CONFIGURATION ===
 const API_URL = 'https://script.google.com/macros/s/AKfycbzFO8WxVljkSJVRTRDgwUg1wHW-I3MTnqlRERfGodga4YvaFfDQ_UBUtCscfGaR7fBg/exec';
 
 const LABELS = {
-  '01_CNI_Passeport': 'CNI / Passeport',
-  '02_Acte_Propriete': 'Acte de propriété',
-  '03_Livret_Famille': 'Livret de famille',
-  '04_Taxe_Fonciere': 'Taxe foncière',
-  '05_Facture_Electricite': "Facture d'électricité",
-  '06_Contrat_Mariage': 'Contrat de mariage',
-  '07_Diag_DPE': 'DPE',
-  '08_Diag_Amiante': 'Amiante',
-  '09_Diag_Plomb': 'Plomb (CREP)',
-  '10_Diag_Electricite': 'Électricité',
-  '11_Diag_Gaz': 'Gaz',
-  '12_Diag_Termites': 'Termites',
-  '13_Diag_ERP': 'ERP',
-  '14_Diag_Assainissement': 'Assainissement'
+  '01_CNI_Passeport_Vendeur_1': 'CNI / Passeport (Vendeur 1)',
+  '02_CNI_Passeport_Vendeur_2': 'CNI / Passeport (Vendeur 2)',
+  '03_Acte_Propriete': 'Acte de propriété',
+  '04_Livret_Famille': 'Livret de famille',
+  '05_Taxe_Fonciere': 'Taxe foncière',
+  '06_Facture_Electricite': "Facture d'électricité",
+  '07_Contrat_Mariage': 'Contrat de mariage',
+  '08_Diag_DPE': 'DPE',
+  '09_Diag_Amiante': 'Amiante',
+  '10_Diag_Plomb': 'Plomb (CREP)',
+  '11_Diag_Electricite': 'Électricité',
+  '12_Diag_Gaz': 'Gaz',
+  '13_Diag_Termites': 'Termites',
+  '14_Diag_ERP': 'ERP',
+  '15_Diag_Assainissement': 'Assainissement'
 };
 
 const selectEl = document.getElementById('propertySelect');
