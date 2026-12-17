@@ -1,5 +1,5 @@
 // === CONFIGURATION (à coller une seule fois) ===
-const API_URL = 'TON_URL_WEB_APP';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzFO8WxVljkSJVRTRDgwUg1wHW-I3MTnqlRERfGodga4YvaFfDQ_UBUtCscfGaR7fBg/exec';
 
 const LABELS = {
   '01_CNI_Passeport': 'CNI / Passeport',
