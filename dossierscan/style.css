@@ -7,7 +7,6 @@
   --green: #16a34a;
   --green-bg: #dcfce7;
   --red: #dc2626;
-  --red-bg: #fee2e2;
   --na-bg: #e5e7eb;
   --border: #e5e7eb;
 }
@@ -186,8 +185,9 @@ select, input[type="text"] {
   color: #fff;
   padding: 8px;
   border-radius: 6px;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .btn-na {
