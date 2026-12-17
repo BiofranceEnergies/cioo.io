@@ -1,7 +1,7 @@
 const STORAGE_LOGO_KEY = "immophoto_logo_dataurl";
 
 const state = {
-  photos: [], // { id, file, url, room, retouched, brightness, contrast, saturation, sharpness }
+  photos: [], // { id, file, url, room, retouched, brightness, contrast, saturation, sharpness, dhash, duplicateOf }
   logoDataUrl: localStorage.getItem(STORAGE_LOGO_KEY) || null,
   logoImg: null,
 };
@@ -13,6 +13,8 @@ const maxWidthSelect = document.getElementById("maxWidth");
 const jpegQualitySelect = document.getElementById("jpegQuality");
 const blurThresholdInput = document.getElementById("blurThreshold");
 const blurThresholdValue = document.getElementById("blurThresholdValue");
+const dupThresholdInput = document.getElementById("dupThreshold");
+const dupThresholdValue = document.getElementById("dupThresholdValue");
 
 const logoInput = document.getElementById("logoInput");
 const btnClearLogo = document.getElementById("btnClearLogo");
@@ -30,6 +32,8 @@ const dropZone = document.getElementById("dropZone");
 const photoInput = document.getElementById("photoInput");
 const toolbar = document.getElementById("toolbar");
 const summaryText = document.getElementById("summaryText");
+const btnRemoveDuplicates = document.getElementById("btnRemoveDuplicates");
+const dupCountEl = document.getElementById("dupCount");
 const btnRemoveBlurry = document.getElementById("btnRemoveBlurry");
 const blurryCountEl = document.getElementById("blurryCount");
 const btnClearPhotos = document.getElementById("btnClearPhotos");
@@ -69,12 +73,13 @@ function buildFilterString(photo) {
   return `brightness(${photo.brightness}%) contrast(${photo.contrast}%) saturate(${photo.saturation}%)`;
 }
 
-// Détection de netteté (variance du Laplacien sur miniature niveaux de gris)
-async function computeSharpness(file) {
+// Analyse combinée : netteté (variance du Laplacien) + empreinte dHash (64 bits)
+async function analyzeImage(file) {
   const img = await loadImageFromFile(file);
+
+  // 1. Score de netteté
   const sampleW = 320;
   const sampleH = Math.max(1, Math.round((img.naturalHeight / img.naturalWidth) * sampleW));
-
   const canvas = document.createElement("canvas");
   canvas.width = sampleW;
   canvas.height = sampleH;
@@ -91,7 +96,6 @@ async function computeSharpness(file) {
   let sum = 0;
   let sumSq = 0;
   let count = 0;
-
   for (let y = 1; y < sampleH - 1; y++) {
     for (let x = 1; x < sampleW - 1; x++) {
       const idx = y * sampleW + x;
@@ -106,10 +110,76 @@ async function computeSharpness(file) {
       count++;
     }
   }
+  const mean = count ? sum / count : 0;
+  const sharpness = count ? Math.round(sumSq / count - mean * mean) : 0;
 
-  if (count === 0) return 0;
-  const mean = sum / count;
-  return Math.round(sumSq / count - mean * mean);
+  // 2. Empreinte dHash (9x8 pixels)
+  const hCanvas = document.createElement("canvas");
+  hCanvas.width = 9;
+  hCanvas.height = 8;
+  const hCtx = hCanvas.getContext("2d", { willReadFrequently: true });
+  hCtx.drawImage(img, 0, 0, 9, 8);
+  const hData = hCtx.getImageData(0, 0, 9, 8).data;
+
+  let dhash = "";
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      const i1 = (y * 9 + x) * 4;
+      const i2 = (y * 9 + x + 1) * 4;
+      const g1 = 0.299 * hData[i1] + 0.587 * hData[i1 + 1] + 0.114 * hData[i1 + 2];
+      const g2 = 0.299 * hData[i2] + 0.587 * hData[i2 + 1] + 0.114 * hData[i2 + 2];
+      dhash += g1 > g2 ? "1" : "0";
+    }
+  }
+
+  return { sharpness, dhash };
+}
+
+function hammingDistance(h1, h2) {
+  if (!h1 || !h2 || h1.length !== h2.length) return 64;
+  let dist = 0;
+  for (let i = 0; i < h1.length; i++) {
+    if (h1[i] !== h2[i]) dist++;
+  }
+  return dist;
+}
+
+// Marque les doublons en gardant systématiquement la photo la plus nette
+function detectDuplicates() {
+  const maxDist = Number(dupThresholdInput.value);
+  state.photos.forEach((p) => {
+    p.duplicateOf = null;
+  });
+
+  for (let i = 0; i < state.photos.length; i++) {
+    const a = state.photos[i];
+    if (!a.dhash || a.duplicateOf !== null) continue;
+
+    // Regroupe tous les doublons de a
+    const cluster = [i];
+    for (let j = i + 1; j < state.photos.length; j++) {
+      const b = state.photos[j];
+      if (!b.dhash || b.duplicateOf !== null) continue;
+      if (hammingDistance(a.dhash, b.dhash) <= maxDist) {
+        cluster.push(j);
+      }
+    }
+
+    if (cluster.length > 1) {
+      // Garde l'index ayant le meilleur score de netteté
+      let bestIdx = cluster[0];
+      for (const idx of cluster) {
+        const sBest = state.photos[bestIdx].sharpness ?? -1;
+        const sCurr = state.photos[idx].sharpness ?? -1;
+        if (sCurr > sBest) bestIdx = idx;
+      }
+      for (const idx of cluster) {
+        if (idx !== bestIdx) {
+          state.photos[idx].duplicateOf = bestIdx + 1;
+        }
+      }
+    }
+  }
 }
 
 // Gestion du logo
@@ -163,7 +233,7 @@ btnClearLogo.addEventListener("click", () => {
   renderGrid();
 });
 
-// Import des photos + analyse de flou
+// Import des photos + analyse flou & doublons
 async function addFiles(fileList) {
   const files = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
   if (!files.length) return;
@@ -179,7 +249,9 @@ async function addFiles(fileList) {
       brightness: 100,
       contrast: 100,
       saturation: 100,
-      sharpness: null, // null = analyse en cours
+      sharpness: null,
+      dhash: null,
+      duplicateOf: null,
     };
     state.photos.push(photo);
     added.push(photo);
@@ -188,9 +260,12 @@ async function addFiles(fileList) {
 
   for (const photo of added) {
     try {
-      photo.sharpness = await computeSharpness(photo.file);
+      const result = await analyzeImage(photo.file);
+      photo.sharpness = result.sharpness;
+      photo.dhash = result.dhash;
     } catch {
       photo.sharpness = 999;
+      photo.dhash = null;
     }
   }
   renderGrid();
@@ -225,6 +300,15 @@ btnClearPhotos.addEventListener("click", () => {
   renderGrid();
 });
 
+btnRemoveDuplicates.addEventListener("click", () => {
+  detectDuplicates();
+  const toRemove = state.photos.filter((p) => p.duplicateOf !== null);
+  toRemove.forEach((p) => URL.revokeObjectURL(p.url));
+  state.photos = state.photos.filter((p) => p.duplicateOf === null);
+  renderGrid();
+  showToast(`${toRemove.length} doublon${toRemove.length > 1 ? "s" : ""} écarté${toRemove.length > 1 ? "s" : ""}`);
+});
+
 btnRemoveBlurry.addEventListener("click", () => {
   const threshold = Number(blurThresholdInput.value);
   const toRemove = state.photos.filter((p) => p.sharpness !== null && p.sharpness < threshold);
@@ -245,6 +329,11 @@ blurThresholdInput.addEventListener("input", () => {
   renderGrid();
 });
 
+dupThresholdInput.addEventListener("input", () => {
+  dupThresholdValue.textContent = dupThresholdInput.value;
+  renderGrid();
+});
+
 logoOpacityInput.addEventListener("input", () => {
   opacityValue.textContent = `${logoOpacityInput.value} %`;
   renderGrid();
@@ -257,14 +346,20 @@ logoSizeInput.addEventListener("input", () => {
 
 // Rendu de la grille
 function renderGrid() {
+  detectDuplicates();
+
   const count = state.photos.length;
   const threshold = Number(blurThresholdInput.value);
   const blurryCount = state.photos.filter((p) => p.sharpness !== null && p.sharpness < threshold).length;
+  const dupCount = state.photos.filter((p) => p.duplicateOf !== null).length;
 
   toolbar.hidden = count === 0;
   summaryText.textContent = `${count} photo${count > 1 ? "s" : ""}`;
   exportCount.textContent = String(count);
   btnExportZip.disabled = count === 0;
+
+  btnRemoveDuplicates.hidden = dupCount === 0;
+  dupCountEl.textContent = String(dupCount);
 
   btnRemoveBlurry.hidden = blurryCount === 0;
   blurryCountEl.textContent = String(blurryCount);
@@ -279,7 +374,9 @@ function renderGrid() {
     const card = document.createElement("article");
     const isBlurry = photo.sharpness !== null && photo.sharpness < threshold;
     const isWarn = photo.sharpness !== null && !isBlurry && photo.sharpness < threshold * 1.4;
-    card.className = `photo-card${isBlurry ? " is-blurry" : ""}`;
+    const isDup = photo.duplicateOf !== null;
+
+    card.className = `photo-card${isBlurry ? " is-blurry" : ""}${isDup ? " is-duplicate" : ""}`;
 
     const showWm = useWatermark && !(excludeCover && index === 0);
     const filename = buildFilename(index, photo.room);
@@ -310,6 +407,11 @@ function renderGrid() {
           index === 0 ? " • Couverture" : ""
         }</span>
         ${sharpnessBadge}
+        ${
+          isDup
+            ? `<span class="photo-badge-dup">Doublon de #${String(photo.duplicateOf).padStart(2, "0")}</span>`
+            : ""
+        }
         ${
           photo.retouched
             ? `<span class="photo-badge-ai">Photo retouchée / rénovation virtuelle</span>`
