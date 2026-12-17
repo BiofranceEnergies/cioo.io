@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ImmoPhoto — Traitement & Filigrane</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- JSZip pour l'export ZIP côté client -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>ImmoPhoto</h1>
+      <p class="subtitle">Filigrane, renommage SEO &amp; export ZIP — 100 % local</p>
+    </div>
+    <button id="btnExportZip" class="btn btn-primary" disabled>
+      Exporter le ZIP (<span id="exportCount">0</span>)
+    </button>
+  </header>
+
+  <main class="container">
+    <!-- Panneau de réglages -->
+    <section class="panel settings-grid">
+      <div class="field-group">
+        <h2>1. Informations SEO</h2>
+        <div class="row">
+          <label>
+            Type de bien
+            <input type="text" id="seoType" placeholder="maison" value="maison" />
+          </label>
+          <label>
+            Ville
+            <input type="text" id="seoCity" placeholder="nontron" value="nontron" />
+          </label>
+        </div>
+        <div class="row">
+          <label>
+            Largeur max export (px)
+            <select id="maxWidth">
+              <option value="0">Taille originale</option>
+              <option value="2000" selected>2000 px (recommandé portails)</option>
+              <option value="1600">1600 px (léger)</option>
+            </select>
+          </label>
+          <label>
+            Qualité JPEG
+            <select id="jpegQuality">
+              <option value="0.92">92 % (Haute)</option>
+              <option value="0.88" selected>88 % (Équilibrée)</option>
+              <option value="0.80">80 % (Légère)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <h2>2. Filigrane (Logo PNG transparent)</h2>
+        <div class="logo-row">
+          <label class="btn btn-secondary file-label">
+            Choisir le logo
+            <input type="file" id="logoInput" accept="image/png,image/webp,image/svg+xml" hidden />
+          </label>
+          <button id="btnClearLogo" class="btn btn-ghost" type="button" hidden>Retirer</button>
+          <img id="logoPreview" class="logo-preview" alt="Aperçu logo" hidden />
+          <span id="logoStatus" class="hint">Aucun logo chargé</span>
+        </div>
+
+        <div class="row">
+          <label>
+            Opacité : <strong id="opacityValue">35 %</strong>
+            <input type="range" id="logoOpacity" min="5" max="100" value="35" />
+          </label>
+          <label>
+            Taille : <strong id="sizeValue">35 %</strong>
+            <input type="range" id="logoSize" min="10" max="80" value="35" />
+          </label>
+        </div>
+
+        <div class="row checkboxes">
+          <label class="checkbox-label">
+            <input type="checkbox" id="applyWatermark" checked />
+            Appliquer le logo au centre
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="excludeCover" />
+            Exclure la photo 01 (couverture)
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zone d'import des photos -->
+    <section id="dropZone" class="drop-zone">
+      <p><strong>Glisse-dépose tes photos ici</strong></p>
+      <p class="hint">ou</p>
+      <label class="btn btn-secondary file-label">
+        Sélectionner des photos
+        <input type="file" id="photoInput" accept="image/*" multiple hidden />
+      </label>
+    </section>
+
+    <!-- Barre d'actions de liste -->
+    <div class="toolbar" id="toolbar" hidden>
+      <span id="summaryText">0 photo</span>
+      <button id="btnClearPhotos" class="btn btn-ghost" type="button">Tout vider</button>
+    </div>
+
+    <!-- Grille des photos -->
+    <section id="photoGrid" class="photo-grid"></section>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+</body>
+</html>
