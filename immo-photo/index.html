@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ImmoPhoto — Traitement & Filigrane</title>
+  <title>ImmoPhoto — Traitement, Tri Flou & Filigrane</title>
   <link rel="stylesheet" href="style.css" />
   <!-- JSZip pour l'export ZIP côté client -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
@@ -13,7 +13,7 @@
   <header class="app-header">
     <div>
       <h1>ImmoPhoto</h1>
-      <p class="subtitle">Filigrane, renommage SEO &amp; export ZIP — 100 % local</p>
+      <p class="subtitle">Tri flou, retouche, filigrane, SEO &amp; export ZIP — 100 % local</p>
     </div>
     <button id="btnExportZip" class="btn btn-primary" disabled>
       Exporter le ZIP (<span id="exportCount">0</span>)
@@ -24,7 +24,7 @@
     <!-- Panneau de réglages -->
     <section class="panel settings-grid">
       <div class="field-group">
-        <h2>1. Informations SEO</h2>
+        <h2>1. Informations SEO &amp; Export</h2>
         <div class="row">
           <label>
             Type de bien
@@ -52,6 +52,15 @@
               <option value="0.80">80 % (Légère)</option>
             </select>
           </label>
+        </div>
+        <div class="row">
+          <label>
+            Seuil de détection flou : <strong id="blurThresholdValue">120</strong>
+            <input type="range" id="blurThreshold" min="40" max="400" step="10" value="120" />
+          </label>
+          <div class="hint-box">
+            Plus le seuil est élevé, plus l'outil est strict sur la netteté.
+          </div>
         </div>
       </div>
 
@@ -94,7 +103,7 @@
     <!-- Zone d'import des photos -->
     <section id="dropZone" class="drop-zone">
       <p><strong>Glisse-dépose tes photos ici</strong></p>
-      <p class="hint">ou</p>
+      <p class="hint">Analyse automatique de la netteté dès l'import</p>
       <label class="btn btn-secondary file-label">
         Sélectionner des photos
         <input type="file" id="photoInput" accept="image/*" multiple hidden />
@@ -104,7 +113,12 @@
     <!-- Barre d'actions de liste -->
     <div class="toolbar" id="toolbar" hidden>
       <span id="summaryText">0 photo</span>
-      <button id="btnClearPhotos" class="btn btn-ghost" type="button">Tout vider</button>
+      <div class="toolbar-actions">
+        <button id="btnRemoveBlurry" class="btn btn-danger-outline" type="button" hidden>
+          Écarter les floues (<span id="blurryCount">0</span>)
+        </button>
+        <button id="btnClearPhotos" class="btn btn-ghost" type="button">Tout vider</button>
+      </div>
     </div>
 
     <!-- Grille des photos -->
