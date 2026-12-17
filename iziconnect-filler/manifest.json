@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "IziConnect Auto-Fill",
+  "version": "1.0",
+  "description": "Remplit une fiche bien IziConnect à partir d'un fichier JSON.",
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": ["https://iziconnect.proprietes-privees.com/*"],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}
