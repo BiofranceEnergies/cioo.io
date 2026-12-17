@@ -1,7 +1,7 @@
 const STORAGE_LOGO_KEY = "immophoto_logo_dataurl";
 
 const state = {
-  photos: [], // { id, file, url, room, retouched }
+  photos: [], // { id, file, url, room, retouched, brightness, contrast, saturation, sharpness }
   logoDataUrl: localStorage.getItem(STORAGE_LOGO_KEY) || null,
   logoImg: null,
 };
@@ -11,6 +11,8 @@ const seoTypeInput = document.getElementById("seoType");
 const seoCityInput = document.getElementById("seoCity");
 const maxWidthSelect = document.getElementById("maxWidth");
 const jpegQualitySelect = document.getElementById("jpegQuality");
+const blurThresholdInput = document.getElementById("blurThreshold");
+const blurThresholdValue = document.getElementById("blurThresholdValue");
 
 const logoInput = document.getElementById("logoInput");
 const btnClearLogo = document.getElementById("btnClearLogo");
@@ -28,6 +30,8 @@ const dropZone = document.getElementById("dropZone");
 const photoInput = document.getElementById("photoInput");
 const toolbar = document.getElementById("toolbar");
 const summaryText = document.getElementById("summaryText");
+const btnRemoveBlurry = document.getElementById("btnRemoveBlurry");
+const blurryCountEl = document.getElementById("blurryCount");
 const btnClearPhotos = document.getElementById("btnClearPhotos");
 const photoGrid = document.getElementById("photoGrid");
 const btnExportZip = document.getElementById("btnExportZip");
@@ -59,6 +63,53 @@ function buildFilename(index, room) {
   const num = String(index + 1).padStart(2, "0");
   const roomSlug = slugify(room);
   return roomSlug ? `${type}-${city}-${num}-${roomSlug}.jpg` : `${type}-${city}-${num}.jpg`;
+}
+
+function buildFilterString(photo) {
+  return `brightness(${photo.brightness}%) contrast(${photo.contrast}%) saturate(${photo.saturation}%)`;
+}
+
+// Détection de netteté (variance du Laplacien sur miniature niveaux de gris)
+async function computeSharpness(file) {
+  const img = await loadImageFromFile(file);
+  const sampleW = 320;
+  const sampleH = Math.max(1, Math.round((img.naturalHeight / img.naturalWidth) * sampleW));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = sampleW;
+  canvas.height = sampleH;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, sampleW, sampleH);
+
+  const { data } = ctx.getImageData(0, 0, sampleW, sampleH);
+  const gray = new Float32Array(sampleW * sampleH);
+  for (let i = 0; i < gray.length; i++) {
+    const p = i * 4;
+    gray[i] = 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
+  }
+
+  let sum = 0;
+  let sumSq = 0;
+  let count = 0;
+
+  for (let y = 1; y < sampleH - 1; y++) {
+    for (let x = 1; x < sampleW - 1; x++) {
+      const idx = y * sampleW + x;
+      const lap =
+        gray[idx - sampleW] +
+        gray[idx + sampleW] +
+        gray[idx - 1] +
+        gray[idx + 1] -
+        4 * gray[idx];
+      sum += lap;
+      sumSq += lap * lap;
+      count++;
+    }
+  }
+
+  if (count === 0) return 0;
+  const mean = sum / count;
+  return Math.round(sumSq / count - mean * mean);
 }
 
 // Gestion du logo
@@ -112,18 +163,35 @@ btnClearLogo.addEventListener("click", () => {
   renderGrid();
 });
 
-// Import des photos
-function addFiles(fileList) {
+// Import des photos + analyse de flou
+async function addFiles(fileList) {
   const files = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
   if (!files.length) return;
+
+  const added = [];
   for (const file of files) {
-    state.photos.push({
+    const photo = {
       id: crypto.randomUUID(),
       file,
       url: URL.createObjectURL(file),
       room: "",
       retouched: false,
-    });
+      brightness: 100,
+      contrast: 100,
+      saturation: 100,
+      sharpness: null, // null = analyse en cours
+    };
+    state.photos.push(photo);
+    added.push(photo);
+  }
+  renderGrid();
+
+  for (const photo of added) {
+    try {
+      photo.sharpness = await computeSharpness(photo.file);
+    } catch {
+      photo.sharpness = 999;
+    }
   }
   renderGrid();
 }
@@ -157,10 +225,24 @@ btnClearPhotos.addEventListener("click", () => {
   renderGrid();
 });
 
+btnRemoveBlurry.addEventListener("click", () => {
+  const threshold = Number(blurThresholdInput.value);
+  const toRemove = state.photos.filter((p) => p.sharpness !== null && p.sharpness < threshold);
+  toRemove.forEach((p) => URL.revokeObjectURL(p.url));
+  state.photos = state.photos.filter((p) => p.sharpness === null || p.sharpness >= threshold);
+  renderGrid();
+  showToast(`${toRemove.length} photo${toRemove.length > 1 ? "s" : ""} floue${toRemove.length > 1 ? "s" : ""} écartée${toRemove.length > 1 ? "s" : ""}`);
+});
+
 // Mise à jour dynamique des réglages
 [seoTypeInput, seoCityInput, applyWatermarkCheckbox, excludeCoverCheckbox].forEach((el) => {
   el.addEventListener("input", renderGrid);
   el.addEventListener("change", renderGrid);
+});
+
+blurThresholdInput.addEventListener("input", () => {
+  blurThresholdValue.textContent = blurThresholdInput.value;
+  renderGrid();
 });
 
 logoOpacityInput.addEventListener("input", () => {
@@ -176,10 +258,16 @@ logoSizeInput.addEventListener("input", () => {
 // Rendu de la grille
 function renderGrid() {
   const count = state.photos.length;
+  const threshold = Number(blurThresholdInput.value);
+  const blurryCount = state.photos.filter((p) => p.sharpness !== null && p.sharpness < threshold).length;
+
   toolbar.hidden = count === 0;
   summaryText.textContent = `${count} photo${count > 1 ? "s" : ""}`;
   exportCount.textContent = String(count);
   btnExportZip.disabled = count === 0;
+
+  btnRemoveBlurry.hidden = blurryCount === 0;
+  blurryCountEl.textContent = String(blurryCount);
 
   photoGrid.innerHTML = "";
   const useWatermark = applyWatermarkCheckbox.checked && Boolean(state.logoDataUrl);
@@ -189,14 +277,30 @@ function renderGrid() {
 
   state.photos.forEach((photo, index) => {
     const card = document.createElement("article");
-    card.className = "photo-card";
+    const isBlurry = photo.sharpness !== null && photo.sharpness < threshold;
+    const isWarn = photo.sharpness !== null && !isBlurry && photo.sharpness < threshold * 1.4;
+    card.className = `photo-card${isBlurry ? " is-blurry" : ""}`;
 
     const showWm = useWatermark && !(excludeCover && index === 0);
     const filename = buildFilename(index, photo.room);
+    const filterCss = buildFilterString(photo);
+    const hasAdjust =
+      photo.brightness !== 100 || photo.contrast !== 100 || photo.saturation !== 100;
+
+    let sharpnessBadge = `<span class="photo-badge-sharpness badge-warn">Analyse…</span>`;
+    if (photo.sharpness !== null) {
+      if (isBlurry) {
+        sharpnessBadge = `<span class="photo-badge-sharpness badge-blur" title="Score : ${photo.sharpness}">Floue (${photo.sharpness})</span>`;
+      } else if (isWarn) {
+        sharpnessBadge = `<span class="photo-badge-sharpness badge-warn" title="Score : ${photo.sharpness}">Limite (${photo.sharpness})</span>`;
+      } else {
+        sharpnessBadge = `<span class="photo-badge-sharpness badge-ok" title="Score : ${photo.sharpness}">Net (${photo.sharpness})</span>`;
+      }
+    }
 
     card.innerHTML = `
       <div class="photo-thumb-wrap">
-        <img class="photo-img" src="${photo.url}" alt="" loading="lazy" />
+        <img class="photo-img" src="${photo.url}" alt="" loading="lazy" style="filter:${filterCss};" />
         ${
           showWm
             ? `<img class="photo-watermark-preview" src="${state.logoDataUrl}" alt="" style="opacity:${opacity}; width:${sizePct}%;" />`
@@ -205,6 +309,7 @@ function renderGrid() {
         <span class="photo-badge-index">#${String(index + 1).padStart(2, "0")}${
           index === 0 ? " • Couverture" : ""
         }</span>
+        ${sharpnessBadge}
         ${
           photo.retouched
             ? `<span class="photo-badge-ai">Photo retouchée / rénovation virtuelle</span>`
@@ -225,6 +330,27 @@ function renderGrid() {
             <button type="button" class="icon-btn danger btn-del" title="Supprimer">✕</button>
           </div>
         </div>
+        <details class="photo-adjust"${hasAdjust ? " open" : ""}>
+          <summary>Éclaircir / Ajuster${hasAdjust ? " •" : ""}</summary>
+          <div class="adjust-controls">
+            <label>
+              Luminosité : <strong class="val-bright">${photo.brightness} %</strong>
+              <input type="range" class="range-bright" min="60" max="150" value="${photo.brightness}" />
+            </label>
+            <label>
+              Contraste : <strong class="val-contrast">${photo.contrast} %</strong>
+              <input type="range" class="range-contrast" min="70" max="140" value="${photo.contrast}" />
+            </label>
+            <label>
+              Saturation : <strong class="val-sat">${photo.saturation} %</strong>
+              <input type="range" class="range-sat" min="50" max="150" value="${photo.saturation}" />
+            </label>
+            <div class="adjust-btns">
+              <button type="button" class="icon-btn btn-auto">Auto</button>
+              <button type="button" class="icon-btn btn-reset">Réinitialiser</button>
+            </div>
+          </div>
+        </details>
       </div>
     `;
 
@@ -255,6 +381,54 @@ function renderGrid() {
       URL.revokeObjectURL(photo.url);
       state.photos.splice(index, 1);
       renderGrid();
+    });
+
+    const imgEl = card.querySelector(".photo-img");
+    const rBright = card.querySelector(".range-bright");
+    const rContrast = card.querySelector(".range-contrast");
+    const rSat = card.querySelector(".range-sat");
+    const vBright = card.querySelector(".val-bright");
+    const vContrast = card.querySelector(".val-contrast");
+    const vSat = card.querySelector(".val-sat");
+
+    const syncFilter = () => {
+      imgEl.style.filter = buildFilterString(photo);
+      vBright.textContent = `${photo.brightness} %`;
+      vContrast.textContent = `${photo.contrast} %`;
+      vSat.textContent = `${photo.saturation} %`;
+    };
+
+    rBright.addEventListener("input", (e) => {
+      photo.brightness = Number(e.target.value);
+      syncFilter();
+    });
+    rContrast.addEventListener("input", (e) => {
+      photo.contrast = Number(e.target.value);
+      syncFilter();
+    });
+    rSat.addEventListener("input", (e) => {
+      photo.saturation = Number(e.target.value);
+      syncFilter();
+    });
+
+    card.querySelector(".btn-auto").addEventListener("click", () => {
+      photo.brightness = 112;
+      photo.contrast = 106;
+      photo.saturation = 108;
+      rBright.value = photo.brightness;
+      rContrast.value = photo.contrast;
+      rSat.value = photo.saturation;
+      syncFilter();
+    });
+
+    card.querySelector(".btn-reset").addEventListener("click", () => {
+      photo.brightness = 100;
+      photo.contrast = 100;
+      photo.saturation = 100;
+      rBright.value = 100;
+      rContrast.value = 100;
+      rSat.value = 100;
+      syncFilter();
     });
 
     photoGrid.appendChild(card);
@@ -295,7 +469,9 @@ async function renderPhotoBlob(photo, index) {
   canvas.height = height;
   const ctx = canvas.getContext("2d");
 
+  ctx.filter = buildFilterString(photo);
   ctx.drawImage(img, 0, 0, width, height);
+  ctx.filter = "none";
 
   // Filigrane centré
   const shouldWatermark =
