@@ -57,10 +57,12 @@ h2 {
   padding: 14px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.06);
   margin-bottom: 12px;
+  overflow: hidden;
 }
 
 .row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   width: 100%;
 }
@@ -70,14 +72,17 @@ h2 {
 }
 
 select, input[type="text"] {
-  flex: 1;
-  min-width: 0;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 0.95rem;
   background: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .btn {
