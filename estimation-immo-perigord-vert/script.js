@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let ecmPropertiesCache = [];
 
-        function sendNtfy(title, message, tags = "eyes", priority = "default") {
+    function sendNtfy(title, message, tags = "eyes", priority = "default") {
         const prio = priority === "high" ? "4" : "3";
         const url = `https://ntfy.sh/${NTFY_TOPIC}/publish`
             + `?message=${encodeURIComponent(message)}`
@@ -16,15 +16,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         return fetch(url, { mode: 'no-cors' })
             .catch(err => console.error("Erreur ntfy:", err));
-    }
-
-        return fetch("https://ntfy.sh", {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(payload)
-        }).catch(err => console.error("Erreur ntfy:", err));
     }
 
 
