@@ -1,24 +1,22 @@
 document.addEventListener('DOMContentLoaded', () => {
 
-    // --- CONFIGURATION COMMUNE NTFY (VIA RELAIS GOOGLE APPS SCRIPT) ---
-    const NTFY_TOPIC = "lp-visite-sylvain-982";
-    const NTFY_RELAY_URL = "https://script.google.com/macros/s/AKfycbxdaNTnVqFBGTX1b93QFf-yZGV_VxC8EWE8p--t1belqtiTrOuFYnN60_Jer1OGtjHRSA/exec";
+    // --- CONFIGURATION COMMUNE TELEGRAM (VIA RELAIS GOOGLE APPS SCRIPT) ---
+    const TELEGRAM_RELAY_URL = "https://script.google.com/macros/s/AKfycbxdaNTnVqFBGTX1b93QFf-yZGV_VxC8EWE8p--t1belqtiTrOuFYnN60_Jer1OGtjHRSA/exec";
 
-    function sendNtfy(title, message, tags = "eyes", priority = "default") {
-        return fetch(NTFY_RELAY_URL, {
+    function sendTelegram(title, message, tags = "eyes", priority = "default") {
+        return fetch(TELEGRAM_RELAY_URL, {
             method: 'POST',
             mode: 'no-cors',
             headers: {
                 'Content-Type': 'text/plain;charset=utf-8'
             },
             body: JSON.stringify({
-                topic: NTFY_TOPIC,
                 title: title,
                 message: message,
                 tags: tags,
                 priority: priority
             })
-        }).catch(err => console.error("Erreur relais ntfy:", err));
+        }).catch(err => console.error("Erreur relais Telegram:", err));
     }
 
 
@@ -49,8 +47,8 @@ document.addEventListener('DOMContentLoaded', () => {
     chargerBaseECM();
 
 
-    // --- 0. NOTIFICATION NTFY DE VISITE (SPÉCIFIQUE LP OBSERVATOIRE) ---
-    if (!sessionStorage.getItem('ntfy_visit_obs_sent')) {
+    // --- 0. NOTIFICATION TELEGRAM DE VISITE (SPÉCIFIQUE LP OBSERVATOIRE) ---
+    if (!sessionStorage.getItem('tg_visit_obs_sent')) {
         const urlParams = new URLSearchParams(window.location.search);
         const ref = document.referrer;
         let provenance = "Direct";
@@ -71,14 +69,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const messageVisite = `Visiteur sur LP Observatoire Estimation (${provenance})`;
 
-        sendNtfy("👀 Visiteur LP Estimation", messageVisite, "bar_chart")
+        sendTelegram("👀 Visiteur LP Estimation", messageVisite, "bar_chart")
             .then(() => {
-                sessionStorage.setItem('ntfy_visit_obs_sent', 'true');
+                sessionStorage.setItem('tg_visit_obs_sent', 'true');
             });
     }
 
 
-    // --- 0.1 MOUCHARD NTFY + CONVERSION GOOGLE ADS : CLICS SUR LE TÉLÉPHONE ---
+    // --- 0.1 MOUCHARD TELEGRAM + CONVERSION GOOGLE ADS : CLICS SUR LE TÉLÉPHONE ---
     document.querySelectorAll('a[href^="tel:"]').forEach(link => {
         link.addEventListener('click', () => {
             let zone = "LP Estimation";
@@ -87,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (link.closest('#step-result')) zone = "Écran résultat simulation (Option A)";
             else if (link.closest('.advisor-banner')) zone = "Bannière conseiller bas de page";
 
-            sendNtfy("📞 Clic téléphone LP Estimation", `Un visiteur a cliqué pour appeler (${zone})`, "telephone_receiver", "high");
+            sendTelegram("📞 Clic téléphone LP Estimation", `Un visiteur a cliqué pour appeler (${zone})`, "telephone_receiver", "high");
 
             if (typeof gtag === 'function') {
                 gtag('event', 'conversion', {
@@ -195,12 +193,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const assainissementHidden = document.getElementById('assainissement_bien');
     const summaryText1 = document.getElementById('summary-text-1');
 
-    // --- MOUCHARD NTFY : DÉBUT DE REMPLISSAGE DU FORMULAIRE (ÉTAPE 1) ---
+    // --- MOUCHARD TELEGRAM : DÉBUT DE REMPLISSAGE DU FORMULAIRE (ÉTAPE 1) ---
     if (step1) {
         const notifierDebutSaisie = () => {
-            if (!sessionStorage.getItem('ntfy_form_start_sent')) {
-                sessionStorage.setItem('ntfy_form_start_sent', 'true');
-                sendNtfy("✍️ Début estimation", "Un visiteur commence à remplir l'étape 1 du formulaire d'estimation.", "pencil2");
+            if (!sessionStorage.getItem('tg_form_start_sent')) {
+                sessionStorage.setItem('tg_form_start_sent', 'true');
+                sendTelegram("✍️ Début estimation", "Un visiteur commence à remplir l'étape 1 du formulaire d'estimation.", "pencil2");
             }
         };
         step1.addEventListener('click', notifierDebutSaisie, { once: true });
@@ -346,9 +344,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 summaryText1.textContent = `${typeVal} • ${surface} m² • ${chVal} • ${commune}`;
             }
 
-            if (!sessionStorage.getItem('ntfy_step2_sent')) {
-                sessionStorage.setItem('ntfy_step2_sent', 'true');
-                sendNtfy("➡️ Étape 2 atteinte : " + commune, `${typeVal} • ${surface} m² • ${chVal} • ${commune}`, "arrow_right");
+            if (!sessionStorage.getItem('tg_step2_sent')) {
+                sessionStorage.setItem('tg_step2_sent', 'true');
+                sendTelegram("➡️ Étape 2 atteinte : " + commune, `${typeVal} • ${surface} m² • ${chVal} • ${commune}`, "arrow_right");
             }
 
             step1.style.display = 'none';
@@ -471,7 +469,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
-    // 4.5 Affichage direct de la fourchette offerte + Notification NTFY
+    // 4.5 Affichage direct de la fourchette offerte + Notification Telegram
     if (btnSubmit) {
         btnSubmit.addEventListener('click', async () => {
             btnSubmit.disabled = true;
@@ -538,8 +536,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            // Notification NTFY anonyme de simulation réalisée
-            const ntfyMessage = `[Simulation Offerte - Base ECM ${estResult.totalBase} biens]
+            // Notification Telegram anonyme de simulation réalisée
+            const tgMessage = `[Simulation Offerte - Base ECM ${estResult.totalBase} biens]
 📍 ${communeVal}
 🏠 ${typeVal} • ${surfaceVal} m² • ${chVal} • Terrain: ${terrainVal}
 🔨 État: ${etatVal} • DPE: ${dpeVal}
@@ -547,7 +545,7 @@ document.addEventListener('DOMContentLoaded', () => {
 📊 Médiane secteur ECM: ${estResult.moyenneM2} €/m² (${estResult.nbConcurrents} concurrents)
 💰 Fourchette affichée: ${fourchetteTexte}`;
 
-            sendNtfy("Simulation Offerte : " + communeVal, ntfyMessage, "house,chart_with_upwards_trend", "default");
+            sendTelegram("Simulation Offerte : " + communeVal, tgMessage, "house,chart_with_upwards_trend", "default");
 
             step2.style.display = 'none';
             stepResult.style.display = 'block';
@@ -583,20 +581,26 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // --- MOUCHARD NTFY : DÉBUT DE SAISIE DES COORDONNÉES ---
+    // --- MOUCHARD TELEGRAM : DÉBUT DE SAISIE DES COORDONNÉES + FORMATAGE TÉLÉPHONE ---
     const leadEmailField = document.getElementById('lead_email');
     const leadTelField = document.getElementById('lead_tel');
     const notifierDebutCoordonnees = () => {
-        if (!sessionStorage.getItem('ntfy_lead_typing_sent')) {
-            sessionStorage.setItem('ntfy_lead_typing_sent', 'true');
+        if (!sessionStorage.getItem('tg_lead_typing_sent')) {
+            sessionStorage.setItem('tg_lead_typing_sent', 'true');
             const communeVal = communeInput ? communeInput.value.trim() : 'Inconnue';
-            sendNtfy("📝 Saisie coordonnées en cours", `Le visiteur commence à taper son e-mail / téléphone (${communeVal}).`, "memo");
+            sendTelegram("📝 Saisie coordonnées en cours", `Le visiteur commence à taper son e-mail / téléphone (${communeVal}).`, "memo");
         }
     };
     if (leadEmailField) leadEmailField.addEventListener('input', notifierDebutCoordonnees, { once: true });
-    if (leadTelField) leadTelField.addEventListener('input', notifierDebutCoordonnees, { once: true });
+    if (leadTelField) {
+        leadTelField.addEventListener('input', notifierDebutCoordonnees, { once: true });
+        leadTelField.addEventListener('input', (e) => {
+            let chiffres = e.target.value.replace(/\D/g, '').slice(0, 10);
+            e.target.value = chiffres.replace(/(\d{2})(?=\d)/g, '$1 ').trim();
+        });
+    }
 
-    // --- 4.7 ENVOI DU CONTACT (DONNANT-DONNANT : E-MAIL + TÉLÉPHONE) VERS NTFY ---
+    // --- 4.7 ENVOI DU CONTACT (DONNANT-DONNANT : E-MAIL + TÉLÉPHONE) VERS TELEGRAM ---
     const leadForm = document.getElementById('lead-form');
     if (leadForm) {
         leadForm.addEventListener('submit', async (e) => {
@@ -642,7 +646,7 @@ document.addEventListener('DOMContentLoaded', () => {
 💰 Fourchette affichée: ${fourchette}`;
 
             try {
-                await sendNtfy(`🔥 LEAD Estimation : ${communeVal}`, leadMessage, "fire,email", "high");
+                await sendTelegram(`🔥 LEAD Estimation : ${communeVal}`, leadMessage, "fire,email", "high");
 
                 if (typeof gtag === 'function') {
                     gtag('event', 'conversion', {
@@ -655,7 +659,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 leadForm.style.display = 'none';
                 if (leadSuccessMsg) leadSuccessMsg.style.display = 'block';
             } catch (err) {
-                console.error("Erreur envoi lead ntfy:", err);
+                console.error("Erreur envoi lead Telegram:", err);
                 if (btnSendLead) {
                     btnSendLead.disabled = false;
                     btnSendLead.textContent = 'Recevoir mon étude détaillée →';
