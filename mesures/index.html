@@ -15,6 +15,7 @@
       <h1>Relevé de Mesures</h1>
     </div>
     <div class="top-actions">
+      <button type="button" id="btnAideSurfaces" class="btn-outline" title="Tableau comparatif des surfaces">? Surfaces</button>
       <button type="button" id="btnExportJson" class="btn-outline" title="Sauvegarder le dossier JSON">💾 JSON</button>
       <label class="btn-outline" title="Charger un dossier JSON">
         📂 Ouvrir
@@ -206,6 +207,26 @@
       <div class="photo-modal-actions">
         <button type="button" id="btnDeleteModalPhoto" class="btn-danger">Supprimer la photo</button>
         <button type="button" id="btnCloseModal" class="btn-secondary">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE FICHE PDF TABLEAU COMPARATIF DES SURFACES -->
+  <div id="modalSurfaces" class="surfaces-modal no-print" hidden>
+    <div class="surfaces-modal-content" role="dialog" aria-modal="true" aria-labelledby="modalSurfacesTitle">
+      <div class="surfaces-modal-header">
+        <h2 id="modalSurfacesTitle">Tableau comparatif des surfaces (2024)</h2>
+        <div class="surfaces-modal-actions">
+          <a href="tableau-comparatif-surfaces-2024.pdf" target="_blank" rel="noopener" class="btn-open-pdf">Ouvrir ↗</a>
+          <button type="button" id="btnCloseSurfaces" class="surfaces-modal-close" aria-label="Fermer">✕</button>
+        </div>
+      </div>
+      <div class="surfaces-modal-body">
+        <iframe
+          src="tableau-comparatif-surfaces-2024.pdf#view=FitH"
+          title="Tableau comparatif des surfaces réglementaires 2024"
+          loading="lazy">
+        </iframe>
       </div>
     </div>
   </div>
