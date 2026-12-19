@@ -595,6 +595,92 @@ input:focus, select:focus, textarea:focus {
   cursor: pointer;
 }
 
+/* MODALE FICHE PDF TABLEAU COMPARATIF DES SURFACES */
+.surfaces-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.78);
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.surfaces-modal[hidden] {
+  display: none;
+}
+
+.surfaces-modal-content {
+  background: #fff;
+  width: 100%;
+  max-width: 920px;
+  height: 90vh;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+}
+
+.surfaces-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--pp-blue);
+  color: #fff;
+}
+
+.surfaces-modal-header h2 {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.surfaces-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.btn-open-pdf {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.surfaces-modal-close {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 6px;
+  line-height: 1;
+}
+
+.surfaces-modal-body {
+  flex: 1;
+  width: 100%;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.surfaces-modal-body iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
 /* MASQUAGE PAR DÉFAUT DES ÉLÉMENTS IMPRESSION */
 .print-only {
   display: none;
