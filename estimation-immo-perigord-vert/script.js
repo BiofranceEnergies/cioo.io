@@ -7,13 +7,24 @@ document.addEventListener('DOMContentLoaded', () => {
     let ecmPropertiesCache = [];
 
     function sendNtfy(title, message, tags = "eyes", priority = "default") {
-        const url = `https://ntfy.sh/${NTFY_TOPIC}?title=${encodeURIComponent(title)}&tags=${encodeURIComponent(tags)}&priority=${priority}`;
-        return fetch(url, {
+        // On envoie tout en JSON proprement vers ntfy.sh
+        const payload = {
+            topic: NTFY_TOPIC,
+            title: title,
+            message: message,
+            tags: tags.split(',').map(t => t.trim()),
+            priority: priority === "high" ? 4 : 3
+        };
+
+        return fetch("https://ntfy.sh", {
             method: 'POST',
-            mode: 'no-cors',
-            body: message
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
         }).catch(err => console.error("Erreur ntfy:", err));
     }
+
 
     // Préchargement silencieux des biens de la Base ECM V2
     async function chargerBaseECM() {
