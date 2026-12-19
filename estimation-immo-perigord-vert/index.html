@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -246,15 +246,40 @@
                             </div>
                         </div>
 
-                        <!-- OPTION A : APPEL DIRECT SANS CONTREPARTIE -->
-                        <div class="advisor-direct-card">
-                            <p>Vous voulez connaître le <strong>prix net vendeur exact</strong> après visite technique ? Appelez-moi directement :</p>
+                        <!-- BLOC DONNANT-DONNANT : RÉCUPÉRATION CONTACT POUR L'ÉTUDE COMPLÈTE -->
+                        <div class="lead-capture-box" id="lead-capture-box">
+                            <h5>Recevoir l'étude comparative détaillée</h5>
+                            <p>Obtenez gratuitement par e-mail la liste des <strong>biens concurrents autour de chez vous</strong>, le prix au m² exact de votre commune et l'impact détaillé de vos prestations.</p>
+
+                            <form id="lead-form" class="lead-form">
+                                <div class="form-group">
+                                    <label for="lead_email">Votre adresse e-mail</label>
+                                    <input type="email" id="lead_email" placeholder="exemple@email.fr" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="lead_tel">Votre téléphone <span class="label-sub">(recommandé pour affiner ensemble)</span></label>
+                                    <input type="tel" id="lead_tel" placeholder="06 00 00 00 00">
+                                </div>
+                                <button type="submit" id="btn-send-lead" class="btn btn-primary full-width">
+                                    Recevoir mon étude détaillée →
+                                </button>
+                                <small class="privacy-note">Envoi gratuit • Aucun démarchage • Données confidentielles</small>
+                            </form>
+
+                            <div id="lead-success-msg" style="display: none; text-align: center; padding: 12px 0;">
+                                <div class="result-check-icon" style="margin-bottom: 8px;">✓</div>
+                                <strong style="color: #15803d; display: block; margin-bottom: 4px;">Demande bien reçue !</strong>
+                                <p style="font-size: 0.84rem; color: #526071; margin: 0;">Je prépare votre analyse comparative locale et je vous l'envoie très rapidement.</p>
+                            </div>
+                        </div>
+
+                        <!-- OPTION DIRECTE : APPEL OU NOUVELLE SIMULATION -->
+                        <div class="advisor-direct-card" style="margin-top: 14px;">
                             <div class="result-actions-stack">
-                                <a href="tel:0648893480" class="btn btn-primary full-width" style="text-decoration: none; font-size: 0.94rem; padding: 13px 16px;">
+                                <a href="tel:0648893480" class="btn btn-secondary full-width" style="text-decoration: none; font-size: 0.88rem; padding: 11px 14px;">
                                     📞 Appeler Sylvain : 06 48 89 34 80
                                 </a>
-                                <small style="font-size: 0.74rem; color: #64748b;">Échange confidentiel de 5 min • Sans mandat ni engagement</small>
-                                <button type="button" id="btn-restart-estimation" class="btn btn-secondary full-width" style="font-size: 0.84rem; padding: 9px 14px; margin-top: 4px;">
+                                <button type="button" id="btn-restart-estimation" class="btn-ghost" style="font-size: 0.82rem; margin-top: 4px;">
                                     🔄 Modifier les critères ou faire une autre estimation
                                 </button>
                             </div>
@@ -336,73 +361,4 @@
                     <span class="advisor-tag">Votre interlocuteur unique</span>
                     <h4>Sylvain Matignon — Conseiller Immobilier en Périgord Vert</h4>
                     <p>
-                        Affilié au réseau national <strong>Propriétés Privées</strong> (adhérent FNAIM), je suis quotidiennement sur le terrain autour de Nontron. Si vous envisagez de vendre à court ou moyen terme, nous pouvons approfondir cette première estimation lors d'une visite gratuite sur place — avec, si vous décidez de me confier le bien, la réalisation d'une <strong>visite vidéo immersive</strong> et <strong>sans mandat d'exclusivité bloquant</strong>.
-                    </p>
-                    <div class="advisor-banner-links">
-                        <a href="tel:0648893480" class="btn btn-primary" style="padding: 11px 22px; font-size: 0.92rem;">📞 06 48 89 34 80</a>
-                        <a href="https://cioo.io/reseau-proprietes-privees-smat/index.html" class="btn btn-secondary" style="padding: 11px 22px; font-size: 0.92rem;">Découvrir ma méthode de vente →</a>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-    </section>
-
-    <!-- BOUTON D'APPEL FLOTTANT SUR MOBILE -->
-    <div class="mobile-sticky-cta">
-        <a href="tel:0648893480" class="btn btn-primary full-width" style="padding: 0.85rem 1rem; font-size: 1rem; display: flex; align-items: center; justify-content: center; gap: 8px;">
-            <span>📞</span> Appeler Sylvain (Conseil gratuit)
-        </a>
-    </div>
-
-    <!-- 4. PIED DE PAGE -->
-    <footer class="main-footer">
-        <div class="footer-youtube-link">
-            <a href="https://www.youtube.com/@Sylvain-Proprietes-privees/featured" target="_blank" rel="noopener noreferrer">
-                <svg class="footer-yt-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z" fill="#FF0000"/>
-                    <path d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="#FFFFFF"/>
-                </svg>
-                <span>Voir mes visites immobilières en vidéo sur YouTube</span>
-            </a>
-        </div>
-        <p>© 2026 Propriétés Privées — Sylvain Matignon. Tous droits réservés.<br>
-        Réseau National Immobilier sur Internet adhérent FNAIM — <a href="#" id="openModalBtn" style="color: #64748b; text-decoration: underline;">Mentions Légales & RC Pro</a></p>
-    </footer>
-
-    <!-- 5. MODALE MENTIONS LÉGALES -->
-    <div id="legalModal" class="modal">
-        <div class="modal-content">
-            <span class="close-btn" id="closeModalBtn">&times;</span>
-            <h2>Mentions Légales & Réglementation</h2>
-            <div class="legal-text">
-                <h3>Éditeur du site</h3>
-                <p>Sylvain Matignon, Conseiller Indépendant en Immobilier pour le réseau Propriétés Privées (proprietes-privees.com).<br>
-                Statut : Agent commercial indépendant (EI) immatriculé au RSAC d'Évreux sous le numéro 422 231 928.<br>
-                Adhérent FNAIM.</p>
-
-                <h3>Carte Professionnelle & Garanties</h3>
-                <p>Propriétés Privées SAS — Carte professionnelle délivrée par la CCI de Nantes-Saint Nazaire.<br>
-                Garantie financière GALIAN.<br>
-                Assurance Responsabilité Civile Professionnelle : MMA.</p>
-
-                <h3>Protection des Données (RGPD)</h3>
-                <p>Aucune donnée nominative n'est collectée par le simulateur. Les informations saisies sont uniquement utilisées pour calculer votre estimation en direct.</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- 6. BANNIÈRE COOKIES RGPD -->
-    <div class="cookie-banner" id="cookieBanner">
-        <div class="cookie-content">
-            <p>🍪 En poursuivant votre navigation, vous acceptez l'utilisation de cookies techniques nécessaires au bon fonctionnement du simulateur.</p>
-        </div>
-        <div class="cookie-actions">
-            <button class="btn-ghost" id="cookieRefuse">Continuer sans accepter</button>
-            <button class="btn-primary-small" id="cookieAccept">Accepter</button>
-        </div>
-    </div>
-
-    <script src="script.js?v=6"></script>
-</body>
-</html>
+                        Affilié au réseau national <strong>Propriétés Privées</strong> (adhérent FNAIM), je suis quotidiennement sur le terrain autour de Nontron. Si vous envisagez de vendre à court ou moyen terme, nous pouvons approfondir cette première estimation lors d'une visite gratuite sur place — avec, si vous décidez de me confier le bien, la réalisation d'une
