@@ -1,30 +1,27 @@
 document.addEventListener('DOMContentLoaded', () => {
 
-    // --- CONFIGURATION COMMUNE NTFY ---
-     // --- CONFIGURATION COMMUNE NTFY (VIA RELAIS GOOGLE APPS SCRIPT) ---
-    const NTFY_TOPIC = "lp-visite-sylvain-982";
-    const NTFY_RELAY_URL = "https://script.google.com/macros/s/AKfycbxdaNTnVqFBGTX1b93QFf-yZGV_VxC8EWE8p--t1belqtiTrOuFYnN60_Jer1OGtjHRSA/exec";
+    // --- CONFIGURATION COMMUNE TELEGRAM (VIA RELAIS GOOGLE APPS SCRIPT) ---
+    const TELEGRAM_RELAY_URL = "https://script.google.com/macros/s/AKfycbxdaNTnVqFBGTX1b93QFf-yZGV_VxC8EWE8p--t1belqtiTrOuFYnN60_Jer1OGtjHRSA/exec";
 
-    function sendNtfy(title, message, tags = "eyes", priority = "default") {
-        return fetch(NTFY_RELAY_URL, {
+    function sendTelegram(title, message, tags = "eyes", priority = "default") {
+        return fetch(TELEGRAM_RELAY_URL, {
             method: 'POST',
             mode: 'no-cors',
             headers: {
                 'Content-Type': 'text/plain;charset=utf-8'
             },
             body: JSON.stringify({
-                topic: NTFY_TOPIC,
                 title: title,
                 message: message,
                 tags: tags,
                 priority: priority
             })
-        }).catch(err => console.error("Erreur relais ntfy:", err));
+        }).catch(err => console.error("Erreur relais Telegram:", err));
     }
 
 
-    // --- 0. NOTIFICATION NTFY DE VISITE (CARTE DE VISITE) ---
-    if (!sessionStorage.getItem('ntfy_visit_sent')) {
+    // --- 0. NOTIFICATION TELEGRAM DE VISITE (CARTE DE VISITE) ---
+    if (!sessionStorage.getItem('tg_visit_sent')) {
         const urlParams = new URLSearchParams(window.location.search);
         const ref = document.referrer;
         let provenance = "Direct";
@@ -41,14 +38,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const messageVisite = `Visiteur sur Carte de Visite LP Nontron (${provenance})`;
 
-        sendNtfy("👀 Visiteur Carte de Visite", messageVisite, "eyes")
+        sendTelegram("👀 Visiteur Carte de Visite", messageVisite, "eyes")
             .then(() => {
-                sessionStorage.setItem('ntfy_visit_sent', 'true');
+                sessionStorage.setItem('tg_visit_sent', 'true');
             });
     }
 
 
-    // --- 0.1 MOUCHARD NTFY : CLICS SUR LE NUMÉRO DE TÉLÉPHONE ---
+    // --- 0.1 MOUCHARD TELEGRAM : CLICS SUR LE NUMÉRO DE TÉLÉPHONE ---
     document.querySelectorAll('a[href^="tel:"]').forEach(link => {
         link.addEventListener('click', () => {
             let zone = "Carte de Visite";
@@ -56,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (link.closest('.mobile-sticky-cta')) zone = "Bouton flottant mobile (Carte de visite)";
             else if (link.closest('.local-anchor-card')) zone = "Carte photo Nontron";
 
-            sendNtfy("📞 Clic téléphone Carte de Visite", `Un visiteur a cliqué pour appeler (${zone})`, "telephone_receiver", "high");
+            sendTelegram("📞 Clic téléphone Carte de Visite", `Un visiteur a cliqué pour appeler (${zone})`, "telephone_receiver", "high");
         });
     });
 
@@ -125,9 +122,9 @@ document.addEventListener('DOMContentLoaded', () => {
             youtubePlayer.src = videoUrl;
             videoModal.style.display = "block";
 
-            if (!sessionStorage.getItem('ntfy_video_sent')) {
-                sendNtfy("🎬 Vidéo méthode lancée", "Un visiteur regarde la vidéo méthode (50 sec)", "clapper");
-                sessionStorage.setItem('ntfy_video_sent', 'true');
+            if (!sessionStorage.getItem('tg_video_sent')) {
+                sendTelegram("🎬 Vidéo méthode lancée", "Un visiteur regarde la vidéo méthode (50 sec)", "clapper");
+                sessionStorage.setItem('tg_video_sent', 'true');
             }
         });
 
@@ -221,12 +218,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const ntfyMsg = `[Carte de Visite - Demande de rappel]
+            const tgMsg = `[Carte de Visite - Demande de rappel]
 👤 ${name}
 📞 ${phone}
 🎯 Objet : ${projet}`;
 
-            sendNtfy("📞 Demande de rappel : " + name, ntfyMsg, "telephone_receiver,star", "high");
+            sendTelegram("📞 Demande de rappel : " + name, tgMsg, "telephone_receiver,star", "high");
 
             if (typeof gtag === 'function') {
                 gtag('event', 'conversion', {
@@ -256,7 +253,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnGoObservatoire = document.getElementById('btn-go-observatoire');
     if (btnGoObservatoire) {
         btnGoObservatoire.addEventListener('click', () => {
-            sendNtfy("➡️ Clic vers Simulateur ECM", "Un visiteur de ta carte de visite ouvre le simulateur d'estimation en ligne", "rocket");
+            sendTelegram("➡️ Clic vers Simulateur ECM", "Un visiteur de ta carte de visite ouvre le simulateur d'estimation en ligne", "rocket");
         });
     }
 
