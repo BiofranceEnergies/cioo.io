@@ -1,22 +1,26 @@
 document.addEventListener('DOMContentLoaded', () => {
 
-    // --- CONFIGURATION COMMUNE NTFY & API BASE ECM V2 ---
+    // --- CONFIGURATION COMMUNE NTFY (VIA RELAIS GOOGLE APPS SCRIPT) ---
     const NTFY_TOPIC = "lp-visite-sylvain-982";
-    const GOOGLE_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbzN6ClYq7pAmRDkDZq3IIBbYcSFcDvepkT-X-G4145lmlvr36KzGpnoYZMdu87VqGB54g/exec";
-
-    let ecmPropertiesCache = [];
+    const NTFY_RELAY_URL = "https://script.google.com/macros/s/AKfycbxdaNTnVqFBGTX1b93QFf-yZGV_VxC8EWE8p--t1belqtiTrOuFYnN60_Jer1OGtjHRSA/exec";
 
     function sendNtfy(title, message, tags = "eyes", priority = "default") {
-        const prio = priority === "high" ? "4" : "3";
-        const url = `https://ntfy.sh/${NTFY_TOPIC}/publish`
-            + `?message=${encodeURIComponent(message)}`
-            + `&title=${encodeURIComponent(title)}`
-            + `&tags=${encodeURIComponent(tags)}`
-            + `&priority=${prio}`;
-
-        return fetch(url, { mode: 'no-cors' })
-            .catch(err => console.error("Erreur ntfy:", err));
+        return fetch(NTFY_RELAY_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: {
+                'Content-Type': 'text/plain;charset=utf-8'
+            },
+            body: JSON.stringify({
+                topic: NTFY_TOPIC,
+                title: title,
+                message: message,
+                tags: tags,
+                priority: priority
+            })
+        }).catch(err => console.error("Erreur relais ntfy:", err));
     }
+
 
 
     // Préchargement silencieux des biens de la Base ECM V2
