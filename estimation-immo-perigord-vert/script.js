@@ -22,6 +22,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 
+    // --- CONFIGURATION BASE ECM V2 ---
+    const GOOGLE_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbzN6ClYq7pAmRDkDZq3IIBbYcSFcDvepkT-X-G4145lmlvr36KzGpnoYZMdu87VqGB54g/exec";
+    let ecmPropertiesCache = [];
 
     // Préchargement silencieux des biens de la Base ECM V2
     async function chargerBaseECM() {
@@ -192,6 +195,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const assainissementHidden = document.getElementById('assainissement_bien');
     const summaryText1 = document.getElementById('summary-text-1');
 
+    // --- MOUCHARD NTFY : DÉBUT DE REMPLISSAGE DU FORMULAIRE (ÉTAPE 1) ---
+    if (step1) {
+        const notifierDebutSaisie = () => {
+            if (!sessionStorage.getItem('ntfy_form_start_sent')) {
+                sessionStorage.setItem('ntfy_form_start_sent', 'true');
+                sendNtfy("✍️ Début estimation", "Un visiteur commence à remplir l'étape 1 du formulaire d'estimation.", "pencil2");
+            }
+        };
+        step1.addEventListener('click', notifierDebutSaisie, { once: true });
+        step1.addEventListener('input', notifierDebutSaisie, { once: true });
+    }
+
     // 4.1 Gestion des boutons pilules (sélection simple)
     function setupPillGroup(groupId, hiddenInputId) {
         const group = document.getElementById(groupId);
@@ -329,6 +344,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (summaryText1) {
                 summaryText1.textContent = `${typeVal} • ${surface} m² • ${chVal} • ${commune}`;
+            }
+
+            if (!sessionStorage.getItem('ntfy_step2_sent')) {
+                sessionStorage.setItem('ntfy_step2_sent', 'true');
+                sendNtfy("➡️ Étape 2 atteinte : " + commune, `${typeVal} • ${surface} m² • ${chVal} • ${commune}`, "arrow_right");
             }
 
             step1.style.display = 'none';
@@ -562,6 +582,19 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // --- MOUCHARD NTFY : DÉBUT DE SAISIE DES COORDONNÉES ---
+    const leadEmailField = document.getElementById('lead_email');
+    const leadTelField = document.getElementById('lead_tel');
+    const notifierDebutCoordonnees = () => {
+        if (!sessionStorage.getItem('ntfy_lead_typing_sent')) {
+            sessionStorage.setItem('ntfy_lead_typing_sent', 'true');
+            const communeVal = communeInput ? communeInput.value.trim() : 'Inconnue';
+            sendNtfy("📝 Saisie coordonnées en cours", `Le visiteur commence à taper son e-mail / téléphone (${communeVal}).`, "memo");
+        }
+    };
+    if (leadEmailField) leadEmailField.addEventListener('input', notifierDebutCoordonnees, { once: true });
+    if (leadTelField) leadTelField.addEventListener('input', notifierDebutCoordonnees, { once: true });
 
     // --- 4.7 ENVOI DU CONTACT (DONNANT-DONNANT : E-MAIL + TÉLÉPHONE) VERS NTFY ---
     const leadForm = document.getElementById('lead-form');
