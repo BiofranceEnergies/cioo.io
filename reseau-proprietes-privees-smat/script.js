@@ -1,15 +1,25 @@
 document.addEventListener('DOMContentLoaded', () => {
 
     // --- CONFIGURATION COMMUNE NTFY ---
+     // --- CONFIGURATION COMMUNE NTFY (VIA RELAIS GOOGLE APPS SCRIPT) ---
     const NTFY_TOPIC = "lp-visite-sylvain-982";
+    const NTFY_RELAY_URL = "https://script.google.com/macros/s/AKfycbxdaNTnVqFBGTX1b93QFf-yZGV_VxC8EWE8p--t1belqtiTrOuFYnN60_Jer1OGtjHRSA/exec";
 
     function sendNtfy(title, message, tags = "eyes", priority = "default") {
-        const url = `https://ntfy.sh/${NTFY_TOPIC}?title=${encodeURIComponent(title)}&tags=${encodeURIComponent(tags)}&priority=${priority}`;
-        return fetch(url, {
+        return fetch(NTFY_RELAY_URL, {
             method: 'POST',
             mode: 'no-cors',
-            body: message
-        }).catch(err => console.error("Erreur ntfy:", err));
+            headers: {
+                'Content-Type': 'text/plain;charset=utf-8'
+            },
+            body: JSON.stringify({
+                topic: NTFY_TOPIC,
+                title: title,
+                message: message,
+                tags: tags,
+                priority: priority
+            })
+        }).catch(err => console.error("Erreur relais ntfy:", err));
     }
 
 
