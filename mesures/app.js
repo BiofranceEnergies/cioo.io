@@ -189,10 +189,15 @@
       activeModalRoomId = null;
     });
 
-    // Ouverture / fermeture modale fiche PDF surfaces
+        // Ouverture / fermeture modale fiche PDF surfaces
     if (btnAideSurfaces && modalSurfaces && btnCloseSurfaces) {
       btnAideSurfaces.addEventListener("click", () => {
-        modalSurfaces.hidden = false;
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+        if (isMobile) {
+          window.open("tableau-comparatif-surfaces-2024.pdf", "_blank", "noopener");
+        } else {
+          modalSurfaces.hidden = false;
+        }
       });
 
       btnCloseSurfaces.addEventListener("click", () => {
@@ -209,7 +214,6 @@
         }
       });
     }
-  }
 
   function addRoom(baseName, type, autoInc) {
     let finalName = baseName;
