@@ -537,8 +537,89 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (stepIndicator) stepIndicator.textContent = 'Étape 1 / 2';
                 if (btnSubmit) {
                     btnSubmit.disabled = false;
-                    btnSubmit.innerHTML = "Afficher ma fourchette offerte →";
+                    btnSubmit.innerHTML = "Afficher mon estimation →";
                 }
+                const leadForm = document.getElementById('lead-form');
+                const leadSuccessMsg = document.getElementById('lead-success-msg');
+                const btnSendLead = document.getElementById('btn-send-lead');
+                if (leadForm) {
+                    leadForm.style.display = 'block';
+                    leadForm.reset();
+                }
+                if (leadSuccessMsg) leadSuccessMsg.style.display = 'none';
+                if (btnSendLead) {
+                    btnSendLead.disabled = false;
+                    btnSendLead.textContent = 'Recevoir mon étude détaillée →';
+                }
+            }
+        });
+    }
+
+    // --- 4.7 ENVOI DU CONTACT (DONNANT-DONNANT : E-MAIL + TÉLÉPHONE) VERS NTFY ---
+    const leadForm = document.getElementById('lead-form');
+    if (leadForm) {
+        leadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const btnSendLead = document.getElementById('btn-send-lead');
+            const leadEmailInput = document.getElementById('lead_email');
+            const leadTelInput = document.getElementById('lead_tel');
+            const leadSuccessMsg = document.getElementById('lead-success-msg');
+
+            const email = leadEmailInput ? leadEmailInput.value.trim() : '';
+            const tel = (leadTelInput && leadTelInput.value.trim()) ? leadTelInput.value.trim() : 'Non renseigné';
+
+            if (!email) {
+                if (leadEmailInput) leadEmailInput.focus();
+                alert("Merci de renseigner votre adresse e-mail.");
+                return;
+            }
+
+            if (btnSendLead) {
+                btnSendLead.disabled = true;
+                btnSendLead.textContent = 'Envoi en cours...';
+            }
+
+            const communeVal = communeInput ? communeInput.value.trim() : 'Inconnue';
+            const typeVal = typeHidden ? typeHidden.value : 'Maison';
+            const surfaceVal = surfaceInput ? surfaceInput.value.trim() : '?';
+            const terrainVal = terrainSelect ? terrainSelect.value : '?';
+            const chVal = chambresHidden ? chambresHidden.value : '?';
+            const etatVal = etatHidden ? etatHidden.value : '?';
+            const dpeVal = dpeHidden ? dpeHidden.value : '?';
+            const atoutsVal = atoutsHidden ? atoutsHidden.value : '?';
+            const assainVal = assainissementHidden ? assainissementHidden.value : '?';
+            const fourchette = document.getElementById('result-price-range')?.textContent || 'N/A';
+
+            const leadMessage = `[NOUVEAU CONTACT - ÉTUDE DÉTAILLÉE]
+📧 E-mail : ${email}
+📞 Tél : ${tel}
+📍 Commune : ${communeVal}
+🏠 Bien : ${typeVal} • ${surfaceVal} m² • ${chVal} • Terrain: ${terrainVal}
+🔨 État: ${etatVal} • DPE: ${dpeVal}
+🌿 Atouts: ${atoutsVal} • Assainissement: ${assainVal}
+💰 Fourchette affichée: ${fourchette}`;
+
+            try {
+                await sendNtfy(`🔥 LEAD Estimation : ${communeVal}`, leadMessage, "fire,email", "high");
+
+                if (typeof gtag === 'function') {
+                    gtag('event', 'conversion', {
+                        'send_to': 'AW-11242044118/wMtCCOKQyLgdENb1z_Ap',
+                        'value': 1.0,
+                        'currency': 'EUR'
+                    });
+                }
+
+                leadForm.style.display = 'none';
+                if (leadSuccessMsg) leadSuccessMsg.style.display = 'block';
+            } catch (err) {
+                console.error("Erreur envoi lead ntfy:", err);
+                if (btnSendLead) {
+                    btnSendLead.disabled = false;
+                    btnSendLead.textContent = 'Recevoir mon étude détaillée →';
+                }
+                alert("Une erreur est survenue lors de l'envoi. Vous pouvez m'appeler directement au 06 48 89 34 80.");
             }
         });
     }
