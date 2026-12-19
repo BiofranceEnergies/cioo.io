@@ -71,6 +71,11 @@
   const photoModal = document.getElementById("photoModal");
   const modalImg = document.getElementById("modalImg");
 
+  // Modale fiche PDF surfaces
+  const btnAideSurfaces = document.getElementById("btnAideSurfaces");
+  const modalSurfaces = document.getElementById("modalSurfaces");
+  const btnCloseSurfaces = document.getElementById("btnCloseSurfaces");
+
   function init() {
     loadFromStorage();
     bindGlobalEvents();
@@ -183,6 +188,27 @@
       photoModal.hidden = true;
       activeModalRoomId = null;
     });
+
+    // Ouverture / fermeture modale fiche PDF surfaces
+    if (btnAideSurfaces && modalSurfaces && btnCloseSurfaces) {
+      btnAideSurfaces.addEventListener("click", () => {
+        modalSurfaces.hidden = false;
+      });
+
+      btnCloseSurfaces.addEventListener("click", () => {
+        modalSurfaces.hidden = true;
+      });
+
+      modalSurfaces.addEventListener("click", (e) => {
+        if (e.target === modalSurfaces) modalSurfaces.hidden = true;
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !modalSurfaces.hidden) {
+          modalSurfaces.hidden = true;
+        }
+      });
+    }
   }
 
   function addRoom(baseName, type, autoInc) {
