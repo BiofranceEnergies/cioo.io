@@ -71,7 +71,7 @@
   const photoModal = document.getElementById("photoModal");
   const modalImg = document.getElementById("modalImg");
 
-  // Modale fiche PDF surfaces
+  // Modale fiche surfaces (PNG)
   const btnAideSurfaces = document.getElementById("btnAideSurfaces");
   const modalSurfaces = document.getElementById("modalSurfaces");
   const btnCloseSurfaces = document.getElementById("btnCloseSurfaces");
@@ -189,15 +189,10 @@
       activeModalRoomId = null;
     });
 
-        // Ouverture / fermeture modale fiche PDF surfaces
+    // Ouverture / fermeture modale fiche surfaces (PNG)
     if (btnAideSurfaces && modalSurfaces && btnCloseSurfaces) {
       btnAideSurfaces.addEventListener("click", () => {
-        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
-        if (isMobile) {
-          window.open("tableau-comparatif-surfaces-2024.pdf", "_blank", "noopener");
-        } else {
-          modalSurfaces.hidden = false;
-        }
+        modalSurfaces.hidden = false;
       });
 
       btnCloseSurfaces.addEventListener("click", () => {
@@ -214,6 +209,7 @@
         }
       });
     }
+  }
 
   function addRoom(baseName, type, autoInc) {
     let finalName = baseName;
