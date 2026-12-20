@@ -202,6 +202,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function formatPrix(n) {
+        return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    }
+
     // --- MOUCHARD TELEGRAM : DÉBUT DE REMPLISSAGE DU FORMULAIRE (ÉTAPE 1) ---
     if (step1) {
         const notifierDebutSaisie = () => {
@@ -505,14 +509,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (badgeElem) badgeElem.textContent = `${typeVal} • ${surfaceVal} m² • ${chVal} • ${communeVal}`;
 
-                const fourchetteTexte = `${estResult.prixBas.toLocaleString('fr-FR')} € – ${estResult.prixHaut.toLocaleString('fr-FR')} €`;
+                const fourchetteTexte = `${formatPrix(estResult.prixBas)} € – ${formatPrix(estResult.prixHaut)} €`;
 
                 document.getElementById('result-price-range').textContent = fourchetteTexte;
-                document.getElementById('gauge-low').textContent = `${estResult.prixBas.toLocaleString('fr-FR')} €`;
-                document.getElementById('gauge-mid').textContent = `~${estResult.prixMoyen.toLocaleString('fr-FR')} €`;
-                document.getElementById('gauge-high').textContent = `${estResult.prixHaut.toLocaleString('fr-FR')} €`;
+                document.getElementById('gauge-low').textContent = `${formatPrix(estResult.prixBas)} €`;
+                document.getElementById('gauge-mid').textContent = `~${formatPrix(estResult.prixMoyen)} €`;
+                document.getElementById('gauge-high').textContent = `${formatPrix(estResult.prixHaut)} €`;
 
-                document.getElementById('result-avg-sqm').textContent = `${estResult.moyenneM2.toLocaleString('fr-FR')} €`;
+                document.getElementById('result-avg-sqm').textContent = `${formatPrix(estResult.moyenneM2)} €`;
                 document.getElementById('result-competition-count').textContent = estResult.nbConcurrents;
 
                 if (btnSendLead) {
