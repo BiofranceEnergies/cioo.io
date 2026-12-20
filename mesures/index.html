@@ -92,68 +92,15 @@
       </div>
     </section>
 
-    <!-- BOUTONS TACTILES D'AJOUT RAPIDE (ÉCRAN UNIQUEMENT) -->
-    <section class="card quick-add-card no-print">
-      <h2 class="section-title">2. Ajouter une pièce (1 clic)</h2>
-
-      <div class="category-group">
-        <div class="cat-label">Pièces de vie</div>
-        <div class="btn-grid">
-          <button type="button" class="room-btn" data-name="Entrée" data-type="hab">Entrée</button>
-          <button type="button" class="room-btn" data-name="Couloir / Dégagement" data-type="hab">Couloir</button>
-          <button type="button" class="room-btn" data-name="Salon" data-type="hab">Salon</button>
-          <button type="button" class="room-btn" data-name="Séjour" data-type="hab">Séjour</button>
-          <button type="button" class="room-btn" data-name="Salon / Séjour" data-type="hab">Salon / Séjour</button>
-          <button type="button" class="room-btn" data-name="Cuisine" data-type="hab">Cuisine</button>
-          <button type="button" class="room-btn" data-name="Cuisine ouverte" data-type="hab">Cuisine ouverte</button>
-          <button type="button" class="room-btn" data-name="Arrière-cuisine / Cellier" data-type="hab">Cellier</button>
-          <button type="button" class="room-btn" data-name="Véranda" data-type="hab">Véranda</button>
-          <button type="button" class="room-btn" data-name="Bureau" data-type="hab">Bureau</button>
-          <button type="button" class="room-btn" data-name="Mezzanine" data-type="hab">Mezzanine</button>
-        </div>
-      </div>
-
-      <div class="category-group">
-        <div class="cat-label">Espace nuit & Sanitaires</div>
-        <div class="btn-grid">
-          <button type="button" class="room-btn" data-name="Chambre" data-type="hab" data-inc="true">Chambre</button>
-          <button type="button" class="room-btn" data-name="Suite parentale" data-type="hab">Suite parentale</button>
-          <button type="button" class="room-btn" data-name="Dressing" data-type="hab">Dressing</button>
-          <button type="button" class="room-btn" data-name="Salle d'eau" data-type="hab" data-inc="true">Salle d'eau</button>
-          <button type="button" class="room-btn" data-name="Salle de bain" data-type="hab" data-inc="true">Salle de bain</button>
-          <button type="button" class="room-btn" data-name="WC" data-type="hab" data-inc="true">WC</button>
-          <button type="button" class="room-btn" data-name="Buanderie" data-type="hab">Buanderie</button>
-        </div>
-      </div>
-
-      <div class="category-group">
-        <div class="cat-label">Annexes, Dépendances & Extérieurs</div>
-        <div class="btn-grid">
-          <button type="button" class="room-btn btn-annexe" data-name="Garage" data-type="ann">Garage</button>
-          <button type="button" class="room-btn btn-annexe" data-name="Atelier" data-type="ann">Atelier</button>
-          <button type="button" class="room-btn btn-annexe" data-name="Cave" data-type="ann">Cave</button>
-          <button type="button" class="room-btn btn-annexe" data-name="Chaufferie" data-type="ann">Chaufferie</button>
-          <button type="button" class="room-btn btn-annexe" data-name="Grenier / Combles" data-type="ann">Grenier / Combles</button>
-          <button type="button" class="room-btn btn-annexe" data-name="Grange / Dépendance" data-type="ann">Grange / Dép.</button>
-          <button type="button" class="room-btn btn-annexe" data-name="Terrasse" data-type="ann">Terrasse</button>
-          <button type="button" class="room-btn btn-annexe" data-name="Balcon" data-type="ann">Balcon</button>
-          <button type="button" class="room-btn btn-annexe" data-name="Loggia" data-type="ann">Loggia</button>
-          <button type="button" class="room-btn btn-annexe" data-name="Préau / Carport" data-type="ann">Préau / Carport</button>
-          <button type="button" class="room-btn btn-annexe" data-name="Local piscine" data-type="ann">Local piscine</button>
-          <button type="button" class="room-btn btn-pool" data-name="Piscine" data-type="pool">🏊 Piscine</button>
-          <button type="button" class="room-btn btn-custom" data-name="Autre pièce" data-type="hab">+ Autre pièce</button>
-        </div>
-      </div>
-    </section>
-
     <!-- LISTE DES PIÈCES RELEVÉES (ÉCRAN) -->
     <section class="rooms-section no-print">
       <div class="rooms-header">
-        <h2 class="section-title">3. Pièces relevées (<span id="roomCountBadge">0</span>)</h2>
+        <h2 class="section-title" style="margin-bottom: 0;">2. Pièces relevées (<span id="roomCountBadge">0</span>)</h2>
+        <button type="button" id="btnToggleAll" class="btn-toggle-all" hidden>Tout déplier</button>
       </div>
       <div id="roomsList" class="rooms-list"></div>
       <div id="emptyState" class="empty-state">
-        Appuyez sur un bouton ci-dessus pour ajouter votre première pièce.
+        Appuyez sur le bouton <strong>+ Pièce</strong> en bas à droite pour ajouter votre première pièce.
       </div>
     </section>
 
@@ -178,6 +125,71 @@
     </section>
 
   </main>
+
+  <!-- BOUTON FLOTTANT D'AJOUT DE PIÈCE (MOBILE) -->
+  <button type="button" id="fabAddRoom" class="fab-add-room no-print" aria-label="Ajouter une pièce">
+    + Pièce
+  </button>
+
+  <!-- TIROIR BAS (BOTTOM SHEET) POUR AJOUTER UNE PIÈCE -->
+  <div id="addRoomDrawer" class="drawer-overlay no-print" hidden>
+    <div class="drawer-sheet" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <div class="drawer-header">
+        <h2 id="drawerTitle">Ajouter une pièce (1 clic)</h2>
+        <button type="button" id="btnCloseDrawer" class="drawer-close" aria-label="Fermer">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div class="category-group">
+          <div class="cat-label">Pièces de vie</div>
+          <div class="btn-grid">
+            <button type="button" class="room-btn" data-name="Entrée" data-type="hab">Entrée</button>
+            <button type="button" class="room-btn" data-name="Couloir / Dégagement" data-type="hab">Couloir</button>
+            <button type="button" class="room-btn" data-name="Salon" data-type="hab">Salon</button>
+            <button type="button" class="room-btn" data-name="Séjour" data-type="hab">Séjour</button>
+            <button type="button" class="room-btn" data-name="Salon / Séjour" data-type="hab">Salon / Séjour</button>
+            <button type="button" class="room-btn" data-name="Cuisine" data-type="hab">Cuisine</button>
+            <button type="button" class="room-btn" data-name="Cuisine ouverte" data-type="hab">Cuisine ouverte</button>
+            <button type="button" class="room-btn" data-name="Arrière-cuisine / Cellier" data-type="hab">Cellier</button>
+            <button type="button" class="room-btn" data-name="Véranda" data-type="hab">Véranda</button>
+            <button type="button" class="room-btn" data-name="Bureau" data-type="hab">Bureau</button>
+            <button type="button" class="room-btn" data-name="Mezzanine" data-type="hab">Mezzanine</button>
+          </div>
+        </div>
+
+        <div class="category-group">
+          <div class="cat-label">Espace nuit & Sanitaires</div>
+          <div class="btn-grid">
+            <button type="button" class="room-btn" data-name="Chambre" data-type="hab" data-inc="true">Chambre</button>
+            <button type="button" class="room-btn" data-name="Suite parentale" data-type="hab">Suite parentale</button>
+            <button type="button" class="room-btn" data-name="Dressing" data-type="hab">Dressing</button>
+            <button type="button" class="room-btn" data-name="Salle d'eau" data-type="hab" data-inc="true">Salle d'eau</button>
+            <button type="button" class="room-btn" data-name="Salle de bain" data-type="hab" data-inc="true">Salle de bain</button>
+            <button type="button" class="room-btn" data-name="WC" data-type="hab" data-inc="true">WC</button>
+            <button type="button" class="room-btn" data-name="Buanderie" data-type="hab">Buanderie</button>
+          </div>
+        </div>
+
+        <div class="category-group">
+          <div class="cat-label">Annexes, Dépendances & Extérieurs</div>
+          <div class="btn-grid">
+            <button type="button" class="room-btn btn-annexe" data-name="Garage" data-type="ann">Garage</button>
+            <button type="button" class="room-btn btn-annexe" data-name="Atelier" data-type="ann">Atelier</button>
+            <button type="button" class="room-btn btn-annexe" data-name="Cave" data-type="ann">Cave</button>
+            <button type="button" class="room-btn btn-annexe" data-name="Chaufferie" data-type="ann">Chaufferie</button>
+            <button type="button" class="room-btn btn-annexe" data-name="Grenier / Combles" data-type="ann">Grenier / Combles</button>
+            <button type="button" class="room-btn btn-annexe" data-name="Grange / Dépendance" data-type="ann">Grange / Dép.</button>
+            <button type="button" class="room-btn btn-annexe" data-name="Terrasse" data-type="ann">Terrasse</button>
+            <button type="button" class="room-btn btn-annexe" data-name="Balcon" data-type="ann">Balcon</button>
+            <button type="button" class="room-btn btn-annexe" data-name="Loggia" data-type="ann">Loggia</button>
+            <button type="button" class="room-btn btn-annexe" data-name="Préau / Carport" data-type="ann">Préau / Carport</button>
+            <button type="button" class="room-btn btn-annexe" data-name="Local piscine" data-type="ann">Local piscine</button>
+            <button type="button" class="room-btn btn-pool" data-name="Piscine" data-type="pool">🏊 Piscine</button>
+            <button type="button" class="room-btn btn-custom" data-name="Autre pièce" data-type="hab">+ Autre pièce</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- BARRE FIXE EN BAS DE L'ÉCRAN -->
   <footer class="bottom-bar no-print">
