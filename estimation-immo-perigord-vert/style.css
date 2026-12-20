@@ -283,7 +283,7 @@ body {
     display: block;
 }
 
-/* Points clés allégés (sans carte/ombre pour aérer la colonne gauche) */
+/* Points clés allégés */
 .hero-key-points {
     list-style: none;
     display: flex;
@@ -534,14 +534,6 @@ body {
     margin-bottom: 12px;
 }
 
-.field-hint {
-    display: block;
-    font-size: 0.72rem;
-    color: var(--text-muted);
-    margin-top: 3px;
-    line-height: 1.3;
-}
-
 .privacy-note {
     display: block;
     text-align: center;
@@ -579,15 +571,17 @@ body {
     color: var(--primary);
 }
 
-/* Bloc Résultat */
+/* ==========================================================================
+   BLOC RÉSULTAT — STYLE SAAS ÉPURÉ + JAUGE VISUELLE
+   ========================================================================== */
 .result-header {
     text-align: center;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
 }
 
 .result-check-icon {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     margin: 0 auto 6px auto;
     background: var(--green-soft);
     color: var(--green-trust);
@@ -597,56 +591,104 @@ body {
     align-items: center;
     justify-content: center;
     font-weight: 800;
-    font-size: 1.15rem;
+    font-size: 1.1rem;
 }
 
 .result-header h4 {
     color: var(--text-dark);
-    font-size: 1.25rem;
+    font-size: 1.38rem;
     font-weight: 800;
+    letter-spacing: -0.3px;
 }
 
 .result-badge {
     display: inline-block;
     background: var(--bg-subtle);
     border: 1px solid var(--border-soft);
-    padding: 3px 10px;
+    padding: 4px 12px;
     border-radius: 20px;
-    font-size: 0.76rem;
+    font-size: 0.78rem;
     color: var(--text-muted);
-    margin-top: 5px;
+    margin-top: 6px;
     font-weight: 600;
 }
 
 .price-box {
-    background: var(--primary-soft);
+    background: linear-gradient(180deg, #fff5f8 0%, #ffffff 100%);
     border: 1.5px solid #f8b4c9;
-    border-radius: 12px;
-    padding: 16px;
+    border-radius: 14px;
+    padding: 18px 18px 16px 18px;
     text-align: center;
     margin-bottom: 12px;
+    box-shadow: 0 4px 14px rgba(237, 22, 81, 0.06);
 }
 
 .price-label {
-    font-size: 0.76rem;
+    font-size: 0.72rem;
     color: var(--text-muted);
     text-transform: uppercase;
-    letter-spacing: 0.4px;
-    font-weight: 600;
+    letter-spacing: 0.5px;
+    font-weight: 700;
     display: block;
 }
 
 .price-value {
-    font-size: 1.7rem;
+    font-size: 1.72rem;
     font-weight: 800;
     color: var(--primary);
-    margin: 4px 0;
+    margin: 6px 0 14px 0;
+    letter-spacing: -0.5px;
 }
 
-.price-sub {
+/* Jauge de positionnement SaaS */
+.price-gauge {
+    width: 100%;
+    padding: 0 4px;
+}
+
+.price-gauge-track {
+    position: relative;
+    height: 8px;
+    background: #ece8e0;
+    border-radius: 99px;
+    overflow: visible;
+    margin-bottom: 8px;
+}
+
+.price-gauge-fill {
+    position: absolute;
+    left: 15%;
+    right: 15%;
+    top: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, #f9a8c0 0%, var(--primary) 50%, #f9a8c0 100%);
+    border-radius: 99px;
+}
+
+.price-gauge-marker {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 16px;
+    height: 16px;
+    background: #ffffff;
+    border: 3px solid var(--primary);
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgba(237, 22, 81, 0.35);
+}
+
+.price-gauge-labels {
+    display: flex;
+    justify-content: space-between;
     font-size: 0.74rem;
     color: var(--text-muted);
-    font-weight: 500;
+    font-weight: 600;
+}
+
+.gauge-mid-label {
+    color: var(--text-dark);
+    font-weight: 700;
 }
 
 .market-stats {
@@ -657,65 +699,34 @@ body {
 
 .stat-item {
     flex: 1;
-    background: var(--bg-subtle);
+    background: #faf9f6;
     border: 1px solid var(--border-soft);
-    border-radius: 10px;
-    padding: 10px;
+    border-radius: 12px;
+    padding: 12px 10px;
     text-align: center;
     display: flex;
     flex-direction: column;
 }
 
 .stat-item strong {
-    font-size: 1.2rem;
+    font-size: 1.25rem;
     color: var(--text-dark);
     font-weight: 800;
 }
 
 .stat-item span {
-    font-size: 0.71rem;
+    font-size: 0.73rem;
     color: var(--text-muted);
     margin-top: 2px;
-    line-height: 1.2;
+    line-height: 1.25;
 }
 
-.result-criteria-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 10px;
-}
-
-.criteria-tag {
-    font-size: 0.72rem;
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
-    color: #1d4ed8;
-    padding: 3px 8px;
-    border-radius: 6px;
-    font-weight: 600;
-}
-
-.result-warning-box {
-    background: #fffbeb;
-    border: 1px solid #fde68a;
-    border-radius: 10px;
-    padding: 10px 12px;
-    text-align: left;
-    margin-bottom: 12px;
-}
-
-.result-warning-box strong {
-    font-size: 0.78rem;
-    color: #92400e;
-    display: block;
-    margin-bottom: 2px;
-}
-
-.result-warning-box p {
-    font-size: 0.75rem;
-    color: #78350f;
+.result-disclaimer-line {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    text-align: center;
     line-height: 1.4;
+    margin: 2px 0 12px 0;
 }
 
 .specific-case-box {
@@ -746,7 +757,7 @@ body {
     border: 1.5px solid var(--border-soft);
     border-radius: 14px;
     padding: 18px;
-    margin-top: 14px;
+    margin-top: 8px;
     text-align: left;
 }
 
@@ -754,7 +765,7 @@ body {
     font-size: 1rem;
     font-weight: 800;
     color: var(--text-dark);
-    margin-bottom: 6px;
+    margin-bottom: 4px;
 }
 
 .lead-capture-box p {
@@ -769,21 +780,16 @@ body {
 }
 
 .advisor-direct-card {
-    border-top: 1px solid var(--border-soft);
+    margin-top: 12px;
     padding-top: 12px;
+    border-top: 1px solid var(--border-soft);
     text-align: center;
-}
-
-.advisor-direct-card p {
-    font-size: 0.84rem;
-    color: var(--text-dark);
-    margin-bottom: 10px;
 }
 
 .result-actions-stack {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
 }
 
 /* ==========================================================================
@@ -1194,6 +1200,10 @@ body {
     .form-row {
         flex-direction: column;
         gap: 0;
+    }
+
+    .price-value {
+        font-size: 1.48rem;
     }
 
     .mobile-sticky-cta {
