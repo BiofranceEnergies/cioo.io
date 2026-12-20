@@ -171,6 +171,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     // --- 4. MODULE ESTIMATION EN DIRECT (2 ÉTAPES OFFERTES + BASE ECM V2) ---
+    const formCard = document.querySelector('.hero-sim-card-col');
     const step1 = document.getElementById('step-1');
     const step2 = document.getElementById('step-2');
     const stepResult = document.getElementById('step-result');
@@ -192,6 +193,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const atoutsHidden = document.getElementById('atouts_bien');
     const assainissementHidden = document.getElementById('assainissement_bien');
     const summaryText1 = document.getElementById('summary-text-1');
+
+    function scrollToFormCard() {
+        if (formCard && window.innerWidth <= 960) {
+            formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
 
     // --- MOUCHARD TELEGRAM : DÉBUT DE REMPLISSAGE DU FORMULAIRE (ÉTAPE 1) ---
     if (step1) {
@@ -352,6 +359,7 @@ document.addEventListener('DOMContentLoaded', () => {
             step1.style.display = 'none';
             step2.style.display = 'block';
             if (stepIndicator) stepIndicator.textContent = 'Étape 2 / 2';
+            scrollToFormCard();
         });
     }
 
@@ -361,6 +369,7 @@ document.addEventListener('DOMContentLoaded', () => {
             step2.style.display = 'none';
             step1.style.display = 'block';
             if (stepIndicator) stepIndicator.textContent = 'Étape 1 / 2';
+            scrollToFormCard();
         });
     }
 
@@ -368,13 +377,11 @@ document.addEventListener('DOMContentLoaded', () => {
     function calculerEstimationDepuisBaseECM(properties, communeSaisie, surfaceVal, typeVal, criteres) {
         const communeNorm = normaliserTexte(communeSaisie);
 
-        // Extraction du nombre de chambres cible
         let targetRooms = 3;
         if (criteres.chambres.startsWith('1')) targetRooms = 2;
         else if (criteres.chambres.startsWith('4')) targetRooms = 4;
         else if (criteres.chambres.startsWith('5')) targetRooms = 5;
 
-        // 1. Recherche des concurrents dans la commune exacte (surface ± 45 %)
         const dansCommune = properties.filter(p => {
             const pComm = normaliserTexte(p.commune);
             const memeCommune = (pComm === communeNorm) || pComm.includes(communeNorm) || communeNorm.includes(pComm);
@@ -382,14 +389,12 @@ document.addEventListener('DOMContentLoaded', () => {
             return memeCommune && surfaceProche;
         });
 
-        // 2. Recherche sur tout le bassin Périgord Vert sur gabarit proche (surface ± 30 % & chambres ± 1)
         const dansBassinSimilaire = properties.filter(p => {
             const surfaceProche = Math.abs(p.surface - surfaceVal) <= Math.max(35, surfaceVal * 0.30);
             const chambresProches = !p.rooms || Math.abs(p.rooms - targetRooms) <= 1;
             return surfaceProche && chambresProches;
         });
 
-        // Fusion : priorité aux biens de la commune, complétée par les biens similaires du bassin si < 5 biens
         let echantillon = [...dansCommune];
         if (echantillon.length < 5) {
             const refsExistantes = new Set(echantillon.map(p => p.ref));
@@ -399,7 +404,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (echantillon.length === 0) echantillon = [...properties];
 
-        // Calcul du prix/m² médian réel sur l'échantillon ECM
         const sqmList = echantillon
             .map(p => p.sqmPrice || Math.round(p.price / p.surface))
             .filter(v => v > 300 && v < 5000)
@@ -413,45 +417,36 @@ document.addEventListener('DOMContentLoaded', () => {
                 : Math.round((sqmList[mid - 1] + sqmList[mid]) / 2);
         }
 
-        // Nombre de concurrents directs affichés
         const nbConcurrents = dansCommune.length >= 2
             ? dansCommune.length
             : Math.min(18, Math.max(3, dansBassinSimilaire.length));
 
-        // 3. Pondérations métier Périgord Vert
         let coef = 1.0;
         let ajustementForfaitaire = 0;
 
-        // Type de bien
         if (typeVal.includes('Pavillon')) coef += 0.04;
         else if (typeVal.includes('Propriété')) coef += 0.06;
         else if (typeVal.includes('bourg')) coef -= 0.05;
 
-        // État général
         if (criteres.etat === 'Habitable de suite') coef += 0.08;
         else if (criteres.etat === 'À rafraîchir') coef -= 0.10;
         else if (criteres.etat === 'Rénovation complète') coef -= 0.32;
 
-        // Nombre de chambres
         if (criteres.chambres === '1 ou 2 chambres') coef -= 0.05;
         else if (criteres.chambres === '4 chambres') coef += 0.04;
         else if (criteres.chambres === '5 chambres et +') coef += 0.07;
 
-        // Classe énergétique (DPE)
         if (criteres.dpe === 'A / B / C') coef += 0.08;
         else if (criteres.dpe === 'E') coef -= 0.05;
         else if (criteres.dpe === 'F ou G') coef -= 0.13;
 
-        // Dépendances & atouts
         if (criteres.atouts.includes('Garage / Grange')) coef += 0.05;
         if (criteres.atouts.includes('Piscine')) coef += 0.08;
 
-        // Terrain
         if (criteres.terrain === 'Moins de 500 m²') coef -= 0.04;
         else if (criteres.terrain === '2 000 à 10 000 m²') coef += 0.05;
         else if (criteres.terrain === 'Plus de 10 000 m²') coef += 0.09;
 
-        // Assainissement
         if (criteres.assainissement === 'À revoir / Inconnu') {
             ajustementForfaitaire -= 6000;
         }
@@ -475,69 +470,69 @@ document.addEventListener('DOMContentLoaded', () => {
             btnSubmit.disabled = true;
             btnSubmit.innerHTML = `<span>Analyse des biens ECM en cours</span><span class="loading-dots"><span></span><span></span><span></span></span>`;
 
-            const communeVal = communeInput ? communeInput.value.trim() : '';
-            const surfaceVal = surfaceInput ? parseInt(surfaceInput.value.trim(), 10) : 0;
-            const typeVal = typeHidden ? typeHidden.value : 'Maison';
-            const terrainVal = terrainSelect ? terrainSelect.value : '';
-            const chVal = chambresHidden ? chambresHidden.value : '3 chambres';
-            const etatVal = etatHidden ? etatHidden.value : 'Habitable de suite';
-            const dpeVal = dpeHidden ? dpeHidden.value : 'Inconnu';
-            const atoutsVal = atoutsHidden ? atoutsHidden.value : 'Aucun';
-            const assainVal = assainissementHidden ? assainissementHidden.value : 'Fosse conforme';
+            try {
+                const communeVal = communeInput ? communeInput.value.trim() : '';
+                const surfaceVal = surfaceInput ? parseInt(surfaceInput.value.trim(), 10) : 0;
+                const typeVal = typeHidden ? typeHidden.value : 'Maison';
+                const terrainVal = terrainSelect ? terrainSelect.value : '';
+                const chVal = chambresHidden ? chambresHidden.value : '3 chambres';
+                const etatVal = etatHidden ? etatHidden.value : 'Habitable de suite';
+                const dpeVal = dpeHidden ? dpeHidden.value : 'Inconnu';
+                const atoutsVal = atoutsHidden ? atoutsHidden.value : 'Aucun';
+                const assainVal = assainissementHidden ? assainissementHidden.value : 'Fosse conforme';
 
-            const criteresObj = {
-                etat: etatVal,
-                chambres: chVal,
-                dpe: dpeVal,
-                atouts: atoutsVal,
-                terrain: terrainVal,
-                assainissement: assainVal
-            };
+                const criteresObj = {
+                    etat: etatVal,
+                    chambres: chVal,
+                    dpe: dpeVal,
+                    atouts: atoutsVal,
+                    terrain: terrainVal,
+                    assainissement: assainVal
+                };
 
-            const properties = await chargerBaseECM();
-            const estResult = calculerEstimationDepuisBaseECM(properties, communeVal, surfaceVal, typeVal, criteresObj);
+                const properties = await chargerBaseECM();
+                const estResult = calculerEstimationDepuisBaseECM(properties, communeVal, surfaceVal, typeVal, criteresObj);
 
-            const badgeElem = document.getElementById('result-property-badge');
-            const inZoneBox = document.getElementById('result-in-zone');
-            const outZoneBox = document.getElementById('result-out-zone');
-            const tagsContainer = document.getElementById('result-criteria-tags');
-            const warningText = document.getElementById('result-warning-text');
+                const badgeElem = document.getElementById('result-property-badge');
+                const inZoneBox = document.getElementById('result-in-zone');
+                const outZoneBox = document.getElementById('result-out-zone');
+                const tagsContainer = document.getElementById('result-criteria-tags');
+                const warningText = document.getElementById('result-warning-text');
 
-            if (badgeElem) badgeElem.textContent = `${typeVal} • ${surfaceVal} m² • ${chVal} • ${communeVal}`;
+                if (badgeElem) badgeElem.textContent = `${typeVal} • ${surfaceVal} m² • ${chVal} • ${communeVal}`;
 
-            const fourchetteTexte = `${estResult.prixBas.toLocaleString('fr-FR')} € – ${estResult.prixHaut.toLocaleString('fr-FR')} €`;
+                const fourchetteTexte = `${estResult.prixBas.toLocaleString('fr-FR')} € – ${estResult.prixHaut.toLocaleString('fr-FR')} €`;
 
-            document.getElementById('result-price-range').textContent = fourchetteTexte;
-            document.getElementById('result-avg-sqm').textContent = `${estResult.moyenneM2.toLocaleString('fr-FR')} €`;
-            document.getElementById('result-competition-count').textContent = estResult.nbConcurrents;
+                document.getElementById('result-price-range').textContent = fourchetteTexte;
+                document.getElementById('result-avg-sqm').textContent = `${estResult.moyenneM2.toLocaleString('fr-FR')} €`;
+                document.getElementById('result-competition-count').textContent = estResult.nbConcurrents;
 
-            inZoneBox.style.display = 'block';
-            outZoneBox.style.display = 'none';
+                inZoneBox.style.display = 'block';
+                outZoneBox.style.display = 'none';
 
-            if (tagsContainer) {
-                const tags = [
-                    `État : ${etatVal}`,
-                    `DPE : ${dpeVal}`,
-                    `Terrain : ${terrainVal}`,
-                    `Assainissement : ${assainVal}`
-                ];
-                if (atoutsVal !== 'Aucun') tags.push(`Atouts : ${atoutsVal}`);
+                if (tagsContainer) {
+                    const tags = [
+                        `État : ${etatVal}`,
+                        `DPE : ${dpeVal}`,
+                        `Terrain : ${terrainVal}`,
+                        `Assainissement : ${assainVal}`
+                    ];
+                    if (atoutsVal !== 'Aucun') tags.push(`Atouts : ${atoutsVal}`);
 
-                tagsContainer.innerHTML = tags.map(t => `<span class="criteria-tag">${t}</span>`).join('');
-            }
-
-            if (warningText) {
-                if (dpeVal === 'F ou G') {
-                    warningText.innerHTML = `Votre bien étant classé <strong>F ou G</strong>, une décote énergétique a déjà été intégrée. Une visite sur place permet d'évaluer le coût réel des travaux d'isolation/chauffage pour défendre votre prix net vendeur auprès des banques.`;
-                } else if (dpeVal === 'Inconnu') {
-                    warningText.innerHTML = `Votre DPE n'étant pas encore renseigné, le calcul est basé sur une classe moyenne (D). En Périgord Vert, un classement F ou G peut entraîner <strong>20 000 à 45 000 € d'écart</strong> : seule une analyse sur place permet de figer le prix exact.`;
-                } else {
-                    warningText.innerHTML = `Ce positionnement croise votre bien avec les <strong>${estResult.totalBase || 208} biens suivis</strong> dans l'Observatoire ECM du bassin de Nontron, en intégrant votre DPE (${dpeVal}) et vos prestations. Seule une visite sur place permet de figer le prix net vendeur précis.`;
+                    tagsContainer.innerHTML = tags.map(t => `<span class="criteria-tag">${t}</span>`).join('');
                 }
-            }
 
-            // Notification Telegram anonyme de simulation réalisée
-            const tgMessage = `[Simulation Offerte - Base ECM ${estResult.totalBase} biens]
+                if (warningText) {
+                    if (dpeVal === 'F ou G') {
+                        warningText.innerHTML = `Votre bien étant classé <strong>F ou G</strong>, une décote énergétique a déjà été intégrée. Une visite sur place permet d'évaluer le coût réel des travaux d'isolation/chauffage pour défendre votre prix net vendeur auprès des banques.`;
+                    } else if (dpeVal === 'Inconnu') {
+                        warningText.innerHTML = `Votre DPE n'étant pas encore renseigné, le calcul est basé sur une classe moyenne (D). En Périgord Vert, un classement F ou G peut entraîner <strong>20 000 à 45 000 € d'écart</strong> : seule une analyse sur place permet de figer le prix exact.`;
+                    } else {
+                        warningText.innerHTML = `Ce positionnement croise votre bien avec les <strong>${estResult.totalBase || 208} biens suivis</strong> dans l'Observatoire ECM du bassin de Nontron, en intégrant votre DPE (${dpeVal}) et vos prestations. Seule une visite sur place permet de figer le prix net vendeur précis.`;
+                    }
+                }
+
+                const tgMessage = `[Simulation Offerte - Base ECM ${estResult.totalBase} biens]
 📍 ${communeVal}
 🏠 ${typeVal} • ${surfaceVal} m² • ${chVal} • Terrain: ${terrainVal}
 🔨 État: ${etatVal} • DPE: ${dpeVal}
@@ -545,11 +540,18 @@ document.addEventListener('DOMContentLoaded', () => {
 📊 Médiane secteur ECM: ${estResult.moyenneM2} €/m² (${estResult.nbConcurrents} concurrents)
 💰 Fourchette affichée: ${fourchetteTexte}`;
 
-            sendTelegram("Simulation Offerte : " + communeVal, tgMessage, "house,chart_with_upwards_trend", "default");
+                sendTelegram("Simulation Offerte : " + communeVal, tgMessage, "house,chart_with_upwards_trend", "default");
 
-            step2.style.display = 'none';
-            stepResult.style.display = 'block';
-            if (stepIndicator) stepIndicator.textContent = 'Résultat';
+                step2.style.display = 'none';
+                stepResult.style.display = 'block';
+                if (stepIndicator) stepIndicator.textContent = 'Résultat';
+                scrollToFormCard();
+            } catch (err) {
+                console.error("Erreur lors du calcul de l'estimation:", err);
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = "Afficher mon estimation →";
+                alert("Une erreur technique est survenue. Vous pouvez réessayer ou m'appeler directement au 06 48 89 34 80.");
+            }
         });
     }
 
@@ -577,6 +579,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     btnSendLead.disabled = false;
                     btnSendLead.textContent = 'Recevoir mon étude détaillée →';
                 }
+                scrollToFormCard();
             }
         });
     }
