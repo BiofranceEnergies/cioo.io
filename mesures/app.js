@@ -53,6 +53,9 @@
 
   let activeModalRoomId = null;
 
+  // État d'ouverture des cartes (accordéon) : ensemble des IDs dépliés
+  const expandedRoomIds = new Set();
+
   // Éléments DOM
   const propAddress = document.getElementById("propAddress");
   const propOwner = document.getElementById("propOwner");
@@ -62,11 +65,17 @@
   const roomsList = document.getElementById("roomsList");
   const emptyState = document.getElementById("emptyState");
   const roomCountBadge = document.getElementById("roomCountBadge");
+  const btnToggleAll = document.getElementById("btnToggleAll");
   const totalHabEl = document.getElementById("totalHab");
   const totalAnnEl = document.getElementById("totalAnn");
   const totalPoolEl = document.getElementById("totalPool");
   const poolSep = document.getElementById("poolSep");
   const poolTotalItem = document.getElementById("poolTotalItem");
+
+  // Bouton flottant et tiroir d'ajout de pièce
+  const fabAddRoom = document.getElementById("fabAddRoom");
+  const addRoomDrawer = document.getElementById("addRoomDrawer");
+  const btnCloseDrawer = document.getElementById("btnCloseDrawer");
 
   const photoModal = document.getElementById("photoModal");
   const modalImg = document.getElementById("modalImg");
@@ -78,6 +87,10 @@
 
   function init() {
     loadFromStorage();
+    // Par défaut au chargement, seule la dernière pièce est dépliée
+    if (state.rooms.length > 0) {
+      expandedRoomIds.add(state.rooms[state.rooms.length - 1].id);
+    }
     bindGlobalEvents();
     renderDocsMemo();
     render();
@@ -106,6 +119,14 @@
     } catch (e) {
       alert("⚠️ Mémoire du navigateur pleine (trop de photos). Exportez le dossier en JSON.");
     }
+  }
+
+  function openDrawer() {
+    if (addRoomDrawer) addRoomDrawer.hidden = false;
+  }
+
+  function closeDrawer() {
+    if (addRoomDrawer) addRoomDrawer.hidden = true;
   }
 
   function renderDocsMemo() {
@@ -139,14 +160,37 @@
     propDate.addEventListener("change", (e) => { state.date = e.target.value; saveToStorage(); });
     propNotes.addEventListener("input", (e) => { state.notes = e.target.value; saveToStorage(); });
 
+    // Ouverture / fermeture du tiroir d'ajout de pièce
+    if (fabAddRoom) fabAddRoom.addEventListener("click", openDrawer);
+    if (btnCloseDrawer) btnCloseDrawer.addEventListener("click", closeDrawer);
+    if (addRoomDrawer) {
+      addRoomDrawer.addEventListener("click", (e) => {
+        if (e.target === addRoomDrawer) closeDrawer();
+      });
+    }
+
     document.querySelectorAll(".room-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const baseName = btn.dataset.name;
         const type = btn.dataset.type || "hab";
         const autoInc = btn.dataset.inc === "true";
+        closeDrawer();
         addRoom(baseName, type, autoInc);
       });
     });
+
+    // Tout plier / Tout déplier
+    if (btnToggleAll) {
+      btnToggleAll.addEventListener("click", () => {
+        const allExpanded = state.rooms.length > 0 && state.rooms.every((r) => expandedRoomIds.has(r.id));
+        if (allExpanded) {
+          expandedRoomIds.clear();
+        } else {
+          state.rooms.forEach((r) => expandedRoomIds.add(r.id));
+        }
+        render();
+      });
+    }
 
     document.getElementById("btnPrintPdf").addEventListener("click", prepareAndPrintPdf);
     document.getElementById("btnExportJson").addEventListener("click", exportJson);
@@ -162,6 +206,7 @@
           checkedDocs: [],
           rooms: []
         };
+        expandedRoomIds.clear();
         propAddress.value = "";
         propOwner.value = "";
         propDate.value = state.date;
@@ -202,13 +247,14 @@
       modalSurfaces.addEventListener("click", (e) => {
         if (e.target === modalSurfaces) modalSurfaces.hidden = true;
       });
-
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && !modalSurfaces.hidden) {
-          modalSurfaces.hidden = true;
-        }
-      });
     }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (modalSurfaces && !modalSurfaces.hidden) modalSurfaces.hidden = true;
+        if (addRoomDrawer && !addRoomDrawer.hidden) closeDrawer();
+      }
+    });
   }
 
   function addRoom(baseName, type, autoInc) {
@@ -231,16 +277,19 @@
       photo: null
     };
 
+    // Replier automatiquement les pièces précédentes pour garder la page courte
+    expandedRoomIds.clear();
+    expandedRoomIds.add(newRoom.id);
+
     state.rooms.push(newRoom);
     saveToStorage();
     render();
 
     setTimeout(() => {
-      const cards = document.querySelectorAll(".room-card");
-      if (cards.length) {
-        const lastCard = cards[cards.length - 1];
-        lastCard.scrollIntoView({ behavior: "smooth", block: "center" });
-        const surfInput = lastCard.querySelector(".surface-input");
+      const card = roomsList.querySelector(`[data-room-id="${newRoom.id}"]`);
+      if (card) {
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        const surfInput = card.querySelector(".surface-input");
         if (surfInput) surfInput.focus();
       }
     }, 60);
@@ -253,6 +302,26 @@
     room[field] = value;
     saveToStorage();
     updateTotals();
+
+    // Mettre à jour en direct le bandeau résumé de l'accordéon
+    const card = roomsList.querySelector(`[data-room-id="${id}"]`);
+    if (card) {
+      if (field === "name") {
+        const nameEl = card.querySelector(".room-summary-name");
+        if (nameEl) nameEl.textContent = value || "Pièce sans nom";
+      } else if (field === "level") {
+        const lvlEl = card.querySelector(".room-summary-level");
+        if (lvlEl) lvlEl.textContent = value;
+      } else if (field === "surface") {
+        const surfEl = card.querySelector(".room-summary-surface");
+        if (surfEl) surfEl.textContent = formatSummarySurface(value);
+      }
+    }
+  }
+
+  function formatSummarySurface(val) {
+    const s = parseFloat(String(val).replace(",", "."));
+    return !isNaN(s) && s > 0 ? formatFr(s) : "— m²";
   }
 
   function toggleTag(id, tag) {
@@ -271,6 +340,7 @@
 
   function deleteRoom(id) {
     state.rooms = state.rooms.filter((r) => r.id !== id);
+    expandedRoomIds.delete(id);
     saveToStorage();
     render();
   }
@@ -342,6 +412,12 @@
 
     roomCountBadge.textContent = state.rooms.length;
 
+    if (btnToggleAll) {
+      btnToggleAll.hidden = state.rooms.length === 0;
+      const allExpanded = state.rooms.length > 0 && state.rooms.every((r) => expandedRoomIds.has(r.id));
+      btnToggleAll.textContent = allExpanded ? "Tout plier" : "Tout déplier";
+    }
+
     return { hab, ann, pool, showPool };
   }
 
@@ -352,10 +428,12 @@
     state.rooms.forEach((room) => {
       if (!Array.isArray(room.tags)) room.tags = [];
 
+      const isExpanded = expandedRoomIds.has(room.id);
       const card = document.createElement("div");
       const cardClass =
         room.type === "ann" ? "is-annexe" : room.type === "pool" ? "is-pool" : "";
-      card.className = `room-card ${cardClass}`;
+      card.className = `room-card ${cardClass} ${isExpanded ? "" : "is-collapsed"}`;
+      card.dataset.roomId = room.id;
 
       const tagsHtml =
         room.type !== "pool"
@@ -371,41 +449,65 @@
           : "";
 
       card.innerHTML = `
-        <div class="room-top-row">
-          <input type="text" class="room-name-input" value="${escapeHtml(room.name)}" placeholder="Nom de la pièce">
-          <select class="room-level-select">
-            ${["RDC", "R+1", "R+2", "Combles", "Sous-sol", "Extérieur"]
-              .map((lvl) => `<option value="${lvl}" ${room.level === lvl ? "selected" : ""}>${lvl}</option>`)
-              .join("")}
-          </select>
-          <button type="button" class="btn-del-room" title="Supprimer">✕</button>
-        </div>
-
-        <div class="room-main-row">
-          <div class="surface-box">
-            <input type="number" step="0.01" inputmode="decimal" class="surface-input" value="${room.surface}" placeholder="0,00">
-            <span class="surface-unit">m²</span>
+        <div class="room-summary-bar" role="button" tabindex="0">
+          <div class="room-summary-left">
+            <span class="room-chevron">▼</span>
+            <span class="room-summary-name">${escapeHtml(room.name || "Pièce sans nom")}</span>
+            <span class="room-summary-level">${escapeHtml(room.level)}</span>
           </div>
-          <button type="button" class="type-toggle ${room.type}">
-            ${TYPE_LABELS[room.type] || "Habitable"}
-          </button>
-          <div class="photo-actions">
-            <label class="photo-btn-label" title="Prendre une photo">
-              📷 Photo
-              <input type="file" accept="image/*" capture="environment" class="photo-input" hidden>
-            </label>
-            ${room.photo ? `<img src="${room.photo}" class="room-thumb" alt="Aperçu">` : ""}
+          <div class="room-summary-right">
+            ${room.photo ? `<span class="room-summary-photo" title="Photo jointe">📷</span>` : ""}
+            <span class="room-summary-surface">${formatSummarySurface(room.surface)}</span>
           </div>
         </div>
 
-        ${tagsHtml}
+        <div class="room-card-body">
+          <div class="room-top-row">
+            <input type="text" class="room-name-input" value="${escapeHtml(room.name)}" placeholder="Nom de la pièce">
+            <select class="room-level-select">
+              ${["RDC", "R+1", "R+2", "Combles", "Sous-sol", "Extérieur"]
+                .map((lvl) => `<option value="${lvl}" ${room.level === lvl ? "selected" : ""}>${lvl}</option>`)
+                .join("")}
+            </select>
+            <button type="button" class="btn-del-room" title="Supprimer">✕</button>
+          </div>
 
-        <input type="text" class="room-obs-input" value="${escapeHtml(room.obs)}" placeholder="${
-          room.type === "pool"
-            ? "Ex : 8x4m, liner, traitement sel, volet roulant..."
-            : "Autres obs. (placard, exposition, état...)"
-        }">
+          <div class="room-main-row">
+            <div class="surface-box">
+              <input type="number" step="0.01" inputmode="decimal" class="surface-input" value="${room.surface}" placeholder="0,00">
+              <span class="surface-unit">m²</span>
+            </div>
+            <button type="button" class="type-toggle ${room.type}">
+              ${TYPE_LABELS[room.type] || "Habitable"}
+            </button>
+            <div class="photo-actions">
+              <label class="photo-btn-label" title="Prendre une photo">
+                📷 Photo
+                <input type="file" accept="image/*" capture="environment" class="photo-input" hidden>
+              </label>
+              ${room.photo ? `<img src="${room.photo}" class="room-thumb" alt="Aperçu">` : ""}
+            </div>
+          </div>
+
+          ${tagsHtml}
+
+          <input type="text" class="room-obs-input" value="${escapeHtml(room.obs)}" placeholder="${
+            room.type === "pool"
+              ? "Ex : 8x4m, liner, traitement sel, volet roulant..."
+              : "Autres obs. (placard, exposition, état...)"
+          }">
+        </div>
       `;
+
+      const summaryBar = card.querySelector(".room-summary-bar");
+      summaryBar.addEventListener("click", () => {
+        if (expandedRoomIds.has(room.id)) {
+          expandedRoomIds.delete(room.id);
+        } else {
+          expandedRoomIds.add(room.id);
+        }
+        render();
+      });
 
       const nameInput = card.querySelector(".room-name-input");
       const levelSelect = card.querySelector(".room-level-select");
@@ -534,6 +636,10 @@
         if (parsed && Array.isArray(parsed.rooms)) {
           state = parsed;
           if (!Array.isArray(state.checkedDocs)) state.checkedDocs = [];
+          expandedRoomIds.clear();
+          if (state.rooms.length > 0) {
+            expandedRoomIds.add(state.rooms[state.rooms.length - 1].id);
+          }
           propAddress.value = state.address || "";
           propOwner.value = state.owner || "";
           propDate.value = state.date || "";
