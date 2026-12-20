@@ -248,13 +248,14 @@ body {
 }
 
 .hero-sim-intro h1 {
-    font-size: 2.55rem;
+    font-size: 2.35rem;
     line-height: 1.13;
     font-weight: 800;
     margin-bottom: 0.9rem;
     letter-spacing: -1px;
     color: var(--text-dark);
 }
+
 
 .hero-subtitle {
     font-size: 1.04rem;
