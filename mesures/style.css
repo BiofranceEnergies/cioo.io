@@ -27,7 +27,7 @@ body {
   background-color: var(--pp-bg);
   color: var(--pp-text);
   line-height: 1.4;
-  padding-bottom: 90px;
+  padding-bottom: 145px;
 }
 
 /* BARRE SUPÉRIEURE */
@@ -108,6 +108,24 @@ body {
   margin-bottom: 10px;
   text-transform: uppercase;
   letter-spacing: 0.03em;
+}
+
+.rooms-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.btn-toggle-all {
+  background: #e2e8f0;
+  color: var(--pp-text);
+  border: none;
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 /* FORMULAIRE BIEN */
@@ -198,9 +216,9 @@ input:focus, select:focus, textarea:focus {
   color: #166534;
 }
 
-/* BOUTONS TACTILES PIÈCES */
+/* BOUTONS TACTILES PIÈCES (DANS LE TIROIR) */
 .category-group {
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .category-group:last-child {
@@ -212,12 +230,14 @@ input:focus, select:focus, textarea:focus {
   font-weight: 700;
   color: var(--pp-muted);
   margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .btn-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 7px;
 }
 
 .room-btn {
@@ -225,8 +245,8 @@ input:focus, select:focus, textarea:focus {
   border: 1px solid #cbd5e1;
   color: var(--pp-text);
   border-radius: 8px;
-  padding: 8px 11px;
-  font-size: 0.85rem;
+  padding: 9px 12px;
+  font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.12s, transform 0.08s;
@@ -258,11 +278,93 @@ input:focus, select:focus, textarea:focus {
   border-color: var(--pp-blue);
 }
 
-/* CARTES DES PIÈCES RELEVÉES */
+/* BOUTON FLOTTANT (+ PIÈCE) */
+.fab-add-room {
+  position: fixed;
+  right: 16px;
+  bottom: 78px;
+  z-index: 65;
+  background: var(--pp-blue);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 13px 20px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(0, 78, 137, 0.4);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.1s, background 0.12s;
+}
+
+.fab-add-room:active {
+  transform: scale(0.95);
+  background: var(--pp-blue-dark);
+}
+
+/* TIROIR BAS (BOTTOM SHEET) */
+.drawer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.drawer-overlay[hidden] {
+  display: none;
+}
+
+.drawer-sheet {
+  background: #fff;
+  width: 100%;
+  max-width: 900px;
+  max-height: 78vh;
+  border-radius: 16px 16px 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.22);
+}
+
+.drawer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--pp-blue);
+  color: #fff;
+}
+
+.drawer-header h2 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.drawer-close {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 6px;
+  line-height: 1;
+}
+
+.drawer-body {
+  padding: 14px 16px 24px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* CARTES DES PIÈCES RELEVÉES (AVEC ACCORDÉON) */
 .rooms-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .room-card {
@@ -270,7 +372,7 @@ input:focus, select:focus, textarea:focus {
   border: 1px solid var(--pp-border);
   border-left: 5px solid var(--pp-blue);
   border-radius: 10px;
-  padding: 12px;
+  overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
@@ -280,6 +382,94 @@ input:focus, select:focus, textarea:focus {
 
 .room-card.is-pool {
   border-left-color: #0d9488;
+}
+
+/* Barre de résumé (cliquable pour plier/déplier) */
+.room-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  user-select: none;
+  background: #fff;
+}
+
+.room-summary-bar:active {
+  background: #f8fafc;
+}
+
+.room-summary-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.room-chevron {
+  font-size: 0.75rem;
+  color: var(--pp-muted);
+  transition: transform 0.15s;
+  flex-shrink: 0;
+}
+
+.room-card.is-collapsed .room-chevron {
+  transform: rotate(-90deg);
+}
+
+.room-summary-name {
+  font-weight: 700;
+  font-size: 0.96rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.room-summary-level {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--pp-muted);
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+
+.room-summary-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.room-summary-surface {
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: var(--pp-blue-dark);
+}
+
+.room-card.is-annexe .room-summary-surface {
+  color: #b45309;
+}
+
+.room-card.is-pool .room-summary-surface {
+  color: #0f766e;
+}
+
+.room-summary-photo {
+  font-size: 0.85rem;
+}
+
+/* Corps détaillé de la carte */
+.room-card-body {
+  padding: 10px 12px 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.room-card.is-collapsed .room-card-body {
+  display: none;
 }
 
 .room-top-row {
@@ -458,11 +648,11 @@ input:focus, select:focus, textarea:focus {
 .empty-state {
   text-align: center;
   color: var(--pp-muted);
-  padding: 24px 12px;
+  padding: 28px 14px;
   background: #fff;
   border: 1px dashed #cbd5e1;
   border-radius: 10px;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
 }
 
 /* BARRE FIXE BAS DE PAGE */
