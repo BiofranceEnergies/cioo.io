@@ -172,6 +172,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- 4. MODULE ESTIMATION EN DIRECT (2 ÉTAPES OFFERTES + BASE ECM V2) ---
     const formCard = document.querySelector('.hero-sim-card-col');
+    const formMainHeading = document.getElementById('form-main-heading');
+    const formTopBadge = document.getElementById('form-top-badge');
     const step1 = document.getElementById('step-1');
     const step2 = document.getElementById('step-2');
     const stepResult = document.getElementById('step-result');
@@ -454,10 +456,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const valeurCentrale = (surfaceVal * baseSqmM2 * coef) + ajustementForfaitaire;
         const prixBas = Math.max(30000, Math.round((valeurCentrale * 0.955) / 1000) * 1000);
         const prixHaut = Math.max(prixBas + 8000, Math.round((valeurCentrale * 1.045) / 1000) * 1000);
+        const prixMoyen = Math.round(((prixBas + prixHaut) / 2) / 500) * 500;
 
         return {
             prixBas,
             prixHaut,
+            prixMoyen,
             moyenneM2: Math.round(baseSqmM2),
             nbConcurrents,
             totalBase: properties.length
@@ -496,41 +500,35 @@ document.addEventListener('DOMContentLoaded', () => {
                 const badgeElem = document.getElementById('result-property-badge');
                 const inZoneBox = document.getElementById('result-in-zone');
                 const outZoneBox = document.getElementById('result-out-zone');
-                const tagsContainer = document.getElementById('result-criteria-tags');
-                const warningText = document.getElementById('result-warning-text');
+                const disclaimerLine = document.getElementById('result-disclaimer-line');
+                const btnSendLead = document.getElementById('btn-send-lead');
 
                 if (badgeElem) badgeElem.textContent = `${typeVal} • ${surfaceVal} m² • ${chVal} • ${communeVal}`;
 
                 const fourchetteTexte = `${estResult.prixBas.toLocaleString('fr-FR')} € – ${estResult.prixHaut.toLocaleString('fr-FR')} €`;
 
                 document.getElementById('result-price-range').textContent = fourchetteTexte;
+                document.getElementById('gauge-low').textContent = `${estResult.prixBas.toLocaleString('fr-FR')} €`;
+                document.getElementById('gauge-mid').textContent = `~${estResult.prixMoyen.toLocaleString('fr-FR')} €`;
+                document.getElementById('gauge-high').textContent = `${estResult.prixHaut.toLocaleString('fr-FR')} €`;
+
                 document.getElementById('result-avg-sqm').textContent = `${estResult.moyenneM2.toLocaleString('fr-FR')} €`;
                 document.getElementById('result-competition-count').textContent = estResult.nbConcurrents;
 
-                inZoneBox.style.display = 'block';
-                outZoneBox.style.display = 'none';
-
-                if (tagsContainer) {
-                    const tags = [
-                        `État : ${etatVal}`,
-                        `DPE : ${dpeVal}`,
-                        `Terrain : ${terrainVal}`,
-                        `Assainissement : ${assainVal}`
-                    ];
-                    if (atoutsVal !== 'Aucun') tags.push(`Atouts : ${atoutsVal}`);
-
-                    tagsContainer.innerHTML = tags.map(t => `<span class="criteria-tag">${t}</span>`).join('');
+                if (btnSendLead) {
+                    btnSendLead.textContent = `Recevoir la liste des ${estResult.nbConcurrents} biens concurrents →`;
                 }
 
-                if (warningText) {
-                    if (dpeVal === 'F ou G') {
-                        warningText.innerHTML = `Votre bien étant classé <strong>F ou G</strong>, une décote énergétique a déjà été intégrée. Une visite sur place permet d'évaluer le coût réel des travaux d'isolation/chauffage pour défendre votre prix net vendeur auprès des banques.`;
-                    } else if (dpeVal === 'Inconnu') {
-                        warningText.innerHTML = `Votre DPE n'étant pas encore renseigné, le calcul est basé sur une classe moyenne (D). En Périgord Vert, un classement F ou G peut entraîner <strong>20 000 à 45 000 € d'écart</strong> : seule une analyse sur place permet de figer le prix exact.`;
+                if (disclaimerLine) {
+                    if (dpeVal === 'Inconnu') {
+                        disclaimerLine.textContent = `Calcul basé sur un DPE moyen (D) et ${estResult.totalBase || 208} biens suivis autour de Nontron.`;
                     } else {
-                        warningText.innerHTML = `Ce positionnement croise votre bien avec les <strong>${estResult.totalBase || 208} biens suivis</strong> dans l'Observatoire ECM du bassin de Nontron, en intégrant votre DPE (${dpeVal}) et vos prestations. Seule une visite sur place permet de figer le prix net vendeur précis.`;
+                        disclaimerLine.textContent = `Calcul intégrant votre DPE (${dpeVal}) sur ${estResult.totalBase || 208} biens suivis autour de Nontron.`;
                     }
                 }
+
+                inZoneBox.style.display = 'block';
+                outZoneBox.style.display = 'none';
 
                 const tgMessage = `[Simulation Offerte - Base ECM ${estResult.totalBase} biens]
 📍 ${communeVal}
@@ -542,9 +540,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 sendTelegram("Simulation Offerte : " + communeVal, tgMessage, "house,chart_with_upwards_trend", "default");
 
+                // Masquer l'en-tête du formulaire pour un vrai rendu SaaS
+                if (formMainHeading) formMainHeading.style.display = 'none';
+                if (formTopBadge) formTopBadge.textContent = 'Analyse terminée';
+                if (stepIndicator) stepIndicator.textContent = 'Résultat';
+
                 step2.style.display = 'none';
                 stepResult.style.display = 'block';
-                if (stepIndicator) stepIndicator.textContent = 'Résultat';
                 scrollToFormCard();
             } catch (err) {
                 console.error("Erreur lors du calcul de l'estimation:", err);
@@ -562,6 +564,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (stepResult && step1) {
                 stepResult.style.display = 'none';
                 step1.style.display = 'block';
+                if (formMainHeading) formMainHeading.style.display = 'block';
+                if (formTopBadge) formTopBadge.textContent = 'Estimation anonyme';
                 if (stepIndicator) stepIndicator.textContent = 'Étape 1 / 2';
                 if (btnSubmit) {
                     btnSubmit.disabled = false;
@@ -577,7 +581,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (leadSuccessMsg) leadSuccessMsg.style.display = 'none';
                 if (btnSendLead) {
                     btnSendLead.disabled = false;
-                    btnSendLead.textContent = 'Recevoir mon étude détaillée →';
+                    btnSendLead.textContent = 'Recevoir la liste des biens concurrents →';
                 }
                 scrollToFormCard();
             }
@@ -665,7 +669,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 console.error("Erreur envoi lead Telegram:", err);
                 if (btnSendLead) {
                     btnSendLead.disabled = false;
-                    btnSendLead.textContent = 'Recevoir mon étude détaillée →';
+                    btnSendLead.textContent = 'Recevoir la liste des biens concurrents →';
                 }
                 alert("Une erreur est survenue lors de l'envoi. Vous pouvez m'appeler directement au 06 48 89 34 80.");
             }
