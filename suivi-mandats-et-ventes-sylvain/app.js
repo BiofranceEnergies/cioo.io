@@ -15,6 +15,7 @@ const searchInputEl = document.getElementById("search-input");
 const globalTvaCheck = document.getElementById("global-tva-check");
 const vendeursListEl = document.getElementById("vendeurs-list");
 const acquereursListEl = document.getElementById("acquereurs-list");
+const notairesListEl = document.getElementById("notaires-list");
 
 // Champs de calcul financier
 const faiInput = document.getElementById("field-prix-fai");
@@ -42,6 +43,7 @@ function setupEvents() {
 
   document.getElementById("btn-add-vendeur").addEventListener("click", () => addPersonRow(vendeursListEl));
   document.getElementById("btn-add-acquereur").addEventListener("click", () => addPersonRow(acquereursListEl));
+  document.getElementById("btn-add-notaire").addEventListener("click", () => addPersonRow(notairesListEl));
 
   globalTvaCheck.addEventListener("change", () => {
     isTvaSubject = globalTvaCheck.checked;
@@ -129,14 +131,12 @@ function parsePeople(nomStr, telStr, emailStr) {
   const emailMap = parseNamedMap(emailStr);
   const seen = new Set();
 
-  // Cas 1 : format structuré "Nom: Valeur | Nom: Valeur"
   if (telMap.size > 0 || emailMap.size > 0) {
     const allNames = new Set([...telMap.keys(), ...emailMap.keys()]);
     allNames.forEach(nom => {
       people.push({ nom, tel: telMap.get(nom) || "", email: emailMap.get(nom) || "" });
       seen.add(nom);
     });
-    // Ajouter d'éventuels noms présents dans nomStr sans tél/mail
     if (nomStr && String(nomStr).trim()) {
       String(nomStr).split(",").map(s => s.trim()).filter(Boolean).forEach(n => {
         if (!seen.has(n)) people.push({ nom: n, tel: "", email: "" });
@@ -145,7 +145,6 @@ function parsePeople(nomStr, telStr, emailStr) {
     return people;
   }
 
-  // Cas 2 : ancien format texte simple (compatibilité ascendante)
   const rawNom = String(nomStr || "").trim();
   const rawTel = String(telStr || "").trim();
   const rawEmail = String(emailStr || "").trim();
@@ -347,7 +346,7 @@ function renderMandats() {
 
   const filtered = allMandats.filter(m => {
     const matchFilter = currentFilter === "TOUS" || m.Statut === currentFilter;
-    const searchStr = `${m.Num_Mandat} ${m.Nom_Vendeur} ${m.Tel_Vendeur} ${m.Email_Vendeur} ${m.Nom_Acquereur} ${m.Tel_Acquereur} ${m.Email_Acquereur} ${m.Adresse_Bien} ${m.Adresse_Vendeur} ${m.Notes}`.toLowerCase();
+    const searchStr = `${m.Num_Mandat} ${m.Nom_Vendeur} ${m.Tel_Vendeur} ${m.Email_Vendeur} ${m.Nom_Acquereur} ${m.Tel_Acquereur} ${m.Email_Acquereur} ${m.Nom_Notaire} ${m.Tel_Notaire} ${m.Email_Notaire} ${m.Adresse_Bien} ${m.Adresse_Vendeur} ${m.Notes}`.toLowerCase();
     const matchSearch = !query || searchStr.includes(query);
     return matchFilter && matchSearch;
   });
@@ -376,6 +375,7 @@ function renderTableView(mandats) {
 
     const vendeurs = parsePeople(m.Nom_Vendeur, m.Tel_Vendeur, m.Email_Vendeur);
     const acquereurs = parsePeople(m.Nom_Acquereur, m.Tel_Acquereur, m.Email_Acquereur);
+    const notaires = parsePeople(m.Nom_Notaire, m.Tel_Notaire, m.Email_Notaire);
 
     return `
       <tr>
@@ -387,6 +387,7 @@ function renderTableView(mandats) {
           <div class="cell-adresse">${escapeHtml(m.Adresse_Bien || "")}</div>
           ${renderPeopleLines(vendeurs)}
           ${acquereurs.length ? `<div style="margin-top:0.35rem; font-size:0.72rem; font-weight:700; color:#166534; text-transform:uppercase;">Acquéreur(s)</div>${renderPeopleLines(acquereurs, "acq")}` : ""}
+          ${notaires.length ? `<div style="margin-top:0.35rem; font-size:0.72rem; font-weight:700; color:#6b21a8; text-transform:uppercase;">Notaire(s)</div>${renderPeopleLines(notaires, "notaire")}` : ""}
         </td>
         <td>
           <span class="badge ${badgeClass}">${escapeHtml(m.Statut || "En cours")}</span>
@@ -489,6 +490,7 @@ function renderCardsView(mandats) {
 
     const vendeurs = parsePeople(m.Nom_Vendeur, m.Tel_Vendeur, m.Email_Vendeur);
     const acquereurs = parsePeople(m.Nom_Acquereur, m.Tel_Acquereur, m.Email_Acquereur);
+    const notaires = parsePeople(m.Nom_Notaire, m.Tel_Notaire, m.Email_Notaire);
 
     const sheet = document.createElement("article");
     sheet.className = "dossier-sheet";
@@ -522,12 +524,22 @@ function renderCardsView(mandats) {
           </div>
 
           ${acquereurs.length ? `
-          <div class="ds-info-box full-width">
+          <div class="ds-info-box ${notaires.length ? "" : "full-width"}">
             <div class="ds-box-label">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
               Acquéreur(s)
             </div>
             ${renderPeopleLines(acquereurs, "acq")}
+          </div>
+          ` : ""}
+
+          ${notaires.length ? `
+          <div class="ds-info-box ${acquereurs.length ? "" : "full-width"}">
+            <div class="ds-box-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l9 4.5v2H3v-2L12 3z"/><path d="M5 10v7m4-7v7m6-7v7m4-7v7"/><path d="M3 21h18"/></svg>
+              Notaire(s)
+            </div>
+            ${renderPeopleLines(notaires, "notaire")}
           </div>
           ` : ""}
         </div>
@@ -607,6 +619,7 @@ function openModal(mandat = null) {
   formEl.reset();
   vendeursListEl.innerHTML = "";
   acquereursListEl.innerHTML = "";
+  notairesListEl.innerHTML = "";
 
   const deleteBtn = document.getElementById("btn-delete");
   const modalTitle = document.getElementById("modal-title");
@@ -641,6 +654,9 @@ function openModal(mandat = null) {
 
     const acquereurs = parsePeople(mandat.Nom_Acquereur, mandat.Tel_Acquereur, mandat.Email_Acquereur);
     acquereurs.forEach(p => addPersonRow(acquereursListEl, p));
+
+    const notaires = parsePeople(mandat.Nom_Notaire, mandat.Tel_Notaire, mandat.Email_Notaire);
+    notaires.forEach(p => addPersonRow(notairesListEl, p));
 
     document.getElementById("field-prix-fai").value = mandat.Prix_FAI || "";
     document.getElementById("field-net-vendeur").value = mandat.Net_Vendeur || "";
@@ -683,6 +699,7 @@ async function handleSave(e) {
 
   const v = serializePeople(vendeursListEl);
   const a = serializePeople(acquereursListEl);
+  const n = serializePeople(notairesListEl);
 
   const record = {
     ID: document.getElementById("field-id").value,
@@ -697,6 +714,9 @@ async function handleSave(e) {
     Nom_Acquereur: a.nomJoined,
     Tel_Acquereur: a.telJoined,
     Email_Acquereur: a.emailJoined,
+    Nom_Notaire: n.nomJoined,
+    Tel_Notaire: n.telJoined,
+    Email_Notaire: n.emailJoined,
     Prix_FAI: parseFloat(document.getElementById("field-prix-fai").value) || 0,
     Net_Vendeur: parseFloat(document.getElementById("field-net-vendeur").value) || 0,
     Honoraires_TTC: parseFloat(document.getElementById("field-honoraires").value) || 0,
