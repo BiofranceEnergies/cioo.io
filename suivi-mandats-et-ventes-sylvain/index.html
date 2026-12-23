@@ -146,7 +146,7 @@
       <div class="toolbar-right">
         <div class="search-wrapper">
           <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="text" id="search-input" class="search-input" placeholder="Mandat, vendeur, commune, note...">
+          <input type="text" id="search-input" class="search-input" placeholder="Mandat, vendeur, acquéreur, tél, mail...">
         </div>
 
         <div class="view-switcher" role="group" aria-label="Mode d'affichage">
@@ -211,6 +211,14 @@
               <label for="field-nom-vendeur">Nom du vendeur *</label>
               <input type="text" id="field-nom-vendeur" placeholder="Nom et Prénom" required>
             </div>
+            <div class="form-group">
+              <label for="field-tel-vendeur">Téléphone vendeur</label>
+              <input type="tel" id="field-tel-vendeur" placeholder="06 12 34 56 78">
+            </div>
+            <div class="form-group">
+              <label for="field-email-vendeur">Email vendeur</label>
+              <input type="email" id="field-email-vendeur" placeholder="vendeur@exemple.fr">
+            </div>
           </div>
 
           <div class="form-group">
@@ -229,9 +237,28 @@
           </div>
         </fieldset>
 
-        <!-- Section 2 : Prix, CA & Commission -->
+        <!-- Section 2 : Acquéreur(s) -->
         <fieldset>
-          <legend>2. Prix, CA & Commission</legend>
+          <legend>2. Acquéreur(s)</legend>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="field-nom-acquereur">Nom de l'acquéreur</label>
+              <input type="text" id="field-nom-acquereur" placeholder="Ex: DURAND Anaïs / LECLAIR Valentin">
+            </div>
+            <div class="form-group">
+              <label for="field-tel-acquereur">Téléphone acquéreur</label>
+              <input type="tel" id="field-tel-acquereur" placeholder="06 98 76 54 32">
+            </div>
+            <div class="form-group">
+              <label for="field-email-acquereur">Email acquéreur</label>
+              <input type="email" id="field-email-acquereur" placeholder="acquereur@exemple.fr">
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Section 3 : Prix, CA & Commission -->
+        <fieldset>
+          <legend>3. Prix, CA & Commission</legend>
           <div class="form-row">
             <div class="form-group">
               <label for="field-prix-fai">Prix de vente FAI (€) *</label>
@@ -270,9 +297,9 @@
           </div>
         </fieldset>
 
-        <!-- Section 3 : L.I.A., Compromis & Acte -->
+        <!-- Section 4 : L.I.A., Compromis & Acte -->
         <fieldset>
-          <legend>3. Avancement Vente</legend>
+          <legend>4. Avancement Vente</legend>
           <div class="form-row">
             <div class="form-group">
               <label for="field-date-lia">Date L.I.A. (Offre d'achat)</label>
@@ -289,9 +316,9 @@
           </div>
         </fieldset>
 
-        <!-- Section 4 : Facturation PP.com -->
+        <!-- Section 5 : Facturation PP.com -->
         <fieldset>
-          <legend>4. Facturation Propriétés-Privées</legend>
+          <legend>5. Facturation Propriétés-Privées</legend>
           <div class="form-row">
             <div class="form-group invoice-box">
               <label class="checkbox-inline">
