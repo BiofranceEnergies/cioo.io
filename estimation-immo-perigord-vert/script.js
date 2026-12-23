@@ -48,8 +48,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     // --- 0. NOTIFICATION TELEGRAM DE VISITE (SPÉCIFIQUE LP OBSERVATOIRE) ---
-    if (!sessionStorage.getItem('tg_visit_obs_sent')) {
-        const urlParams = new URLSearchParams(window.location.search);
+    const urlParams = new URLSearchParams(window.location.search);
+    if (!urlParams.has('no_track') && !sessionStorage.getItem('tg_visit_obs_sent')) {
         const ref = document.referrer;
         let provenance = "Direct";
 
