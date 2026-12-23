@@ -245,7 +245,7 @@ let hiddenSlugs = getHiddenSlugs();
 let showHiddenCards = false;
 let activeCategory = "all";
 let searchQuery = "";
-let previewsEnabled = true;
+let previewsEnabled = false;
 let draggedSlug = null;
 
 // Défilement automatique pendant le glisser-déposer
