@@ -245,7 +245,7 @@ let hiddenSlugs = getHiddenSlugs();
 let showHiddenCards = false;
 let activeCategory = "all";
 let searchQuery = "";
-let previewsEnabled = false;
+let previewsEnabled = true;
 let draggedSlug = null;
 
 // Défilement automatique pendant le glisser-déposer
@@ -359,6 +359,10 @@ function getPageUrl(slug) {
   return `${BASE_URL}/${slug}/`;
 }
 
+function getPreviewUrl(url) {
+  return `${url}${url.includes("?") ? "&" : "?"}no_track=1`;
+}
+
 function getGithubFolderUrl(slug) {
   return `${GITHUB_FOLDER_BASE_URL}/${slug}`;
 }
@@ -391,7 +395,7 @@ function openModal(page) {
   modalUrl.href = url;
   modalOpenBtn.href = url;
   modalGithubBtn.href = githubUrl;
-  modalIframe.src = url;
+  modalIframe.src = getPreviewUrl(url);
   modalCopyBtn.onclick = () => copyToClipboard(url, modalCopyBtn);
   previewModal.hidden = false;
   document.body.style.overflow = "hidden";
@@ -414,7 +418,7 @@ function loadCardPreview(previewBox, url) {
   wrapper.className = "preview-iframe-wrapper";
 
   const iframe = document.createElement("iframe");
-  iframe.src = url;
+  iframe.src = getPreviewUrl(url);
   iframe.loading = "lazy";
   iframe.title = "Aperçu miniature";
 
