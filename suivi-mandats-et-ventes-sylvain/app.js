@@ -257,7 +257,7 @@ function renderMandats() {
 
   const filtered = allMandats.filter(m => {
     const matchFilter = currentFilter === "TOUS" || m.Statut === currentFilter;
-    const searchStr = `${m.Num_Mandat} ${m.Nom_Vendeur} ${m.Adresse_Bien} ${m.Adresse_Vendeur} ${m.Notes}`.toLowerCase();
+    const searchStr = `${m.Num_Mandat} ${m.Nom_Vendeur} ${m.Tel_Vendeur} ${m.Email_Vendeur} ${m.Nom_Acquereur} ${m.Tel_Acquereur} ${m.Email_Acquereur} ${m.Adresse_Bien} ${m.Adresse_Vendeur} ${m.Notes}`.toLowerCase();
     const matchSearch = !query || searchStr.includes(query);
     return matchFilter && matchSearch;
   });
@@ -272,6 +272,18 @@ function renderMandats() {
   } else {
     renderCardsView(filtered);
   }
+}
+
+function buildContactLinks(tel, email, extraClass = "") {
+  const links = [];
+  if (tel && String(tel).trim()) {
+    const telClean = String(tel).replace(/\s+/g, "");
+    links.push(`<a class="contact-link ${extraClass}" href="tel:${escapeHtml(telClean)}">📞 ${escapeHtml(tel)}</a>`);
+  }
+  if (email && String(email).trim()) {
+    links.push(`<a class="contact-link ${extraClass}" href="mailto:${escapeHtml(email)}">✉️ ${escapeHtml(email)}</a>`);
+  }
+  return links.length ? `<div class="contact-links">${links.join("")}</div>` : "";
 }
 
 // VUE 1 : TABLEAU DE PILOTAGE
@@ -294,6 +306,9 @@ function renderTableView(mandats) {
         <td>
           <div class="cell-vendeur">${escapeHtml(m.Nom_Vendeur || "—")}</div>
           <div class="cell-adresse">${escapeHtml(m.Adresse_Bien || "")}</div>
+          ${buildContactLinks(m.Tel_Vendeur, m.Email_Vendeur)}
+          ${m.Nom_Acquereur ? `<div style="margin-top:0.35rem; font-size:0.78rem; color:#166534; font-weight:600;">Acq. : ${escapeHtml(m.Nom_Acquereur)}</div>` : ""}
+          ${buildContactLinks(m.Tel_Acquereur, m.Email_Acquereur, "acq")}
         </td>
         <td>
           <span class="badge ${badgeClass}">${escapeHtml(m.Statut || "En cours")}</span>
@@ -340,7 +355,7 @@ function renderTableView(mandats) {
       <thead>
         <tr>
           <th>Mandat</th>
-          <th>Vendeur & Bien</th>
+          <th>Parties & Bien</th>
           <th>Statut</th>
           <th>Avancement chronologique</th>
           <th>Prix Bien</th>
@@ -395,6 +410,8 @@ function renderCardsView(mandats) {
       ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.Adresse_Bien)}`
       : "";
 
+    const hasAcquereur = Boolean(m.Nom_Acquereur || m.Tel_Acquereur || m.Email_Acquereur);
+
     const sheet = document.createElement("article");
     sheet.className = "dossier-sheet";
     sheet.innerHTML = `
@@ -409,7 +426,7 @@ function renderCardsView(mandats) {
 
       <!-- Corps de la fiche -->
       <div class="ds-body">
-        <!-- Bloc 1 : Bien & Vendeur -->
+        <!-- Bloc 1 : Bien, Vendeur & Acquéreur -->
         <div class="ds-parties-grid">
           <div class="ds-info-box">
             <div class="ds-box-label">
@@ -427,7 +444,19 @@ function renderCardsView(mandats) {
             </div>
             <div class="ds-box-main">${escapeHtml(m.Nom_Vendeur || "Vendeur inconnu")}</div>
             <div class="ds-box-sub">${escapeHtml(m.Adresse_Vendeur || "Adresse identique au bien")}</div>
+            ${buildContactLinks(m.Tel_Vendeur, m.Email_Vendeur)}
           </div>
+
+          ${hasAcquereur ? `
+          <div class="ds-info-box full-width">
+            <div class="ds-box-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+              Acquéreur(s)
+            </div>
+            <div class="ds-box-main">${escapeHtml(m.Nom_Acquereur || "Acquéreur non nommé")}</div>
+            ${buildContactLinks(m.Tel_Acquereur, m.Email_Acquereur, "acq")}
+          </div>
+          ` : ""}
         </div>
 
         <!-- Bloc 2 : Chronologie & Délais -->
@@ -523,7 +552,11 @@ function openModal(mandat = null) {
     document.getElementById("field-statut").value = mandat.Statut || "En commercialisation";
     document.getElementById("field-num-mandat").value = mandat.Num_Mandat || "";
     document.getElementById("field-date-mandat").value = normalizeDateISO(mandat.Date_Mandat);
+
     document.getElementById("field-nom-vendeur").value = mandat.Nom_Vendeur || "";
+    document.getElementById("field-tel-vendeur").value = mandat.Tel_Vendeur || "";
+    document.getElementById("field-email-vendeur").value = mandat.Email_Vendeur || "";
+
     document.getElementById("field-adresse-bien").value = mandat.Adresse_Bien || "";
     document.getElementById("field-adresse-vendeur").value = mandat.Adresse_Vendeur || "";
 
@@ -531,6 +564,10 @@ function openModal(mandat = null) {
       sameAddrCheck.checked = true;
       addrVendeurInput.readOnly = true;
     }
+
+    document.getElementById("field-nom-acquereur").value = mandat.Nom_Acquereur || "";
+    document.getElementById("field-tel-acquereur").value = mandat.Tel_Acquereur || "";
+    document.getElementById("field-email-acquereur").value = mandat.Email_Acquereur || "";
 
     document.getElementById("field-prix-fai").value = mandat.Prix_FAI || "";
     document.getElementById("field-net-vendeur").value = mandat.Net_Vendeur || "";
@@ -577,8 +614,13 @@ async function handleSave(e) {
     Num_Mandat: document.getElementById("field-num-mandat").value.trim(),
     Date_Mandat: document.getElementById("field-date-mandat").value,
     Nom_Vendeur: document.getElementById("field-nom-vendeur").value.trim(),
+    Tel_Vendeur: document.getElementById("field-tel-vendeur").value.trim(),
+    Email_Vendeur: document.getElementById("field-email-vendeur").value.trim(),
     Adresse_Vendeur: document.getElementById("field-adresse-vendeur").value.trim(),
     Adresse_Bien: document.getElementById("field-adresse-bien").value.trim(),
+    Nom_Acquereur: document.getElementById("field-nom-acquereur").value.trim(),
+    Tel_Acquereur: document.getElementById("field-tel-acquereur").value.trim(),
+    Email_Acquereur: document.getElementById("field-email-acquereur").value.trim(),
     Prix_FAI: parseFloat(document.getElementById("field-prix-fai").value) || 0,
     Net_Vendeur: parseFloat(document.getElementById("field-net-vendeur").value) || 0,
     Honoraires_TTC: parseFloat(document.getElementById("field-honoraires").value) || 0,
