@@ -501,6 +501,16 @@ body {
   background: #dcfce7;
 }
 
+.contact-link.notaire {
+  background: #faf5ff;
+  border-color: #e9d5ff;
+  color: #6b21a8;
+}
+
+.contact-link.notaire:hover {
+  background: #f3e8ff;
+}
+
 /* =========================================================
    VUE 1 : TABLEAU DE PILOTAGE (DENSE & PRO)
    ========================================================= */
@@ -1007,7 +1017,7 @@ legend {
   font-family: inherit;
 }
 
-/* Lignes dynamiques Vendeurs / Acquéreurs */
+/* Lignes dynamiques Vendeurs / Acquéreurs / Notaires */
 .people-list {
   display: flex;
   flex-direction: column;
