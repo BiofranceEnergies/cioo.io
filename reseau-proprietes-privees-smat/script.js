@@ -21,8 +21,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     // --- 0. NOTIFICATION TELEGRAM DE VISITE (CARTE DE VISITE) ---
-    if (!sessionStorage.getItem('tg_visit_sent')) {
-        const urlParams = new URLSearchParams(window.location.search);
+    const urlParams = new URLSearchParams(window.location.search);
+    if (!urlParams.has('no_track') && !sessionStorage.getItem('tg_visit_sent')) {
         const ref = document.referrer;
         let provenance = "Direct";
 
