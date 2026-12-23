@@ -274,15 +274,37 @@ function renderMandats() {
   }
 }
 
-function buildContactLinks(tel, email, extraClass = "") {
+// Génération de liens multiples (séparés par , ; ou /)
+function buildContactLinks(telStr, emailStr, extraClass = "") {
   const links = [];
-  if (tel && String(tel).trim()) {
-    const telClean = String(tel).replace(/\s+/g, "");
-    links.push(`<a class="contact-link ${extraClass}" href="tel:${escapeHtml(telClean)}">📞 ${escapeHtml(tel)}</a>`);
+
+  if (telStr && String(telStr).trim()) {
+    String(telStr)
+      .split(/[,;/]+/)
+      .map(s => s.trim())
+      .filter(Boolean)
+      .forEach(tel => {
+        const telClean = tel.replace(/[^\d+]/g, "");
+        if (telClean) {
+          links.push(`<a class="contact-link ${extraClass}" href="tel:${escapeHtml(telClean)}">📞 ${escapeHtml(tel)}</a>`);
+        } else {
+          links.push(`<span class="contact-link ${extraClass}">📞 ${escapeHtml(tel)}</span>`);
+        }
+      });
   }
-  if (email && String(email).trim()) {
-    links.push(`<a class="contact-link ${extraClass}" href="mailto:${escapeHtml(email)}">✉️ ${escapeHtml(email)}</a>`);
+
+  if (emailStr && String(emailStr).trim()) {
+    String(emailStr)
+      .split(/[,;/]+/)
+      .map(s => s.trim())
+      .filter(Boolean)
+      .forEach(email => {
+        const emailMatch = email.match(/[^\s<>()]+@[^\s<>()]+\.[^\s<>()]+/);
+        const hrefMail = emailMatch ? emailMatch[0] : email;
+        links.push(`<a class="contact-link ${extraClass}" href="mailto:${escapeHtml(hrefMail)}">✉️ ${escapeHtml(email)}</a>`);
+      });
   }
+
   return links.length ? `<div class="contact-links">${links.join("")}</div>` : "";
 }
 
