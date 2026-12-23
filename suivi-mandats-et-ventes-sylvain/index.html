@@ -183,9 +183,9 @@
       <form id="mandat-form">
         <input type="hidden" id="field-id">
 
-        <!-- Section 1 : Mandat & Vendeur -->
+        <!-- Section 1 : Mandat & Adresse -->
         <fieldset>
-          <legend>1. Mandat & Vendeur(s)</legend>
+          <legend>1. Mandat & Bien</legend>
           <div class="form-row">
             <div class="form-group">
               <label for="field-num-mandat">N° de mandat *</label>
@@ -206,21 +206,6 @@
             </div>
           </div>
 
-          <div class="form-row">
-            <div class="form-group">
-              <label for="field-nom-vendeur">Nom du ou des vendeurs *</label>
-              <input type="text" id="field-nom-vendeur" placeholder="Ex: BASTIEN Pierre & Stéphanie" required>
-            </div>
-            <div class="form-group">
-              <label for="field-tel-vendeur">Téléphone(s) vendeur(s)</label>
-              <input type="text" id="field-tel-vendeur" placeholder="Ex: 06 12 34 56 78, 06 98 76 54 32">
-            </div>
-            <div class="form-group">
-              <label for="field-email-vendeur">Email(s) vendeur(s)</label>
-              <input type="text" id="field-email-vendeur" placeholder="Ex: mail1@exemple.fr, mail2@exemple.fr">
-            </div>
-          </div>
-
           <div class="form-group">
             <label for="field-adresse-bien">Adresse du bien *</label>
             <input type="text" id="field-adresse-bien" placeholder="Adresse complète du bien" required>
@@ -228,37 +213,36 @@
 
           <div class="form-group">
             <div class="label-with-check">
-              <label for="field-adresse-vendeur">Adresse du vendeur</label>
+              <label for="field-adresse-vendeur">Adresse postale vendeur(s)</label>
               <label class="checkbox-inline">
                 <input type="checkbox" id="check-same-address"> Identique au bien
               </label>
             </div>
-            <input type="text" id="field-adresse-vendeur" placeholder="Adresse postale du vendeur">
+            <input type="text" id="field-adresse-vendeur" placeholder="Adresse postale des vendeurs">
           </div>
         </fieldset>
 
-        <!-- Section 2 : Acquéreur(s) -->
+        <!-- Section 2 : Vendeurs (personnes liées) -->
         <fieldset>
-          <legend>2. Acquéreur(s)</legend>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="field-nom-acquereur">Nom de l'acquéreur (ou des acquéreurs)</label>
-              <input type="text" id="field-nom-acquereur" placeholder="Ex: DURAND Anaïs & LECLAIR Valentin">
-            </div>
-            <div class="form-group">
-              <label for="field-tel-acquereur">Téléphone(s) acquéreur(s)</label>
-              <input type="text" id="field-tel-acquereur" placeholder="Ex: 06 11 22 33 44, 06 55 66 77 88">
-            </div>
-            <div class="form-group">
-              <label for="field-email-acquereur">Email(s) acquéreur(s)</label>
-              <input type="text" id="field-email-acquereur" placeholder="Ex: acq1@exemple.fr, acq2@exemple.fr">
-            </div>
-          </div>
+          <legend>2. Vendeur(s) & Coordonnées</legend>
+          <div id="vendeurs-list" class="people-list"></div>
+          <button type="button" id="btn-add-vendeur" class="btn btn-secondary btn-sm" style="margin-top:0.4rem;">
+            + Ajouter un vendeur
+          </button>
         </fieldset>
 
-        <!-- Section 3 : Prix, CA & Commission -->
+        <!-- Section 3 : Acquéreurs (personnes liées) -->
         <fieldset>
-          <legend>3. Prix, CA & Commission</legend>
+          <legend>3. Acquéreur(s) & Coordonnées</legend>
+          <div id="acquereurs-list" class="people-list"></div>
+          <button type="button" id="btn-add-acquereur" class="btn btn-secondary btn-sm" style="margin-top:0.4rem;">
+            + Ajouter un acquéreur
+          </button>
+        </fieldset>
+
+        <!-- Section 4 : Prix, CA & Commission -->
+        <fieldset>
+          <legend>4. Prix, CA & Commission</legend>
           <div class="form-row">
             <div class="form-group">
               <label for="field-prix-fai">Prix de vente FAI (€) *</label>
@@ -297,9 +281,9 @@
           </div>
         </fieldset>
 
-        <!-- Section 4 : L.I.A., Compromis & Acte -->
+        <!-- Section 5 : L.I.A., Compromis & Acte -->
         <fieldset>
-          <legend>4. Avancement Vente</legend>
+          <legend>5. Avancement Vente</legend>
           <div class="form-row">
             <div class="form-group">
               <label for="field-date-lia">Date L.I.A. (Offre d'achat)</label>
@@ -316,9 +300,9 @@
           </div>
         </fieldset>
 
-        <!-- Section 5 : Facturation PP.com -->
+        <!-- Section 6 : Facturation PP.com -->
         <fieldset>
-          <legend>5. Facturation Propriétés-Privées</legend>
+          <legend>6. Facturation Propriétés-Privées</legend>
           <div class="form-row">
             <div class="form-group invoice-box">
               <label class="checkbox-inline">
