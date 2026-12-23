@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carnet d'adresses — Biens & Contacts</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-top">
+      <h1>Carnet d'adresses</h1>
+      <div class="json-actions">
+        <button id="btn-export" class="btn btn-secondary" title="Télécharger le JSON">Exporter JSON</button>
+        <label class="btn btn-secondary file-label" title="Charger un JSON">
+          Importer JSON
+          <input type="file" id="input-import" accept=".json" hidden>
+        </label>
+      </div>
+    </div>
+
+    <div class="search-bar">
+      <input type="search" id="search-input" placeholder="Rechercher un nom, un tél, une réf ou une ville…">
+    </div>
+
+    <nav class="tabs">
+      <button class="tab active" data-view="biens">Par Bien</button>
+      <button class="tab" data-view="contacts">Annuaire global</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- VUE PAR BIEN -->
+    <section id="view-biens" class="view active">
+      <div class="section-header">
+        <h2>Mes dossiers</h2>
+        <button id="btn-add-bien" class="btn btn-primary">+ Nouveau bien</button>
+      </div>
+      <div id="biens-list" class="cards-grid"></div>
+    </section>
+
+    <!-- VUE ANNUAIRE GLOBAL -->
+    <section id="view-contacts" class="view">
+      <div class="section-header">
+        <h2>Tous les contacts</h2>
+        <button id="btn-add-contact" class="btn btn-primary">+ Nouveau contact</button>
+      </div>
+      <div id="contacts-list" class="contacts-list"></div>
+    </section>
+  </main>
+
+  <!-- MODALE BIEN -->
+  <div id="modal-bien" class="modal hidden">
+    <div class="modal-content">
+      <h3 id="modal-bien-title">Nouveau bien</h3>
+      <form id="form-bien">
+        <input type="hidden" id="bien-id">
+        <div class="form-group">
+          <label for="bien-ref">Référence agence / Mandat *</label>
+          <input type="text" id="bien-ref" required placeholder="Ex. : PP-4120">
+        </div>
+        <div class="form-group">
+          <label for="bien-titre">Titre / Ville *</label>
+          <input type="text" id="bien-titre" required placeholder="Ex. : Maison en pierre - Piégut-Pluviers">
+        </div>
+        <div class="form-group">
+          <label for="bien-statut">Statut</label>
+          <select id="bien-statut">
+            <option value="Estimation">Estimation</option>
+            <option value="En vente" selected>En vente</option>
+            <option value="Sous compromis">Sous compromis</option>
+            <option value="Vendu">Vendu</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-delete-bien" class="btn btn-danger hidden">Supprimer</button>
+          <div class="right-actions">
+            <button type="button" class="btn btn-ghost" data-close="modal-bien">Annuler</button>
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE CONTACT -->
+  <div id="modal-contact" class="modal hidden">
+    <div class="modal-content">
+      <h3 id="modal-contact-title">Nouveau contact</h3>
+      <form id="form-contact">
+        <input type="hidden" id="contact-id">
+        <div class="form-group">
+          <label for="contact-nom">Nom & Prénom *</label>
+          <input type="text" id="contact-nom" required placeholder="Ex. : Dupont Marie">
+        </div>
+        <div class="form-group">
+          <label for="contact-role">Rôle</label>
+          <select id="contact-role">
+            <option value="Vendeur">Vendeur</option>
+            <option value="Acquéreur">Acquéreur</option>
+            <option value="Visiteur">Visiteur</option>
+            <option value="Notaire">Notaire</option>
+            <option value="Autre">Autre</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="contact-tel">Téléphone</label>
+            <input type="tel" id="contact-tel" placeholder="06 12 34 56 78">
+          </div>
+          <div class="form-group">
+            <label for="contact-email">Email</label>
+            <input type="email" id="contact-email" placeholder="nom@exemple.fr">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Biens associés</label>
+          <div id="contact-biens-checkboxes" class="checkbox-list"></div>
+        </div>
+        <div class="form-group">
+          <label for="contact-note">Note rapide</label>
+          <textarea id="contact-note" rows="3" placeholder="Ex. : Attend accord banque, visite samedi 10h…"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-delete-contact" class="btn btn-danger hidden">Supprimer</button>
+          <div class="right-actions">
+            <button type="button" class="btn btn-ghost" data-close="modal-contact">Annuler</button>
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
