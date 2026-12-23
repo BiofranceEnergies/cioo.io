@@ -13,6 +13,8 @@ const modalEl = document.getElementById("modal");
 const formEl = document.getElementById("mandat-form");
 const searchInputEl = document.getElementById("search-input");
 const globalTvaCheck = document.getElementById("global-tva-check");
+const vendeursListEl = document.getElementById("vendeurs-list");
+const acquereursListEl = document.getElementById("acquereurs-list");
 
 // Champs de calcul financier
 const faiInput = document.getElementById("field-prix-fai");
@@ -38,7 +40,9 @@ function setupEvents() {
   document.getElementById("btn-cancel").addEventListener("click", closeModal);
   document.getElementById("btn-delete").addEventListener("click", handleDelete);
 
-  // Bascule régime TVA (Franchise Art. 293B vs Assujetti 20%)
+  document.getElementById("btn-add-vendeur").addEventListener("click", () => addPersonRow(vendeursListEl));
+  document.getElementById("btn-add-acquereur").addEventListener("click", () => addPersonRow(acquereursListEl));
+
   globalTvaCheck.addEventListener("change", () => {
     isTvaSubject = globalTvaCheck.checked;
     localStorage.setItem("suivi_mandats_tva", isTvaSubject);
@@ -47,11 +51,9 @@ function setupEvents() {
     renderMandats();
   });
 
-  // Bascule vue Tableau / Fiches
   document.getElementById("view-table-btn").addEventListener("click", () => switchView("table"));
   document.getElementById("view-cards-btn").addEventListener("click", () => switchView("cards"));
 
-  // Filtres onglets
   document.querySelectorAll(".tab").forEach(tab => {
     tab.addEventListener("click", (e) => {
       const btn = e.currentTarget;
@@ -62,10 +64,8 @@ function setupEvents() {
     });
   });
 
-  // Recherche texte
   searchInputEl.addEventListener("input", renderMandats);
 
-  // Case à cocher "Adresse vendeur identique au bien"
   const sameAddrCheck = document.getElementById("check-same-address");
   const addrBienInput = document.getElementById("field-adresse-bien");
   const addrVendeurInput = document.getElementById("field-adresse-vendeur");
@@ -85,7 +85,6 @@ function setupEvents() {
     }
   });
 
-  // Calculs automatiques FAI / Net Vendeur / CA HT & TTC / Commission HT & TTC
   [faiInput, netInput].forEach(el => {
     el.addEventListener("input", () => {
       const fai = parseFloat(faiInput.value) || 0;
@@ -101,10 +100,116 @@ function setupEvents() {
     el.addEventListener("input", calculateCommission);
   });
 
-  // Soumission du formulaire
   formEl.addEventListener("submit", handleSave);
 }
 
+// =========================================================
+// GESTION DES PERSONNES (Nom <-> Tél <-> Email)
+// Format stocké dans Google Sheets : "Nom: Valeur | Nom: Valeur"
+// =========================================================
+function parseNamedMap(str) {
+  const map = new Map();
+  if (!str || !String(str).trim()) return map;
+  String(str).split("|").forEach(part => {
+    const trimmed = part.trim();
+    if (!trimmed) return;
+    const colonIdx = trimmed.indexOf(":");
+    if (colonIdx > 0) {
+      const name = trimmed.slice(0, colonIdx).trim();
+      const val = trimmed.slice(colonIdx + 1).trim();
+      if (name) map.set(name, val);
+    }
+  });
+  return map;
+}
+
+function parsePeople(nomStr, telStr, emailStr) {
+  const people = [];
+  const telMap = parseNamedMap(telStr);
+  const emailMap = parseNamedMap(emailStr);
+  const seen = new Set();
+
+  // Cas 1 : format structuré "Nom: Valeur | Nom: Valeur"
+  if (telMap.size > 0 || emailMap.size > 0) {
+    const allNames = new Set([...telMap.keys(), ...emailMap.keys()]);
+    allNames.forEach(nom => {
+      people.push({ nom, tel: telMap.get(nom) || "", email: emailMap.get(nom) || "" });
+      seen.add(nom);
+    });
+    // Ajouter d'éventuels noms présents dans nomStr sans tél/mail
+    if (nomStr && String(nomStr).trim()) {
+      String(nomStr).split(",").map(s => s.trim()).filter(Boolean).forEach(n => {
+        if (!seen.has(n)) people.push({ nom: n, tel: "", email: "" });
+      });
+    }
+    return people;
+  }
+
+  // Cas 2 : ancien format texte simple (compatibilité ascendante)
+  const rawNom = String(nomStr || "").trim();
+  const rawTel = String(telStr || "").trim();
+  const rawEmail = String(emailStr || "").trim();
+  if (rawNom || rawTel || rawEmail) {
+    people.push({ nom: rawNom, tel: rawTel, email: rawEmail });
+  }
+  return people;
+}
+
+function serializePeople(listEl) {
+  const rows = Array.from(listEl.querySelectorAll(".person-row"));
+  const people = rows.map(row => ({
+    nom: row.querySelector(".p-nom").value.trim(),
+    tel: row.querySelector(".p-tel").value.trim(),
+    email: row.querySelector(".p-email").value.trim()
+  })).filter(p => p.nom || p.tel || p.email);
+
+  const nomJoined = people.map(p => p.nom).filter(Boolean).join(", ");
+  const telJoined = people
+    .filter(p => p.tel)
+    .map(p => p.nom ? `${p.nom}: ${p.tel}` : p.tel)
+    .join(" | ");
+  const emailJoined = people
+    .filter(p => p.email)
+    .map(p => p.nom ? `${p.nom}: ${p.email}` : p.email)
+    .join(" | ");
+
+  return { nomJoined, telJoined, emailJoined };
+}
+
+function addPersonRow(listEl, person = { nom: "", tel: "", email: "" }) {
+  const row = document.createElement("div");
+  row.className = "person-row";
+  row.innerHTML = `
+    <input type="text" class="p-nom" placeholder="Nom & Prénom" value="${escapeHtml(person.nom)}">
+    <input type="tel" class="p-tel" placeholder="Téléphone" value="${escapeHtml(person.tel)}">
+    <input type="email" class="p-email" placeholder="Email" value="${escapeHtml(person.email)}">
+    <button type="button" class="btn-remove-person" title="Retirer cette personne">&times;</button>
+  `;
+  row.querySelector(".btn-remove-person").addEventListener("click", () => row.remove());
+  listEl.appendChild(row);
+}
+
+function renderPeopleLines(people, extraClass = "") {
+  if (!people || people.length === 0) return "";
+  return `
+    <div class="person-lines">
+      ${people.map(p => {
+        const telClean = (p.tel || "").replace(/[^\d+]/g, "");
+        return `
+          <div class="person-line">
+            ${p.nom ? `<strong>${escapeHtml(p.nom)}</strong>` : ""}
+            ${p.tel ? `<a class="contact-link ${extraClass}" href="tel:${escapeHtml(telClean)}">📞 ${escapeHtml(p.tel)}</a>` : ""}
+            ${p.email ? `<a class="contact-link ${extraClass}" href="mailto:${escapeHtml(p.email)}">✉️ ${escapeHtml(p.email)}</a>` : ""}
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+// =========================================================
+// VUES, CALCULS & SYNCHRO GOOGLE SHEETS
+// =========================================================
 function switchView(view) {
   currentView = view;
   localStorage.setItem("suivi_mandats_view", view);
@@ -133,15 +238,12 @@ function calculateCommission() {
   comTtcInput.value = comTTC.toFixed(2);
 }
 
-// Normalise n'importe quelle date (ISO UTC ou YYYY-MM-DD) en YYYY-MM-DD heure locale France
 function normalizeDateISO(dateStr) {
   if (!dateStr) return "";
   const str = String(dateStr).trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
-
   const d = new Date(str);
   if (isNaN(d.getTime())) return str;
-
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Paris",
     year: "numeric",
@@ -150,7 +252,6 @@ function normalizeDateISO(dateStr) {
   }).format(d);
 }
 
-// Calcul du nombre de jours entre deux dates YYYY-MM-DD
 function daysBetween(startStr, endStr) {
   const s = normalizeDateISO(startStr);
   const e = normalizeDateISO(endStr);
@@ -161,7 +262,6 @@ function daysBetween(startStr, endStr) {
   return diff >= 0 ? diff : null;
 }
 
-// Charger les données depuis Google Sheets
 async function loadMandats() {
   loaderEl.classList.remove("hidden");
   containerEl.innerHTML = "";
@@ -181,13 +281,8 @@ async function loadMandats() {
   }
 }
 
-// Mise à jour des compteurs en haut et dans les onglets
 function updateKPIs() {
-  let actifs = 0;
-  let compromis = 0;
-  let actes = 0;
-  let annules = 0;
-
+  let actifs = 0, compromis = 0, actes = 0, annules = 0;
   let acteCaHT = 0, acteCaTTC = 0, acteComHT = 0, acteComTTC = 0;
   let compCaHT = 0, compCaTTC = 0, compComHT = 0, compComTTC = 0;
   let pipeCaHT = 0, pipeCaTTC = 0, pipeComHT = 0, pipeComTTC = 0;
@@ -224,21 +319,17 @@ function updateKPIs() {
 
   document.getElementById("kpi-actifs").textContent = `${actifs} actif${actifs > 1 ? "s" : ""}`;
   document.getElementById("kpi-compromis-sub").textContent = `${compromis} sous compromis · ${actes} acté${actes > 1 ? "s" : ""}`;
-
   document.getElementById("kpi-ca-hono-ht").textContent = formatMoney(acteCaHT);
   document.getElementById("kpi-ca-hono-ttc").textContent = formatMoney(acteCaTTC);
   document.getElementById("kpi-nb-actes").textContent = `${actes} vente${actes > 1 ? "s" : ""} actée${actes > 1 ? "s" : ""}`;
-
   document.getElementById("kpi-com-acte-ht").textContent = formatMoney(acteComHT);
   document.getElementById("kpi-com-acte-ttc").textContent = formatMoney(acteComTTC);
   document.getElementById("kpi-tva-mention").textContent = isTvaSubject
     ? "TVA 20% incluse sur commission"
     : "Franchise TVA (Art. 293B — HT = TTC)";
-
   document.getElementById("kpi-comp-ca-ht").textContent = formatMoney(compCaHT);
   document.getElementById("kpi-comp-com-ht").textContent = formatMoney(compComHT);
   document.getElementById("kpi-comp-ttc-sub").textContent = `CA TTC : ${formatMoney(compCaTTC)} · Com. TTC : ${formatMoney(compComTTC)}`;
-
   document.getElementById("kpi-pipe-ca-ht").textContent = formatMoney(pipeCaHT);
   document.getElementById("kpi-pipe-com-ht").textContent = formatMoney(pipeComHT);
   document.getElementById("kpi-pipe-ttc-sub").textContent = `CA TTC : ${formatMoney(pipeCaTTC)} · Com. TTC : ${formatMoney(pipeComTTC)}`;
@@ -250,7 +341,6 @@ function updateKPIs() {
   document.getElementById("count-annule").textContent = annules;
 }
 
-// Affichage principal (Tableau ou Fiches)
 function renderMandats() {
   const query = searchInputEl.value.toLowerCase().trim();
   containerEl.innerHTML = "";
@@ -274,41 +364,6 @@ function renderMandats() {
   }
 }
 
-// Génération de liens multiples (séparés par , ; ou /)
-function buildContactLinks(telStr, emailStr, extraClass = "") {
-  const links = [];
-
-  if (telStr && String(telStr).trim()) {
-    String(telStr)
-      .split(/[,;/]+/)
-      .map(s => s.trim())
-      .filter(Boolean)
-      .forEach(tel => {
-        const telClean = tel.replace(/[^\d+]/g, "");
-        if (telClean) {
-          links.push(`<a class="contact-link ${extraClass}" href="tel:${escapeHtml(telClean)}">📞 ${escapeHtml(tel)}</a>`);
-        } else {
-          links.push(`<span class="contact-link ${extraClass}">📞 ${escapeHtml(tel)}</span>`);
-        }
-      });
-  }
-
-  if (emailStr && String(emailStr).trim()) {
-    String(emailStr)
-      .split(/[,;/]+/)
-      .map(s => s.trim())
-      .filter(Boolean)
-      .forEach(email => {
-        const emailMatch = email.match(/[^\s<>()]+@[^\s<>()]+\.[^\s<>()]+/);
-        const hrefMail = emailMatch ? emailMatch[0] : email;
-        links.push(`<a class="contact-link ${extraClass}" href="mailto:${escapeHtml(hrefMail)}">✉️ ${escapeHtml(email)}</a>`);
-      });
-  }
-
-  return links.length ? `<div class="contact-links">${links.join("")}</div>` : "";
-}
-
-// VUE 1 : TABLEAU DE PILOTAGE
 function renderTableView(mandats) {
   const wrapper = document.createElement("div");
   wrapper.className = "table-wrapper";
@@ -319,6 +374,9 @@ function renderTableView(mandats) {
     const factComDone = isYes(m.Facture_Com_Envoyee);
     const { caTTC, caHT, comHT, comTTC } = computeFinances(m.Honoraires_TTC, m.Taux_Commission);
 
+    const vendeurs = parsePeople(m.Nom_Vendeur, m.Tel_Vendeur, m.Email_Vendeur);
+    const acquereurs = parsePeople(m.Nom_Acquereur, m.Tel_Acquereur, m.Email_Acquereur);
+
     return `
       <tr>
         <td class="col-num">
@@ -326,11 +384,9 @@ function renderTableView(mandats) {
           <span class="col-date-sub">Signé le ${formatDateFR(m.Date_Mandat)}</span>
         </td>
         <td>
-          <div class="cell-vendeur">${escapeHtml(m.Nom_Vendeur || "—")}</div>
           <div class="cell-adresse">${escapeHtml(m.Adresse_Bien || "")}</div>
-          ${buildContactLinks(m.Tel_Vendeur, m.Email_Vendeur)}
-          ${m.Nom_Acquereur ? `<div style="margin-top:0.35rem; font-size:0.78rem; color:#166534; font-weight:600;">Acq. : ${escapeHtml(m.Nom_Acquereur)}</div>` : ""}
-          ${buildContactLinks(m.Tel_Acquereur, m.Email_Acquereur, "acq")}
+          ${renderPeopleLines(vendeurs)}
+          ${acquereurs.length ? `<div style="margin-top:0.35rem; font-size:0.72rem; font-weight:700; color:#166534; text-transform:uppercase;">Acquéreur(s)</div>${renderPeopleLines(acquereurs, "acq")}` : ""}
         </td>
         <td>
           <span class="badge ${badgeClass}">${escapeHtml(m.Statut || "En cours")}</span>
@@ -377,7 +433,7 @@ function renderTableView(mandats) {
       <thead>
         <tr>
           <th>Mandat</th>
-          <th>Parties & Bien</th>
+          <th>Bien & Parties</th>
           <th>Statut</th>
           <th>Avancement chronologique</th>
           <th>Prix Bien</th>
@@ -412,7 +468,6 @@ function buildMiniStep(label, dateVal) {
   `;
 }
 
-// VUE 2 : VRAIES FICHES DOSSIERS IMMOBILIERS COMPLETES
 function renderCardsView(mandats) {
   const grid = document.createElement("div");
   grid.className = "dossier-grid";
@@ -432,12 +487,12 @@ function renderCardsView(mandats) {
       ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.Adresse_Bien)}`
       : "";
 
-    const hasAcquereur = Boolean(m.Nom_Acquereur || m.Tel_Acquereur || m.Email_Acquereur);
+    const vendeurs = parsePeople(m.Nom_Vendeur, m.Tel_Vendeur, m.Email_Vendeur);
+    const acquereurs = parsePeople(m.Nom_Acquereur, m.Tel_Acquereur, m.Email_Acquereur);
 
     const sheet = document.createElement("article");
     sheet.className = "dossier-sheet";
     sheet.innerHTML = `
-      <!-- En-tête de fiche dossier -->
       <div class="ds-header">
         <div class="ds-title-group">
           <span class="ds-mandat-tag">Mandat N° ${escapeHtml(m.Num_Mandat || "N/C")}</span>
@@ -446,9 +501,7 @@ function renderCardsView(mandats) {
         <button class="btn btn-secondary btn-sm btn-edit" data-idx="${idx}">Modifier le dossier</button>
       </div>
 
-      <!-- Corps de la fiche -->
       <div class="ds-body">
-        <!-- Bloc 1 : Bien, Vendeur & Acquéreur -->
         <div class="ds-parties-grid">
           <div class="ds-info-box">
             <div class="ds-box-label">
@@ -464,24 +517,21 @@ function renderCardsView(mandats) {
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
               Propriétaire(s) / Vendeur(s)
             </div>
-            <div class="ds-box-main">${escapeHtml(m.Nom_Vendeur || "Vendeur inconnu")}</div>
             <div class="ds-box-sub">${escapeHtml(m.Adresse_Vendeur || "Adresse identique au bien")}</div>
-            ${buildContactLinks(m.Tel_Vendeur, m.Email_Vendeur)}
+            ${renderPeopleLines(vendeurs)}
           </div>
 
-          ${hasAcquereur ? `
+          ${acquereurs.length ? `
           <div class="ds-info-box full-width">
             <div class="ds-box-label">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
               Acquéreur(s)
             </div>
-            <div class="ds-box-main">${escapeHtml(m.Nom_Acquereur || "Acquéreur non nommé")}</div>
-            ${buildContactLinks(m.Tel_Acquereur, m.Email_Acquereur, "acq")}
+            ${renderPeopleLines(acquereurs, "acq")}
           </div>
           ` : ""}
         </div>
 
-        <!-- Bloc 2 : Chronologie & Délais -->
         <div>
           <div class="ds-section-title">
             Chronologie du dossier ${delayTotal !== null ? `· Durée totale : ${delayTotal} jours` : ""}
@@ -509,7 +559,6 @@ function renderCardsView(mandats) {
           </div>
         </div>
 
-        <!-- Bloc 3 : Ventilation financière -->
         <div>
           <div class="ds-section-title">Ventilation financière</div>
           <div class="ds-finance-grid">
@@ -534,7 +583,6 @@ function renderCardsView(mandats) {
         </div>
       </div>
 
-      <!-- Pied de fiche : Facturation & Notes -->
       <div class="ds-footer-block">
         <div class="ds-invoices-row">
           <span class="inv-badge ${factPPDone ? "done" : ""}">
@@ -555,9 +603,11 @@ function renderCardsView(mandats) {
   containerEl.appendChild(grid);
 }
 
-// Ouvrir la modale (Création ou Édition)
 function openModal(mandat = null) {
   formEl.reset();
+  vendeursListEl.innerHTML = "";
+  acquereursListEl.innerHTML = "";
+
   const deleteBtn = document.getElementById("btn-delete");
   const modalTitle = document.getElementById("modal-title");
   const sameAddrCheck = document.getElementById("check-same-address");
@@ -574,11 +624,6 @@ function openModal(mandat = null) {
     document.getElementById("field-statut").value = mandat.Statut || "En commercialisation";
     document.getElementById("field-num-mandat").value = mandat.Num_Mandat || "";
     document.getElementById("field-date-mandat").value = normalizeDateISO(mandat.Date_Mandat);
-
-    document.getElementById("field-nom-vendeur").value = mandat.Nom_Vendeur || "";
-    document.getElementById("field-tel-vendeur").value = mandat.Tel_Vendeur || "";
-    document.getElementById("field-email-vendeur").value = mandat.Email_Vendeur || "";
-
     document.getElementById("field-adresse-bien").value = mandat.Adresse_Bien || "";
     document.getElementById("field-adresse-vendeur").value = mandat.Adresse_Vendeur || "";
 
@@ -587,9 +632,15 @@ function openModal(mandat = null) {
       addrVendeurInput.readOnly = true;
     }
 
-    document.getElementById("field-nom-acquereur").value = mandat.Nom_Acquereur || "";
-    document.getElementById("field-tel-acquereur").value = mandat.Tel_Acquereur || "";
-    document.getElementById("field-email-acquereur").value = mandat.Email_Acquereur || "";
+    const vendeurs = parsePeople(mandat.Nom_Vendeur, mandat.Tel_Vendeur, mandat.Email_Vendeur);
+    if (vendeurs.length) {
+      vendeurs.forEach(p => addPersonRow(vendeursListEl, p));
+    } else {
+      addPersonRow(vendeursListEl);
+    }
+
+    const acquereurs = parsePeople(mandat.Nom_Acquereur, mandat.Tel_Acquereur, mandat.Email_Acquereur);
+    acquereurs.forEach(p => addPersonRow(acquereursListEl, p));
 
     document.getElementById("field-prix-fai").value = mandat.Prix_FAI || "";
     document.getElementById("field-net-vendeur").value = mandat.Net_Vendeur || "";
@@ -613,6 +664,7 @@ function openModal(mandat = null) {
     deleteBtn.classList.add("hidden");
     document.getElementById("field-id").value = "ID-" + Date.now();
     document.getElementById("field-taux-com").value = 60;
+    addPersonRow(vendeursListEl);
     calculateCommission();
   }
 
@@ -623,26 +675,28 @@ function closeModal() {
   modalEl.classList.add("hidden");
 }
 
-// Sauvegarder dans Google Sheets
 async function handleSave(e) {
   e.preventDefault();
   const saveBtn = document.getElementById("btn-save");
   saveBtn.disabled = true;
   saveBtn.textContent = "Enregistrement...";
 
+  const v = serializePeople(vendeursListEl);
+  const a = serializePeople(acquereursListEl);
+
   const record = {
     ID: document.getElementById("field-id").value,
     Statut: document.getElementById("field-statut").value,
     Num_Mandat: document.getElementById("field-num-mandat").value.trim(),
     Date_Mandat: document.getElementById("field-date-mandat").value,
-    Nom_Vendeur: document.getElementById("field-nom-vendeur").value.trim(),
-    Tel_Vendeur: document.getElementById("field-tel-vendeur").value.trim(),
-    Email_Vendeur: document.getElementById("field-email-vendeur").value.trim(),
+    Nom_Vendeur: v.nomJoined,
+    Tel_Vendeur: v.telJoined,
+    Email_Vendeur: v.emailJoined,
     Adresse_Vendeur: document.getElementById("field-adresse-vendeur").value.trim(),
     Adresse_Bien: document.getElementById("field-adresse-bien").value.trim(),
-    Nom_Acquereur: document.getElementById("field-nom-acquereur").value.trim(),
-    Tel_Acquereur: document.getElementById("field-tel-acquereur").value.trim(),
-    Email_Acquereur: document.getElementById("field-email-acquereur").value.trim(),
+    Nom_Acquereur: a.nomJoined,
+    Tel_Acquereur: a.telJoined,
+    Email_Acquereur: a.emailJoined,
     Prix_FAI: parseFloat(document.getElementById("field-prix-fai").value) || 0,
     Net_Vendeur: parseFloat(document.getElementById("field-net-vendeur").value) || 0,
     Honoraires_TTC: parseFloat(document.getElementById("field-honoraires").value) || 0,
@@ -674,7 +728,6 @@ async function handleSave(e) {
   }
 }
 
-// Supprimer une ligne
 async function handleDelete() {
   const id = document.getElementById("field-id").value;
   if (!confirm("Supprimer définitivement ce mandat du tableur ?")) return;
@@ -692,7 +745,6 @@ async function handleDelete() {
   }
 }
 
-// Utilitaires
 function isYes(val) {
   return val === true || val === "TRUE" || val === "Oui";
 }
