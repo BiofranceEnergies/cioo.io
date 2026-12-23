@@ -146,7 +146,7 @@
       <div class="toolbar-right">
         <div class="search-wrapper">
           <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="text" id="search-input" class="search-input" placeholder="Mandat, vendeur, acquéreur, tél, mail...">
+          <input type="text" id="search-input" class="search-input" placeholder="Mandat, vendeur, acquéreur, notaire...">
         </div>
 
         <div class="view-switcher" role="group" aria-label="Mode d'affichage">
@@ -240,9 +240,18 @@
           </button>
         </fieldset>
 
-        <!-- Section 4 : Prix, CA & Commission -->
+        <!-- Section 4 : Notaires (personnes liées) -->
         <fieldset>
-          <legend>4. Prix, CA & Commission</legend>
+          <legend>4. Notaire(s) & Coordonnées</legend>
+          <div id="notaires-list" class="people-list"></div>
+          <button type="button" id="btn-add-notaire" class="btn btn-secondary btn-sm" style="margin-top:0.4rem;">
+            + Ajouter un notaire
+          </button>
+        </fieldset>
+
+        <!-- Section 5 : Prix, CA & Commission -->
+        <fieldset>
+          <legend>5. Prix, CA & Commission</legend>
           <div class="form-row">
             <div class="form-group">
               <label for="field-prix-fai">Prix de vente FAI (€) *</label>
@@ -281,9 +290,9 @@
           </div>
         </fieldset>
 
-        <!-- Section 5 : L.I.A., Compromis & Acte -->
+        <!-- Section 6 : L.I.A., Compromis & Acte -->
         <fieldset>
-          <legend>5. Avancement Vente</legend>
+          <legend>6. Avancement Vente</legend>
           <div class="form-row">
             <div class="form-group">
               <label for="field-date-lia">Date L.I.A. (Offre d'achat)</label>
@@ -300,9 +309,9 @@
           </div>
         </fieldset>
 
-        <!-- Section 6 : Facturation PP.com -->
+        <!-- Section 7 : Facturation PP.com -->
         <fieldset>
-          <legend>6. Facturation Propriétés-Privées</legend>
+          <legend>7. Facturation Propriétés-Privées</legend>
           <div class="form-row">
             <div class="form-group invoice-box">
               <label class="checkbox-inline">
@@ -329,8 +338,8 @@
         </fieldset>
 
         <div class="form-group">
-          <label for="field-notes">Notes / Suivi notaire & règlement</label>
-          <textarea id="field-notes" rows="2" placeholder="Ex: Offre acceptée, notaire Me Fercoq, réglé sur compte le..."></textarea>
+          <label for="field-notes">Notes / Suivi & règlement</label>
+          <textarea id="field-notes" rows="2" placeholder="Ex: Offre acceptée, réglé sur compte le..."></textarea>
         </div>
 
         <div class="modal-footer">
