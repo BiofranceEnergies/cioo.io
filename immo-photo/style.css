@@ -115,18 +115,85 @@ input[type="range"] {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   flex-wrap: wrap;
 }
 
-.logo-preview {
-  height: 36px;
-  max-width: 120px;
+.logo-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.logo-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  max-width: 100%;
+}
+
+.logo-chip:hover {
+  border-color: #9ca3af;
+}
+
+.logo-chip.is-default {
+  border-color: var(--primary);
+  background: #fdf2f8;
+}
+
+.logo-chip-thumb {
+  height: 30px;
+  width: 44px;
   object-fit: contain;
-  background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 50% / 12px 12px;
+  background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 50% / 10px 10px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 2px;
+  flex-shrink: 0;
+}
+
+.logo-chip-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.logo-chip-name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+}
+
+.logo-chip-meta {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.logo-chip-del {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 2px 5px;
+  border-radius: 4px;
+  line-height: 1;
+}
+
+.logo-chip-del:hover {
+  background: #fee2e2;
+  color: #b91c1c;
 }
 
 .checkboxes {
@@ -380,6 +447,11 @@ input[type="range"] {
   font-size: 0.75rem;
   color: var(--muted);
   word-break: break-all;
+}
+
+.photo-logo-select {
+  font-size: 0.8rem;
+  padding: 6px 8px;
 }
 
 .photo-actions {
