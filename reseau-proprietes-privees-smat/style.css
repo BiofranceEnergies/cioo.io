@@ -311,7 +311,6 @@ h1 {
     font-weight: 500;
 }
 
-/* Carte Étude de cas (remplace le faux téléphone noir) */
 .mockup-card {
     background: #ffffff;
     border: 1px solid var(--border);
@@ -533,6 +532,48 @@ h1 {
 .sold-specs {
     font-size: 0.84rem;
     color: var(--text-muted);
+}
+
+/* Cartes biens vendus avec photo */
+.sold-card.has-photo {
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.sold-photo-wrap {
+    position: relative;
+    height: 170px;
+    background: #e2e8f0;
+    overflow: hidden;
+}
+
+.sold-photo-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s ease;
+}
+
+.sold-card.has-photo:hover .sold-photo-wrap img {
+    transform: scale(1.04);
+}
+
+.sold-photo-wrap .sold-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+}
+
+.sold-card-body {
+    padding: 16px 18px 18px;
+}
+
+.sold-card-body .sold-type {
+    margin-bottom: 4px;
 }
 
 .sold-footer {
