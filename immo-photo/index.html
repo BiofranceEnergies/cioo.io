@@ -66,25 +66,25 @@
       </div>
 
       <div class="field-group">
-        <h2>2. Filigrane (Logo PNG transparent)</h2>
+        <h2>2. Filigranes (Logos PNG mémorisés)</h2>
         <div class="logo-row">
           <label class="btn btn-secondary file-label">
-            Choisir le logo
+            + Ajouter un logo
             <input type="file" id="logoInput" accept="image/png,image/webp,image/svg+xml" hidden />
           </label>
-          <button id="btnClearLogo" class="btn btn-ghost" type="button" hidden>Retirer</button>
-          <img id="logoPreview" class="logo-preview" alt="Aperçu logo" hidden />
-          <span id="logoStatus" class="hint">Aucun logo chargé</span>
+          <span id="logoStatus" class="hint">Aucun logo mémorisé</span>
         </div>
+
+        <div id="logoList" class="logo-list"></div>
 
         <div class="row">
           <label>
-            Opacité : <strong id="opacityValue">35 %</strong>
-            <input type="range" id="logoOpacity" min="5" max="100" value="35" />
+            Opacité (<span id="activeLogoNameLabel">aucun</span>) : <strong id="opacityValue">35 %</strong>
+            <input type="range" id="logoOpacity" min="5" max="100" value="35" disabled />
           </label>
           <label>
-            Taille : <strong id="sizeValue">35 %</strong>
-            <input type="range" id="logoSize" min="10" max="80" value="35" />
+            Taille (<span id="activeLogoNameLabel2">aucun</span>) : <strong id="sizeValue">35 %</strong>
+            <input type="range" id="logoSize" min="10" max="80" value="35" disabled />
           </label>
         </div>
 
