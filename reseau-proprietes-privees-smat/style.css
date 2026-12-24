@@ -824,26 +824,12 @@ h1 {
     display: grid;
     grid-template-columns: 1.05fr 0.95fr;
     gap: 48px;
-    align-items: start;
+    align-items: stretch;
 }
 
-.contact-info h2 {
-    font-size: clamp(1.9rem, 3vw, 2.5rem);
-    font-weight: 800;
-    line-height: 1.15;
-    color: var(--text);
-    margin-bottom: 12px;
-}
-
-.contact-intro-text {
-    font-size: 1rem;
-    color: var(--text-muted);
-    line-height: 1.6;
-    margin-bottom: 24px;
-}
-
-.contact-intro-text strong {
-    color: var(--primary);
+.contact-info {
+    display: flex;
+    flex-direction: column;
 }
 
 .local-anchor-card {
@@ -852,14 +838,20 @@ h1 {
     border-radius: var(--radius);
     overflow: hidden;
     box-shadow: var(--shadow-md);
+    display: flex;
+    flex-direction: column;
+    flex: 1;
 }
 
 .anchor-image-wrapper {
     position: relative;
-    height: 300px;
+    flex: 1;
+    min-height: 300px;
     background: #e2e8f0;
     overflow: hidden;
 }
+
+
 
 .anchor-photo {
     width: 100%;
