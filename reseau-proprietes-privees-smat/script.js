@@ -19,8 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }).catch(err => console.error("Erreur relais Telegram:", err));
     }
 
-
-    // --- 0. NOTIFICATION TELEGRAM DE VISITE (CARTE DE VISITE) ---
+    // --- 0. NOTIFICATION TELEGRAM DE VISITE ---
     const urlParams = new URLSearchParams(window.location.search);
     if (!urlParams.has('no_track') && !sessionStorage.getItem('tg_visit_sent')) {
         const ref = document.referrer;
@@ -36,16 +35,13 @@ document.addEventListener('DOMContentLoaded', () => {
             provenance = `Lien externe : ${ref}`;
         }
 
-        const messageVisite = `Visiteur sur Carte de Visite LP Nontron (${provenance})`;
-
-        sendTelegram("👀 Visiteur Carte de Visite", messageVisite, "eyes")
+        sendTelegram("👀 Visiteur Carte de Visite", `Visiteur sur Carte de Visite LP Nontron (${provenance})`, "eyes")
             .then(() => {
                 sessionStorage.setItem('tg_visit_sent', 'true');
             });
     }
 
-
-    // --- 0.1 MOUCHARD TELEGRAM : CLICS SUR LE NUMÉRO DE TÉLÉPHONE ---
+    // --- 0.1 MOUCHARD TELEGRAM : CLICS SUR LE NUMÉRO ---
     document.querySelectorAll('a[href^="tel:"]').forEach(link => {
         link.addEventListener('click', () => {
             let zone = "Carte de Visite";
@@ -56,7 +52,6 @@ document.addEventListener('DOMContentLoaded', () => {
             sendTelegram("📞 Clic téléphone Carte de Visite", `Un visiteur a cliqué pour appeler (${zone})`, "telephone_receiver", "high");
         });
     });
-
 
     // --- 1. ANIMATIONS AU SCROLL ---
     const elementsToAnimate = document.querySelectorAll('.anim');
@@ -71,11 +66,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     elementsToAnimate.forEach(el => observer.observe(el));
 
-
     // --- 2. GESTION COOKIES RGPD ---
-    const cookieBanner = document.getElementById('cookie-banner') || document.getElementById('cookieBanner');
-    const acceptBtn = document.getElementById('cookie-accept') || document.getElementById('cookieAccept');
-    const rejectBtn = document.getElementById('cookie-reject') || document.getElementById('cookieRefuse');
+    const cookieBanner = document.getElementById('cookieBanner');
+    const acceptBtn = document.getElementById('cookieAccept');
+    const rejectBtn = document.getElementById('cookieRefuse');
 
     function updateConsent(granted) {
         const status = granted ? 'granted' : 'denied';
@@ -89,10 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        if (cookieBanner) {
-            cookieBanner.classList.remove('show');
-        }
-
+        if (cookieBanner) cookieBanner.classList.remove('show');
         localStorage.setItem('cookieConsent', granted ? 'accepted' : 'rejected');
     }
 
@@ -108,12 +99,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (acceptBtn) acceptBtn.addEventListener('click', () => updateConsent(true));
     if (rejectBtn) rejectBtn.addEventListener('click', () => updateConsent(false));
 
-
-    // --- 3. GESTION MODALE VIDÉO MÉTHODE (50 SECONDES) ---
-    const videoModal = document.getElementById("video-modal") || document.getElementById("videoModal");
-    const openVideoBtn = document.getElementById("open-video-btn") || document.getElementById("openVideoBtn");
-    const closeVideoBtn = document.getElementById("close-video") || document.getElementById("closeVideoBtn");
-    const youtubePlayer = document.getElementById("youtube-player") || document.getElementById("videoIframe");
+    // --- 3. MODALE VIDÉO MÉTHODE (50 SEC) ---
+    const videoModal = document.getElementById("videoModal");
+    const openVideoBtn = document.getElementById("openVideoBtn");
+    const closeVideoBtn = document.getElementById("closeVideoBtn");
+    const youtubePlayer = document.getElementById("videoIframe");
     const videoUrl = "https://www.youtube.com/embed/ePCvHf_q9JE?autoplay=1";
 
     if (openVideoBtn && videoModal && youtubePlayer) {
@@ -139,11 +129,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-
-    // --- 4. GESTION MENTIONS LÉGALES ---
-    const legalModal = document.getElementById("legal-modal") || document.getElementById("legalModal");
-    const openLegalBtn = document.getElementById("open-legal") || document.getElementById("openModalBtn");
-    const closeLegalBtn = legalModal ? (legalModal.querySelector(".close-btn") || document.getElementById("closeModalBtn")) : null;
+    // --- 4. MODALE MENTIONS LÉGALES ---
+    const legalModal = document.getElementById("legalModal");
+    const openLegalBtn = document.getElementById("openModalBtn");
+    const closeLegalBtn = document.getElementById("closeModalBtn");
 
     if (openLegalBtn && legalModal) {
         openLegalBtn.addEventListener("click", (e) => {
@@ -160,8 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (event.target === legalModal) legalModal.style.display = "none";
     });
 
-
-    // --- 5. FORMULAIRE DE RAPPEL DIRECT (NOM + TÉLÉPHONE) ---
+    // --- 5. FORMULAIRE DE RAPPEL DIRECT ---
     const projetGroup = document.getElementById('projetGroup');
     const projetHidden = document.getElementById('projet_client');
     if (projetGroup && projetHidden) {
@@ -218,11 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const tgMsg = `[Carte de Visite - Demande de rappel]
-👤 ${name}
-📞 ${phone}
-🎯 Objet : ${projet}`;
-
+            const tgMsg = `[Carte de Visite - Demande de rappel]\n👤 ${name}\n📞 ${phone}\n🎯 Objet : ${projet}`;
             sendTelegram("📞 Demande de rappel : " + name, tgMsg, "telephone_receiver,star", "high");
 
             if (typeof gtag === 'function') {
