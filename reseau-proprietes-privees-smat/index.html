@@ -11,113 +11,30 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
-    <title>Sylvain Matignon - Vente Immobilière & Estimation en Périgord Vert | Objectif 30 Jours</title>
-    <meta name="description" content="Vendez votre bien immobilier au prix réel du marché à Nontron et en Périgord Vert. Estimation précise, visites vidéo immersives et zéro mandat bloquant.">
+    <title>Sylvain Matignon - Conseiller Immobilier & Estimation en Périgord Vert</title>
+    <meta name="description" content="Vendez votre bien immobilier au juste prix à Nontron et en Périgord Vert. Estimation basée sur les ventes réelles, visites vidéo immersives et zéro mandat bloquant.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <style>
-      /* Styles d'appoint pour les ajouts de conversion */
-      .trust-strip { 
-        background: #f8fafc;
-        border-top: 1px solid #e2e8f0;
-        border-bottom: 1px solid #e2e8f0;
-        padding: 1.25rem 1rem;
-        display: flex;
-        justify-content: center;
-        gap: 2.5rem;
-        flex-wrap: wrap;
-        text-align: center;
-      }
-      .trust-item {
-        display: flex;
-        flex-direction: column;
-      }
-      .trust-item strong {
-        font-size: 1.25rem;
-        color: #1e293b;
-        font-weight: 800;
-      }
-      .trust-item span {
-        font-size: 0.85rem;
-        color: #64748b;
-      }
-      .mobile-sticky-cta {
-        display: none;
-        position: fixed;
-        bottom: 12px;
-        left: 12px;
-        right: 12px;
-        z-index: 999;
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25);
-      }
-      .simulator-promo-box {
-        background: rgba(56, 189, 248, 0.08);
-        border: 1px solid rgba(56, 189, 248, 0.3);
-        border-radius: 14px;
-        padding: 16px;
-        text-align: left;
-        margin-top: 4px;
-      }
-      .simulator-promo-tag {
-        display: inline-block;
-        font-size: 0.7rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.6px;
-        color: #38bdf8;
-        margin-bottom: 4px;
-      }
-      .simulator-promo-box h4 {
-        font-size: 1rem;
-        font-weight: 700;
-        color: #ffffff;
-        margin: 0 0 6px 0;
-      }
-      .simulator-promo-box p {
-        font-size: 0.82rem;
-        color: #cbd5e1;
-        line-height: 1.45;
-        margin: 0 0 12px 0;
-      }
-      .btn-observatoire {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        padding: 12px 16px;
-        border-radius: 8px;
-        background: rgba(56, 189, 248, 0.16);
-        border: 1px solid rgba(56, 189, 248, 0.45);
-        color: #ffffff;
-        font-weight: 700;
-        font-size: 0.9rem;
-        text-decoration: none;
-        transition: all 0.25s ease;
-      }
-      .btn-observatoire:hover {
-        background: #38bdf8;
-        color: #0a1128;
-        transform: translateY(-2px);
-      }
-      @media (max-width: 768px) {
-        .mobile-sticky-cta {
-          display: block;
-        }
-      }
-    </style>
 </head>
 <body>
 
     <!-- 1. NAVIGATION -->
     <header class="navbar">
-        <div class="logo">
-            <img src="https://raw.githubusercontent.com/BiofranceEnergies/cioo.io/8f5cefbf6f21dafb8dd5ef5041fd596fa8550ca7/reseau-proprietes-privees-smat/pp_logo_quadri_seul%20propriete%20blanc.png" alt="Propriétés Privées">
+        <div class="navbar-inner">
+            <a href="#" class="logo" aria-label="Propriétés Privées - Sylvain Matignon">
+                <img src="https://raw.githubusercontent.com/BiofranceEnergies/cioo.io/8f5cefbf6f21dafb8dd5ef5041fd596fa8550ca7/reseau-proprietes-privees-smat/pp_logo_quadri_seul%20propriete%20blanc.png" alt="Propriétés Privées" class="logo-img">
+            </a>
+            <div class="nav-right">
+                <a href="#biens-vendus" class="nav-link">Biens vendus</a>
+                <a href="#avis" class="nav-link">Avis clients</a>
+                <a href="#contact" class="nav-link">Estimation</a>
+                <a href="tel:0648893480" class="nav-phone-btn">
+                    <span class="phone-icon">📞</span> 06 48 89 34 80
+                </a>
+            </div>
         </div>
-        <a href="tel:0648893480" class="nav-phone-btn">
-            <span class="phone-icon">📞</span> 06 48 89 34 80
-        </a>
     </header>
 
     <!-- 2. HERO SECTION -->
@@ -129,310 +46,343 @@
                         <img src="https://raw.githubusercontent.com/BiofranceEnergies/cioo.io/80493763b193dd079c87624e07274217faab9381/reseau-proprietes-privees-smat/photo%20de%20moi.webp" alt="Sylvain Matignon" class="agent-avatar">
                         <div class="agent-info">
                             <span class="agent-name">Sylvain Matignon</span>
-                            <span class="agent-role">Votre conseiller dédié en Périgord Vert</span>
+                            <span class="agent-role">Conseiller dédié · Nontron & Périgord Vert</span>
                         </div>
                     </div>
-                    <div class="badge">
-                        Propriétés Privées — Adhérent <img src="https://raw.githubusercontent.com/BiofranceEnergies/cioo.io/1afdc48e2287b870b2cfa19ad009851d0e35f501/reseau-proprietes-privees-smat/pp_logo_FNAIM.webp" alt="FNAIM" class="badge-fnaim-icon">
+                    <div class="badge-fnaim">
+                        Adhérent <img src="https://raw.githubusercontent.com/BiofranceEnergies/cioo.io/1afdc48e2287b870b2cfa19ad009851d0e35f501/reseau-proprietes-privees-smat/pp_logo_FNAIM.webp" alt="FNAIM" class="badge-fnaim-icon">
                     </div>
-                </div>
-                
-                <div class="hero-eyebrow anim" style="display: inline-flex; align-items: center; gap: 8px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); padding: 6px 14px; border-radius: 50px; margin-bottom: 14px;">
-                    <span style="width: 8px; height: 8px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 8px #38bdf8; display: inline-block;"></span>
-                    <span style="color: #38bdf8; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.8px; text-transform: uppercase;">Estimation Précise & Stratégie de Vente</span>
                 </div>
 
                 <h1 class="anim delay-1">
-                    Vendre en Périgord Vert :<br>
-                    <span class="highlight">Objectif une offre en 30 jours</span>
+                    Vendez au juste prix<br>
+                    en <span class="highlight">Périgord Vert.</span>
                 </h1>
 
                 <p class="hero-subtitle anim delay-2">
-                    Vous souhaitez estimer votre bien, vendre au juste prix ou relancer une vente au point mort ? À <strong>Nontron, Thiviers et dans tout le Périgord Vert</strong>, j'associe une <strong>estimation calée sur les ventes réelles</strong> et des <strong>visites vidéo immersives</strong> pour sélectionner les acheteurs sérieux, <strong>sans mandat d'exclusivité bloquant</strong>.
+                    Estimation calée sur les <strong>ventes notariées réelles</strong>, <strong>visites vidéo immersives</strong> et accompagnement de terrain à <strong>Nontron, Thiviers et alentours</strong> — sans mandat d'exclusivité bloquant.
                 </p>
 
                 <div class="hero-ctas anim delay-3">
-                    <a href="#contact" class="btn btn-primary btn-glow">Être rappelé ou estimer mon bien →</a>
-                    <button class="btn btn-secondary" id="openVideoBtn">▶ Voir la méthode vidéo (50 sec)</button>
+                    <a href="#contact" class="btn btn-primary">Être rappelé ou estimer mon bien →</a>
+                    <button type="button" class="btn btn-secondary" id="openVideoBtn">▶ Voir la méthode (50 sec)</button>
+                </div>
+
+                <div class="hero-meta-note anim delay-3">
+                    <span>✓ 0 € d'avance</span>
+                    <span>✓ Visites qualifiées par vidéo</span>
+                    <span>✓ Réponse sous 24h</span>
                 </div>
             </div>
 
             <div class="hero-visual-col anim delay-4">
-                <div class="mockup-wrapper">
-                    <div class="phone-frame">
-                        <div class="phone-screen-immo">
-                            <div class="phone-immo-header">
-                                <iframe 
-                                    class="header-bg-video" 
-                                    loading="lazy"
-                                    src="https://www.youtube-nocookie.com/embed/6qBuLptOV04?autoplay=1&mute=1&loop=1&playlist=6qBuLptOV04&controls=0&showinfo=0&rel=0&modestbranding=1" 
-                                    title="Visite immersive en vidéo" 
-                                    frameborder="0" 
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-                                    allowfullscreen>
-                                </iframe>
-                                <span class="immo-status-tag" style="background: #10b981; color: white;">OFFRE EN 20 JOURS</span>
-                            </div>
-                            <div class="phone-immo-body">
-                                <div>
-                                    <div class="case-study-title">Étude de Cas : Nontron</div>
-                                    <div class="case-study-metric">Offre au prix dès la 1ère visite</div>
-                                    <div class="case-study-desc">Grâce au filtrage vidéo immersif, seuls des acheteurs finançables et séduits par les volumes ont visité.</div>
-                                </div>
-                                
-                                <div class="immo-marketing-card">
-                                    <h5>Impact pour le Vendeur :</h5>
-                                    <ul>
-                                        <li>🎬 Visite vidéo 100% immersive</li>
-                                        <li>🎯 Zéro curieux du dimanche chez vous</li>
-                                        <li>📊 Positionné sur les ventes notariées réelles</li>
-                                        <li>🔒 Liberté totale, sans mandat bloquant</li>
-                                    </ul>
-                                </div>
-                            </div>
+                <div class="mockup-card">
+                    <div class="mockup-video-box">
+                        <iframe 
+                            class="header-bg-video" 
+                            loading="lazy"
+                            src="https://www.youtube-nocookie.com/embed/6qBuLptOV04?autoplay=1&mute=1&loop=1&playlist=6qBuLptOV04&controls=0&showinfo=0&rel=0&modestbranding=1" 
+                            title="Visite immersive en vidéo" 
+                            frameborder="0" 
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                            allowfullscreen>
+                        </iframe>
+                        <span class="immo-status-tag">VENDU · OFFRE EN 20 JOURS</span>
+                    </div>
+                    <div class="mockup-card-body">
+                        <div class="case-study-label">Étude de cas · Nontron (24300)</div>
+                        <div class="case-study-metric">Offre au prix dès la 1ère visite</div>
+                        <p class="case-study-desc">Grâce au filtrage vidéo immersif, seuls des acheteurs finançables et déjà projetés dans les volumes se sont déplacés.</p>
+                        <div class="case-study-pills">
+                            <span>Vidéo immersive</span>
+                            <span>Zéro curieux</span>
+                            <span>Prix juste</span>
                         </div>
                     </div>
-                    <div class="glow-effect"></div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- BANDEAU DE RÉASSURANCE / CHIFFRES CLÉS -->
+    <!-- BANDEAU DE RÉASSURANCE -->
     <div class="trust-strip">
-        <div class="trust-item">
-            <strong>100 %</strong>
-            <span>Visites qualifiées par vidéo</span>
-        </div>
-        <div class="trust-item">
-            <strong>0 €</strong>
-            <span>Frais engagés avant la vente</span>
-        </div>
-        <div class="trust-item">
-            <strong>Liberté totale</strong>
-            <span>Zéro mandat d'exclusivité bloquant</span>
-        </div>
-        <div class="trust-item">
-            <strong>Périgord Vert</strong>
-            <span>Expertise locale de proximité</span>
+        <div class="trust-inner">
+            <div class="trust-item">
+                <strong>5/5 ★</strong>
+                <span>Avis clients vérifiés Google</span>
+            </div>
+            <div class="trust-item">
+                <strong>100 %</strong>
+                <span>Visites qualifiées par vidéo</span>
+            </div>
+            <div class="trust-item">
+                <strong>0 €</strong>
+                <span>Frais engagés avant la vente</span>
+            </div>
+            <div class="trust-item">
+                <strong>Liberté totale</strong>
+                <span>Sans mandat d'exclusivité bloquant</span>
+            </div>
         </div>
     </div>
 
-    <!-- 3. SECTION COMPARAISON -->
-    <section class="comparison-section">
-        <h2 class="section-title anim">Qu'on le veuille ou non, <span class="highlight">le marché a changé.</span></h2>
-        <p class="section-subtitle anim delay-1">
-            En Périgord Vert, une simple annonce avec photo ne suffit plus. Si le prix est déconnecté du marché réel ou les volumes mal perçus, c'est l'échec garanti.<br>Voici comment nous changeons d'approche :
-        </p>
+    <!-- 3. SECTION PREUVE TERRAIN / BIENS VENDUS -->
+    <section class="sold-section" id="biens-vendus">
+        <div class="section-container">
+            <div class="section-header anim">
+                <span class="section-kicker">Résultats locaux</span>
+                <h2 class="section-title">Quelques biens vendus récemment</h2>
+                <p class="section-subtitle">
+                    Des maisons vendues autour de Nontron, Saint-Martial-de-Valette, Abjat-sur-Bandiat et Lanouaille grâce à une estimation réaliste et une mise en valeur vidéo.
+                </p>
+            </div>
 
-        <div class="vs-container anim delay-2">
-            <div class="vs-card">
-                <div class="vs-card-header">
-                    <h3>📁 La Diffusion Traditionnelle</h3>
+            <div class="sold-grid anim delay-1">
+                <div class="sold-card">
+                    <div class="sold-card-top">
+                        <span class="sold-badge">VENDU</span>
+                        <span class="sold-type">Maison</span>
+                    </div>
+                    <div class="sold-city">📍 Nontron (24300)</div>
+                    <div class="sold-specs">107 m² · 4 pièces · 3 chambres</div>
                 </div>
-                <div class="vs-card-body">
+                <div class="sold-card">
+                    <div class="sold-card-top">
+                        <span class="sold-badge">VENDU</span>
+                        <span class="sold-type">Maison</span>
+                    </div>
+                    <div class="sold-city">📍 Saint-Martial-de-Valette (24300)</div>
+                    <div class="sold-specs">78 m² · 3 pièces · 2 chambres</div>
+                </div>
+                <div class="sold-card">
+                    <div class="sold-card-top">
+                        <span class="sold-badge">VENDU</span>
+                        <span class="sold-type">Maison</span>
+                    </div>
+                    <div class="sold-city">📍 Abjat-sur-Bandiat (24300)</div>
+                    <div class="sold-specs">133 m² · 6 pièces · 4 chambres</div>
+                </div>
+                <div class="sold-card">
+                    <div class="sold-card-top">
+                        <span class="sold-badge">VENDU</span>
+                        <span class="sold-type">Maison</span>
+                    </div>
+                    <div class="sold-city">📍 Nontron (24300)</div>
+                    <div class="sold-specs">100 m² · 4 pièces · 3 chambres</div>
+                </div>
+                <div class="sold-card">
+                    <div class="sold-card-top">
+                        <span class="sold-badge">VENDU</span>
+                        <span class="sold-type">Maison</span>
+                    </div>
+                    <div class="sold-city">📍 Lanouaille (24270)</div>
+                    <div class="sold-specs">65 m² · 3 pièces · 2 chambres</div>
+                </div>
+            </div>
+
+            <div class="sold-footer anim delay-2">
+                <a href="http://www.proprietes-privees.com/negociateur/sylvain.matignon" target="_blank" rel="noopener" class="btn btn-outline">
+                    Voir tous mes biens à la vente et vendus sur Propriétés-Privées →
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. SECTION MÉTHODE (COMPARAISON ÉPURÉE) -->
+    <section class="comparison-section">
+        <div class="section-container">
+            <div class="section-header anim">
+                <span class="section-kicker">Méthode de travail</span>
+                <h2 class="section-title">Une approche <span class="highlight">simple et factuelle</span></h2>
+                <p class="section-subtitle">
+                    En Périgord Vert, une simple annonce avec quelques photos ne suffit plus. Voici ce qui change concrètement quand vous me confiez votre projet.
+                </p>
+            </div>
+
+            <div class="vs-container anim delay-1">
+                <div class="vs-card">
+                    <div class="vs-card-header">
+                        <span class="vs-label muted">Approche classique</span>
+                        <h3>La diffusion traditionnelle</h3>
+                    </div>
                     <ul class="vs-list">
                         <li>
-                            <span class="bullet">•</span>
-                            <p><strong>Prix au doigt mouillé :</strong> Une surévaluation flatteuse pour décrocher le mandat, qui grille votre bien sur le marché pendant des mois.</p>
+                            <span class="bullet muted-bullet">✕</span>
+                            <p><strong>Estimation flatteuse :</strong> Un prix surévalué pour décrocher le mandat, qui finit par figer le bien pendant des mois.</p>
                         </li>
                         <li>
-                            <span class="bullet">•</span>
-                            <p><strong>Photos à plat :</strong> Les acquéreurs ne perçoivent pas les volumes réels et visitent à l'aveugle avec des attentes faussées.</p>
+                            <span class="bullet muted-bullet">✕</span>
+                            <p><strong>Photos figées :</strong> Les acquéreurs ne perçoivent pas les volumes et visitent avec des attentes décalées.</p>
                         </li>
                         <li>
-                            <span class="bullet">•</span>
-                            <p><strong>Mandats rigides :</strong> Des contrats d'exclusivité contraignants qui bloquent votre bien si les résultats tardent.</p>
+                            <span class="bullet muted-bullet">✕</span>
+                            <p><strong>Mandats rigides :</strong> Des contrats d'exclusivité longs qui bloquent votre marge de manœuvre.</p>
                         </li>
                     </ul>
                     <div class="vs-footer-badge warning">
-                        ⚠️ Le défilé de curieux & de visites décevantes
+                        Beaucoup de visites, peu d'offres concrètes
                     </div>
                 </div>
-            </div>
 
-            <div class="vs-card active-strategy">
-                <div class="vs-card-header">
-                    <h3>🚀 Notre Démarche Vendeur (Prix Juste + Vidéo)</h3>
-                </div>
-                <div class="vs-card-body">
-                    <ul class="vs-list-flyer">
-                        <li class="flyer-item">
-                            <div class="icon-badge">
-                                <span style="font-size: 1.6rem;">📊</span>
-                            </div>
-                            <div class="flyer-text">
-                                <h4>Estimation au Prix Réel du Marché</h4>
-                                <p>Analyse concrète des biens vendus récemment autour de chez vous. Zéro spéculation : le positionnement exact qui attire les acheteurs sérieux et finançables.</p>
-                            </div>
+                <div class="vs-card active-strategy">
+                    <div class="vs-card-header">
+                        <span class="vs-label primary">Ma méthode</span>
+                        <h3>Prix juste + Visite vidéo immersive</h3>
+                    </div>
+                    <ul class="vs-list">
+                        <li>
+                            <span class="bullet primary-bullet">✓</span>
+                            <p><strong>Estimation sur ventes réelles :</strong> Positionnement appuyé sur les transactions notariées récentes autour de chez vous.</p>
                         </li>
-                        <li class="flyer-item">
-                            <div class="icon-badge">
-                                <span style="font-size: 1.6rem;">🎬</span>
-                            </div>
-                            <div class="flyer-text">
-                                <h4>Visite Vidéo Immersive</h4>
-                                <p>L'acheteur valide les volumes et l'environnement à distance : <strong>quand il pousse votre porte, il a déjà validé votre maison</strong>.</p>
-                            </div>
+                        <li>
+                            <span class="bullet primary-bullet">✓</span>
+                            <p><strong>Visite vidéo immersive :</strong> L'acheteur découvre les volumes et l'environnement à distance. <strong>Quand il vient, il est déjà convaincu.</strong></p>
                         </li>
-                        <li class="flyer-item">
-                            <div class="icon-badge">
-                                <span style="font-size: 1.6rem;">🔓</span>
-                            </div>
-                            <div class="flyer-text">
-                                <h4>Liberté & Zéro Contrainte</h4>
-                                <p>Pas de contrat d'exclusivité bloquant. Une méthode transparente et collaborative au service de votre vente.</p>
-                            </div>
+                        <li>
+                            <span class="bullet primary-bullet">✓</span>
+                            <p><strong>Liberté totale :</strong> Pas de mandat d'exclusivité bloquant, un suivi clair et direct jusqu'à la signature.</p>
                         </li>
                     </ul>
                     <div class="vs-footer-badge success">
-                        🎯 Objectif : Déclencher une offre en 30 jours
+                        Des acheteurs sérieux et une vente maîtrisée
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- 4. SECTION AVIS CLIENTS -->
-    <section class="reviews-section">
-        <h3 class="reviews-title anim">Ils ont testé l'approche sur le terrain</h3>
-        <div class="reviews-grid">
-
-            <!-- 1. Patrick Penchaud -->
-            <div class="review-card anim delay-1">
-                <div class="review-header">
-                    <div class="review-avatar avatar-vendeur">P</div>
-                    <div class="review-meta">
-                        <div class="review-name">patrick penchaud</div>
-                        <div class="review-role">Local Guide · 71 avis</div>
-                    </div>
-                    <div class="review-stars">★★★★★</div>
-                </div>
-                <p class="review-body">
-                    « Un agent immobilier consciencieux et vraiment professionnel.<br>
-                    Certains agents immobiliers font des photos, lui il fait une vidéo qui est vraiment plus proche de la réalité.<br>
-                    Une vidéo de qualité .<br>
-                    Cela nous a permis de vendre notre maison à 6 jours .<br>
-                    Vraiment impressionnant , je conseille fortement cet agent immobilier qui fait un boulot énorme à tout point de vue relationnel.<br>
-                    Je conseille vraiment rarement des personne , mais lui je peux car il aime son boulot et les personnes 👍 »
-                </p>
-                <div class="review-badge-verified">Avis vérifié Google</div>
+    <!-- 5. SECTION AVIS CLIENTS -->
+    <section class="reviews-section" id="avis">
+        <div class="section-container">
+            <div class="section-header anim">
+                <span class="section-kicker">Témoignages</span>
+                <h2 class="section-title">Ils ont testé l'approche sur le terrain</h2>
             </div>
 
-            <!-- 2. Maryse Martin -->
-            <div class="review-card anim delay-2">
-                <div class="review-header">
-                    <div class="review-avatar avatar-vendeur">M</div>
-                    <div class="review-meta">
-                        <div class="review-name">Maryse Martin</div>
-                        <div class="review-role">Local Guide · 31 avis · 4 photos</div>
+            <div class="reviews-grid">
+                <div class="review-card anim delay-1">
+                    <div class="review-header">
+                        <div class="review-avatar avatar-vendeur">P</div>
+                        <div class="review-meta">
+                            <div class="review-name">patrick penchaud</div>
+                            <div class="review-role">Local Guide · 71 avis</div>
+                        </div>
+                        <div class="review-stars">★★★★★</div>
                     </div>
-                    <div class="review-stars">★★★★★</div>
+                    <p class="review-body">
+                        « Un agent immobilier consciencieux et vraiment professionnel. Certains agents immobiliers font des photos, lui il fait une vidéo qui est vraiment plus proche de la réalité. Une vidéo de qualité. Cela nous a permis de vendre notre maison à 6 jours. Vraiment impressionnant, je conseille fortement. »
+                    </p>
+                    <div class="review-badge-verified">Avis vérifié Google</div>
                 </div>
-                <p class="review-body">
-                    « Très bon agent immobilier très professionnel et a l écoute sa vidéo du bien est très belle ma maison vendu dès la première visite super je recommande »
-                </p>
-                <div class="review-badge-verified">Avis vérifié Google</div>
-            </div>
 
-            <!-- 3. Catherine Dupinet -->
-            <div class="review-card anim delay-3">
-                <div class="review-header">
-                    <div class="review-avatar avatar-buyer">C</div>
-                    <div class="review-meta">
-                        <div class="review-name">catherine DUPINET</div>
-                        <div class="review-role">Acquéreuse</div>
+                <div class="review-card anim delay-2">
+                    <div class="review-header">
+                        <div class="review-avatar avatar-vendeur">M</div>
+                        <div class="review-meta">
+                            <div class="review-name">Maryse Martin</div>
+                            <div class="review-role">Local Guide · 31 avis</div>
+                        </div>
+                        <div class="review-stars">★★★★★</div>
                     </div>
-                    <div class="review-stars">★★★★★</div>
+                    <p class="review-body">
+                        « Très bon agent immobilier très professionnel et à l'écoute. Sa vidéo du bien est très belle, ma maison vendue dès la première visite, super je recommande. »
+                    </p>
+                    <div class="review-badge-verified">Avis vérifié Google</div>
                 </div>
-                <p class="review-body">
-                    « Un grand merci à Sylvain Matignon pour son accompagnement de mon projet immobilier que j'ai pu trouver en un temps record surtout grâce à la vidéo qui m'a permis de visiter et de me projeter rapidement.<br>
-                    C'est une personne sympathique, agréable et très réactif,que je recommande sans hésiter. »
-                </p>
-                <div class="review-badge-verified">Avis vérifié Google</div>
-            </div>
 
-            <!-- 4. Thierry Beyli -->
-            <div class="review-card anim delay-4">
-                <div class="review-header">
-                    <div class="review-avatar avatar-vendeur">T</div>
-                    <div class="review-meta">
-                        <div class="review-name">Thierry Beyli</div>
-                        <div class="review-role">Propriétaire Vendeur</div>
+                <div class="review-card anim delay-3">
+                    <div class="review-header">
+                        <div class="review-avatar avatar-buyer">C</div>
+                        <div class="review-meta">
+                            <div class="review-name">catherine DUPINET</div>
+                            <div class="review-role">Acquéreuse</div>
+                        </div>
+                        <div class="review-stars">★★★★★</div>
                     </div>
-                    <div class="review-stars">★★★★★</div>
+                    <p class="review-body">
+                        « Un grand merci à Sylvain Matignon pour son accompagnement de mon projet immobilier que j'ai pu trouver en un temps record surtout grâce à la vidéo qui m'a permis de visiter et de me projeter rapidement. Personne sympathique, agréable et très réactive. »
+                    </p>
+                    <div class="review-badge-verified">Avis vérifié Google</div>
                 </div>
-                <p class="review-body">
-                    « Un agent immobilier vraiment présent et à l'écoute de ses vendeurs. Il est attentionné, de très bons conseils et surtout très investi dans son travail [...] Une personne sérieuse, impliquée et de confiance. »
-                </p>
-                <div class="review-badge-verified">Avis vérifié Google</div>
-            </div>
 
-            <!-- 5. Z1 (Local Guide) -->
-            <div class="review-card anim delay-5">
-                <div class="review-header">
-                    <div class="review-avatar avatar-buyer">Z</div>
-                    <div class="review-meta">
-                        <div class="review-name">Z1 (Local Guide)</div>
-                        <div class="review-role">Acquéreur en Dordogne</div>
+                <div class="review-card anim delay-4">
+                    <div class="review-header">
+                        <div class="review-avatar avatar-vendeur">T</div>
+                        <div class="review-meta">
+                            <div class="review-name">Thierry Beyli</div>
+                            <div class="review-role">Propriétaire Vendeur</div>
+                        </div>
+                        <div class="review-stars">★★★★★</div>
                     </div>
-                    <div class="review-stars">★★★★★</div>
+                    <p class="review-body">
+                        « Un agent immobilier vraiment présent et à l'écoute de ses vendeurs. Il est attentionné, de très bons conseils et surtout très investi dans son travail [...] Une personne sérieuse, impliquée et de confiance. »
+                    </p>
+                    <div class="review-badge-verified">Avis vérifié Google</div>
                 </div>
-                <p class="review-body">
-                    « Achat d'une maison en Dordogne, super accompagnement. <strong>Et la vidéo immersive est un vrai plus.</strong> Je recommande. »
-                </p>
-                <div class="review-badge-verified">Avis vérifié Google</div>
-            </div>
 
-            <!-- 6. Marie-Aline BARET -->
-            <div class="review-card anim delay-5">
-                <div class="review-header">
-                    <div class="review-avatar avatar-buyer" style="background: #0284c7;">M</div>
-                    <div class="review-meta">
-                        <div class="review-name">Marie-Aline BARET</div>
-                        <div class="review-role">Avis Google</div>
+                <div class="review-card anim delay-5">
+                    <div class="review-header">
+                        <div class="review-avatar avatar-buyer">Z</div>
+                        <div class="review-meta">
+                            <div class="review-name">Z1 (Local Guide)</div>
+                            <div class="review-role">Acquéreur en Dordogne</div>
+                        </div>
+                        <div class="review-stars">★★★★★</div>
                     </div>
-                    <div class="review-stars">★★★★★</div>
+                    <p class="review-body">
+                        « Achat d'une maison en Dordogne, super accompagnement. <strong>Et la vidéo immersive est un vrai plus.</strong> Je recommande. »
+                    </p>
+                    <div class="review-badge-verified">Avis vérifié Google</div>
                 </div>
-                <p class="review-body">
-                    « Conseiller très moderne, ses annonces sont super bien positionnées sur le net, avec des photos de grande qualité. Je recommande à 100%. »
-                </p>
-                <div class="review-badge-verified">Avis vérifié Google</div>
-            </div>
 
+                <div class="review-card anim delay-5">
+                    <div class="review-header">
+                        <div class="review-avatar avatar-sky">M</div>
+                        <div class="review-meta">
+                            <div class="review-name">Marie-Aline BARET</div>
+                            <div class="review-role">Avis Google</div>
+                        </div>
+                        <div class="review-stars">★★★★★</div>
+                    </div>
+                    <p class="review-body">
+                        « Conseiller très moderne, ses annonces sont super bien positionnées sur le net, avec des photos de grande qualité. Je recommande à 100%. »
+                    </p>
+                    <div class="review-badge-verified">Avis vérifié Google</div>
+                </div>
+            </div>
         </div>
     </section>
 
-    <!-- 5. SECTION CONTACT & OUTIL ESTIMATION -->
+    <!-- 6. SECTION CONTACT & OUTIL ESTIMATION -->
     <section class="contact-section" id="contact">
         <div class="contact-wrapper">
             <div class="contact-info anim delay-1">
-                <h2>L'Immobilier d'ici,<br><span class="highlight">la Visibilité d'ailleurs.</span></h2>
-                
+                <span class="section-kicker">Contact direct</span>
+                <h2>L'immobilier d'ici,<br><span class="highlight">la visibilité d'ailleurs.</span></h2>
                 <p class="contact-intro-text">
-                    Conseiller de proximité affilié <strong>Propriétés Privées</strong>, j'associe la puissance d'un réseau national à un engagement 100% terrain en Périgord Vert.
+                    Conseiller indépendant affilié <strong>Propriétés Privées</strong>, j'associe la diffusion d'un réseau national à un accompagnement 100 % terrain en Périgord Vert.
                 </p>
-                
+
                 <div class="local-anchor-card">
                     <div class="anchor-image-wrapper">
                         <img src="https://raw.githubusercontent.com/BiofranceEnergies/cioo.io/2e4d623362f1700aab8cce55b6317f744bb36d48/reseau-proprietes-privees-smat/moi%20nontron%202.webp" alt="Sylvain Matignon à Nontron" class="anchor-photo" loading="lazy">
                         <img class="anchor-direct-logo" src="https://raw.githubusercontent.com/BiofranceEnergies/cioo.io/8f5cefbf6f21dafb8dd5ef5041fd596fa8550ca7/reseau-proprietes-privees-smat/pp_logo_quadri_seul%20propriete%20blanc.png" alt="Propriétés Privées">
                     </div>
                     <div class="anchor-content">
-                        <div class="anchor-lead">
+                        <p class="anchor-lead">
                             « J'estime votre bien au prix réel du marché, je réalise la visite vidéo immersive et je vous accompagne personnellement jusqu'à l'acte authentique. »
-                        </div>
-                        <div class="anchor-contact-strip" style="border-top: 1px solid rgba(255, 255, 255, 0.15);">
-                            <a href="tel:0648893480" class="strip-item" style="color: #f1f5f9;">
+                        </p>
+                        <div class="anchor-contact-strip">
+                            <a href="tel:0648893480" class="strip-item">
                                 <span class="icon">📞</span> 06 48 89 34 80
                             </a>
-                            <a href="mailto:s.matignon@proprietes-privees.com" class="strip-item" style="color: #f1f5f9;">
+                            <a href="mailto:s.matignon@proprietes-privees.com" class="strip-item">
                                 <span class="icon">📧</span> s.matignon@proprietes-privees.com
                             </a>
-                            <div class="strip-item" style="color: #f1f5f9;">
+                            <div class="strip-item">
                                 <span class="icon">📍</span> Nontron & Périgord Vert
                             </div>
-                            <a href="http://www.proprietes-privees.com/negociateur/sylvain.matignon" target="_blank" rel="noopener" class="strip-item strip-link" style="color: #38bdf8; text-decoration: underline;">
+                            <a href="http://www.proprietes-privees.com/negociateur/sylvain.matignon" target="_blank" rel="noopener" class="strip-item strip-link">
                                 <span class="icon">🔗</span> Fiche officielle Propriétés Privées
                             </a>
                         </div>
@@ -442,14 +392,13 @@
 
             <div class="contact-form-col anim delay-2">
                 <div class="form-wrapper-card">
-                    <div class="form-badge">Contact Direct • Nontron & Périgord Vert</div>
+                    <div class="form-badge">Sans engagement · Réponse sous 24h</div>
                     <h3>Vous souhaitez être rappelé ?</h3>
-                    <p class="form-subtext">Laissez simplement votre nom et votre téléphone : je vous rappelle personnellement pour échanger sur votre projet, sans engagement.</p>
+                    <p class="form-subtext">Laissez votre nom et votre téléphone : je vous rappelle personnellement pour faire le point sur votre projet.</p>
 
-                    <!-- FORMULAIRE SIMPLE DE RAPPEL -->
                     <div id="callback-form-box">
                         <div class="form-group">
-                            <label>Votre projet <span style="font-weight: 400; color: #94a3b8;">(optionnel)</span></label>
+                            <label>Votre projet <span class="label-optional">(optionnel)</span></label>
                             <div class="pill-group" id="projetGroup">
                                 <button type="button" class="pill-btn selected" data-value="Vendre un bien">Vendre un bien</button>
                                 <button type="button" class="pill-btn" data-value="Faire estimer">Faire estimer</button>
@@ -467,53 +416,49 @@
                             <input type="tel" id="callback_phone" placeholder="06 00 00 00 00" required>
                         </div>
 
-                        <button type="button" id="btn-submit-callback" class="btn btn-primary full-width btn-glow">
+                        <button type="button" id="btn-submit-callback" class="btn btn-primary full-width">
                             Être rappelé gratuitement →
                         </button>
                     </div>
 
-                    <!-- CONFIRMATION APRÈS ENVOI -->
-                    <div id="callback-success-box" style="display: none; text-align: center; padding: 14px 10px;">
+                    <div id="callback-success-box" style="display: none; text-align: center; padding: 18px 10px;">
                         <div class="result-check-icon">✓</div>
-                        <h4 style="color: #ffffff; font-size: 1.2rem; margin-bottom: 6px;">Demande bien reçue !</h4>
-                        <p style="font-size: 0.88rem; color: #cbd5e1; line-height: 1.5; margin-bottom: 12px;">
-                            Merci <strong id="callback-confirm-name" style="color: #ffffff;"></strong>, Sylvain Matignon a été prévenu et vous rappelle très rapidement au <strong id="callback-confirm-phone" style="color: #38bdf8;"></strong>.
+                        <h4 class="success-title">Demande bien reçue !</h4>
+                        <p class="success-desc">
+                            Merci <strong id="callback-confirm-name"></strong>, Sylvain Matignon a été prévenu et vous rappelle très rapidement au <strong id="callback-confirm-phone" class="phone-highlight"></strong>.
                         </p>
-                        <button type="button" id="btn-reset-callback" class="btn btn-secondary full-width" style="font-size: 0.85rem; padding: 10px 14px;">
+                        <button type="button" id="btn-reset-callback" class="btn btn-secondary full-width">
                             Envoyer une autre demande
                         </button>
                     </div>
 
-                    <div class="booking-separator">
-                        <span>ou</span>
-                    </div>
+                    <div class="booking-separator"><span>ou</span></div>
 
-                    <!-- PROPOSITION DE L'OUTIL D'ESTIMATION EN LIGNE -->
                     <div class="simulator-promo-box">
-                        <span class="simulator-promo-tag">📊 Outil en libre accès • 2026</span>
-                        <h4>Vous préférez tester d'abord une fourchette en ligne ?</h4>
-                        <p>Accédez à notre <strong>Observatoire Immo Périgord Vert</strong> pour comparer votre maison aux plus de 200 biens en vente autour de Nontron (DPE, surface, terrain).</p>
+                        <span class="simulator-promo-tag">Outil en libre accès · 2026</span>
+                        <h4>Tester d'abord une fourchette en ligne</h4>
+                        <p>Comparez votre maison aux plus de 200 biens analysés autour de Nontron sur notre Observatoire Immo Périgord Vert.</p>
                         <a href="https://cioo.io/estimation-immo-perigord-vert/" id="btn-go-observatoire" class="btn-observatoire">
-                            Accéder au simulateur d'estimation en ligne →
+                            Ouvrir le simulateur d'estimation →
                         </a>
                     </div>
 
                     <div class="booking-guarantee">
-                        🔒 Confidentialité totale • Zéro démarchage agressif • Réponse sous 24h
+                        🔒 Confidentialité totale · Zéro démarchage agressif
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- BOUTON D'APPEL FLOTTANT SUR MOBILE -->
+    <!-- BOUTON D'APPEL FLOTTANT MOBILE -->
     <div class="mobile-sticky-cta">
-        <a href="tel:0648893480" class="btn btn-primary full-width" style="padding: 0.85rem 1rem; font-size: 1rem; display: flex; align-items: center; justify-content: center; gap: 8px;">
-            <span>📞</span> Appeler Sylvain (Conseil gratuit)
+        <a href="tel:0648893480" class="btn btn-primary full-width">
+            <span>📞</span> Appeler Sylvain (06 48 89 34 80)
         </a>
     </div>
 
-    <!-- 6. PIED DE PAGE -->
+    <!-- 7. PIED DE PAGE -->
     <footer class="main-footer">
         <div class="footer-youtube-link">
             <a href="https://www.youtube.com/@Sylvain-Proprietes-privees/featured" target="_blank" rel="noopener noreferrer">
@@ -521,14 +466,14 @@
                     <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z" fill="#FF0000"/>
                     <path d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="#FFFFFF"/>
                 </svg>
-                <span>Découvrir mes visites en vidéo sur ma chaîne YouTube</span>
+                <span>Découvrir mes visites en vidéo sur YouTube</span>
             </a>
         </div>
         <p>© 2026 Propriétés Privées — Sylvain Matignon. Tous droits réservés.<br>
-        Réseau National Immobilier sur Internet adhérent FNAIM — <a href="#" id="openModalBtn" style="color: #888; text-decoration: underline;">Mentions Légales & RC Pro</a></p>
+        Réseau National Immobilier sur Internet adhérent FNAIM — <a href="#" id="openModalBtn" class="footer-legal-link">Mentions Légales & RC Pro</a></p>
     </footer>
 
-    <!-- 7. MODALE MENTIONS LÉGALES -->
+    <!-- 8. MODALE MENTIONS LÉGALES -->
     <div id="legalModal" class="modal">
         <div class="modal-content">
             <span class="close-btn" id="closeModalBtn">&times;</span>
@@ -536,7 +481,7 @@
             <div class="legal-text">
                 <h3>Éditeur du site</h3>
                 <p>Sylvain Matignon, Conseiller Indépendant en Immobilier pour le réseau Propriétés Privées (proprietes-privees.com).<br>
-                Statut : Agent commercial indépendant immatriculé au RSAC.<br>
+                Statut : Agent commercial indépendant immatriculé au RSAC 422231928 Evreux.<br>
                 Adhérent FNAIM.</p>
                 
                 <h3>Carte Professionnelle & Garanties</h3>
@@ -550,7 +495,7 @@
         </div>
     </div>
 
-    <!-- 8. MODALE VIDÉO MÉTHODE -->
+    <!-- 9. MODALE VIDÉO MÉTHODE -->
     <div id="videoModal" class="modal">
         <div class="modal-content video-modal-content">
             <span class="close-btn" id="closeVideoBtn">&times;</span>
@@ -560,17 +505,17 @@
         </div>
     </div>
 
-    <!-- 9. BANNIÈRE COOKIES RGPD -->
+    <!-- 10. BANNIÈRE COOKIES RGPD -->
     <div class="cookie-banner" id="cookieBanner">
         <div class="cookie-content">
-            <p>🍪 En poursuivant votre navigation, vous acceptez l'utilisation de cookies techniques nécessaires au bon fonctionnement du site et de son calendrier sécurisé.</p>
+            <p>🍪 En poursuivant votre navigation, vous acceptez l'utilisation de cookies techniques nécessaires au bon fonctionnement du site.</p>
         </div>
         <div class="cookie-actions">
-            <button class="btn-ghost" id="cookieRefuse">Continuer sans accepter</button>
-            <button class="btn-primary-small" id="cookieAccept">Accepter</button>
+            <button type="button" class="btn-ghost" id="cookieRefuse">Continuer sans accepter</button>
+            <button type="button" class="btn-primary-small" id="cookieAccept">Accepter</button>
         </div>
     </div>
 
-    <script src="script.js?v=4"></script>
+    <script src="script.js?v=5"></script>
 </body>
 </html>
