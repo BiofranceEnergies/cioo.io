@@ -46,6 +46,13 @@ body {
   font-size: 1.35rem;
 }
 
+.author-tag {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 6px;
+}
+
 .subtitle {
   margin: 2px 0 0;
   font-size: 0.85rem;
