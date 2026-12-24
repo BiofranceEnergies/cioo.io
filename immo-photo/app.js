@@ -1,9 +1,12 @@
-const STORAGE_LOGO_KEY = "immophoto_logo_dataurl";
+const STORAGE_LOGOS_KEY = "immophoto_logos_v2";
+const STORAGE_DEFAULT_LOGO_KEY = "immophoto_default_logo_id";
+const LEGACY_LOGO_KEY = "immophoto_logo_dataurl";
 
 const state = {
-  photos: [], // { id, file, url, room, retouched, brightness, contrast, saturation, sharpness, dhash, duplicateOf }
-  logoDataUrl: localStorage.getItem(STORAGE_LOGO_KEY) || null,
-  logoImg: null,
+  photos: [], // { id, file, url, room, retouched, brightness, contrast, saturation, sharpness, dhash, duplicateOf, logoId }
+  logos: [], // { id, name, dataUrl, opacity, size }
+  defaultLogoId: localStorage.getItem(STORAGE_DEFAULT_LOGO_KEY) || null,
+  logoImgs: new Map(), // id -> HTMLImageElement
 };
 
 // Éléments DOM
@@ -17,9 +20,10 @@ const dupThresholdInput = document.getElementById("dupThreshold");
 const dupThresholdValue = document.getElementById("dupThresholdValue");
 
 const logoInput = document.getElementById("logoInput");
-const btnClearLogo = document.getElementById("btnClearLogo");
-const logoPreview = document.getElementById("logoPreview");
+const logoListEl = document.getElementById("logoList");
 const logoStatus = document.getElementById("logoStatus");
+const activeLogoNameLabel = document.getElementById("activeLogoNameLabel");
+const activeLogoNameLabel2 = document.getElementById("activeLogoNameLabel2");
 
 const logoOpacityInput = document.getElementById("logoOpacity");
 const opacityValue = document.getElementById("opacityValue");
@@ -71,6 +75,121 @@ function buildFilename(index, room) {
 
 function buildFilterString(photo) {
   return `brightness(${photo.brightness}%) contrast(${photo.contrast}%) saturate(${photo.saturation}%)`;
+}
+
+function saveLogos() {
+  try {
+    localStorage.setItem(STORAGE_LOGOS_KEY, JSON.stringify(state.logos));
+    if (state.defaultLogoId) {
+      localStorage.setItem(STORAGE_DEFAULT_LOGO_KEY, state.defaultLogoId);
+    } else {
+      localStorage.removeItem(STORAGE_DEFAULT_LOGO_KEY);
+    }
+  } catch (err) {
+    console.error(err);
+    showToast("Espace local insuffisant pour mémoriser ce logo");
+  }
+}
+
+function getLogoById(id) {
+  return state.logos.find((l) => l.id === id) || null;
+}
+
+function getDefaultLogo() {
+  return getLogoById(state.defaultLogoId) || state.logos[0] || null;
+}
+
+function resolveLogoForPhoto(photo, index) {
+  if (!applyWatermarkCheckbox.checked) return null;
+  if (excludeCoverCheckbox.checked && index === 0) return null;
+  if (photo.logoId === "none") return null;
+  if (photo.logoId && photo.logoId !== "default") {
+    return getLogoById(photo.logoId) || getDefaultLogo();
+  }
+  return getDefaultLogo();
+}
+
+function syncActiveLogoSliders() {
+  const active = getDefaultLogo();
+  if (!active) {
+    activeLogoNameLabel.textContent = "aucun";
+    activeLogoNameLabel2.textContent = "aucun";
+    logoOpacityInput.disabled = true;
+    logoSizeInput.disabled = true;
+    logoOpacityInput.value = 35;
+    logoSizeInput.value = 35;
+    opacityValue.textContent = "35 %";
+    sizeValue.textContent = "35 %";
+    return;
+  }
+
+  activeLogoNameLabel.textContent = active.name;
+  activeLogoNameLabel2.textContent = active.name;
+  logoOpacityInput.disabled = false;
+  logoSizeInput.disabled = false;
+  logoOpacityInput.value = active.opacity;
+  logoSizeInput.value = active.size;
+  opacityValue.textContent = `${active.opacity} %`;
+  sizeValue.textContent = `${active.size} %`;
+}
+
+function renderLogoLibrary() {
+  logoListEl.innerHTML = "";
+  const count = state.logos.length;
+
+  if (count === 0) {
+    logoStatus.textContent = "Aucun logo mémorisé";
+    syncActiveLogoSliders();
+    return;
+  }
+
+  logoStatus.textContent = `${count} logo${count > 1 ? "s" : ""} mémorisé${count > 1 ? "s" : ""} — clique pour définir par défaut`;
+
+  state.logos.forEach((logo) => {
+    const isDefault = logo.id === state.defaultLogoId;
+    const chip = document.createElement("div");
+    chip.className = `logo-chip${isDefault ? " is-default" : ""}`;
+    chip.title = isDefault
+      ? `${logo.name} (logo par défaut)`
+      : `Définir "${logo.name}" comme logo par défaut`;
+
+    chip.innerHTML = `
+      <img class="logo-chip-thumb" src="${logo.dataUrl}" alt="" />
+      <div class="logo-chip-info">
+        <span class="logo-chip-name">${logo.name.replace(/</g, "&lt;")}</span>
+        <span class="logo-chip-meta">${logo.opacity}% • ${logo.size}%${isDefault ? " • défaut" : ""}</span>
+      </div>
+      <button type="button" class="logo-chip-del" title="Supprimer ce logo">✕</button>
+    `;
+
+    chip.addEventListener("click", (e) => {
+      if (e.target.closest(".logo-chip-del")) return;
+      state.defaultLogoId = logo.id;
+      saveLogos();
+      renderLogoLibrary();
+      renderGrid();
+    });
+
+    chip.querySelector(".logo-chip-del").addEventListener("click", (e) => {
+      e.stopPropagation();
+      state.logos = state.logos.filter((l) => l.id !== logo.id);
+      state.logoImgs.delete(logo.id);
+      state.photos.forEach((p) => {
+        if (p.logoId === logo.id) p.logoId = "default";
+      });
+      if (state.defaultLogoId === logo.id) {
+        state.defaultLogoId = state.logos[0]?.id || null;
+      }
+      saveLogos();
+      renderLogoLibrary();
+      renderGrid();
+      showToast(`Logo "${logo.name}" supprimé`);
+    });
+
+    logoListEl.appendChild(chip);
+  });
+
+  syncActiveLogoSliders();
 }
 
 // Analyse combinée : netteté (variance du Laplacien) + empreinte dHash (64 bits)
@@ -155,7 +274,6 @@ function detectDuplicates() {
     const a = state.photos[i];
     if (!a.dhash || a.duplicateOf !== null) continue;
 
-    // Regroupe tous les doublons de a
     const cluster = [i];
     for (let j = i + 1; j < state.photos.length; j++) {
       const b = state.photos[j];
@@ -166,7 +284,6 @@ function detectDuplicates() {
     }
 
     if (cluster.length > 1) {
-      // Garde l'index ayant le meilleur score de netteté
       let bestIdx = cluster[0];
       for (const idx of cluster) {
         const sBest = state.photos[bestIdx].sharpness ?? -1;
@@ -182,7 +299,7 @@ function detectDuplicates() {
   }
 }
 
-// Gestion du logo
+// Gestion des logos
 function loadLogoImage(dataUrl) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -192,45 +309,80 @@ function loadLogoImage(dataUrl) {
   });
 }
 
-async function initLogo() {
-  if (state.logoDataUrl) {
+async function initLogos() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_LOGOS_KEY) || "[]");
+    if (Array.isArray(saved)) {
+      state.logos = saved;
+    }
+  } catch {
+    state.logos = [];
+  }
+
+  // Migration automatique depuis l'ancien logo unique
+  const legacyUrl = localStorage.getItem(LEGACY_LOGO_KEY);
+  if (state.logos.length === 0 && legacyUrl) {
+    const id = crypto.randomUUID();
+    state.logos.push({
+      id,
+      name: "Logo 1",
+      dataUrl: legacyUrl,
+      opacity: 35,
+      size: 35,
+    });
+    state.defaultLogoId = id;
+    localStorage.removeItem(LEGACY_LOGO_KEY);
+    saveLogos();
+  }
+
+  if (state.logos.length > 0 && !getLogoById(state.defaultLogoId)) {
+    state.defaultLogoId = state.logos[0].id;
+    saveLogos();
+  }
+
+  for (const logo of state.logos) {
     try {
-      state.logoImg = await loadLogoImage(state.logoDataUrl);
-      logoPreview.src = state.logoDataUrl;
-      logoPreview.hidden = false;
-      btnClearLogo.hidden = false;
-      logoStatus.textContent = "Logo mémorisé";
+      const img = await loadLogoImage(logo.dataUrl);
+      state.logoImgs.set(logo.id, img);
     } catch {
-      state.logoDataUrl = null;
-      state.logoImg = null;
-      localStorage.removeItem(STORAGE_LOGO_KEY);
+      // Ignore un logo corrompu
     }
   }
+
+  renderLogoLibrary();
 }
 
 logoInput.addEventListener("change", (e) => {
   const file = e.target.files[0];
   if (!file) return;
+  const cleanName = file.name.replace(/\.[^.]+$/, "").trim() || `Logo ${state.logos.length + 1}`;
+
   const reader = new FileReader();
   reader.onload = async (ev) => {
-    state.logoDataUrl = ev.target.result;
-    localStorage.setItem(STORAGE_LOGO_KEY, state.logoDataUrl);
-    await initLogo();
-    renderGrid();
-    showToast("Logo enregistré pour tes prochains imports");
+    const dataUrl = ev.target.result;
+    try {
+      const img = await loadLogoImage(dataUrl);
+      const id = crypto.randomUUID();
+      const logo = {
+        id,
+        name: cleanName,
+        dataUrl,
+        opacity: 35,
+        size: 35,
+      };
+      state.logos.push(logo);
+      state.logoImgs.set(id, img);
+      state.defaultLogoId = id;
+      saveLogos();
+      renderLogoLibrary();
+      renderGrid();
+      showToast(`Logo "${cleanName}" ajouté et défini par défaut`);
+    } catch {
+      showToast("Impossible de lire ce fichier logo");
+    }
   };
   reader.readAsDataURL(file);
   e.target.value = "";
-});
-
-btnClearLogo.addEventListener("click", () => {
-  state.logoDataUrl = null;
-  state.logoImg = null;
-  localStorage.removeItem(STORAGE_LOGO_KEY);
-  logoPreview.hidden = true;
-  btnClearLogo.hidden = true;
-  logoStatus.textContent = "Aucun logo chargé";
-  renderGrid();
 });
 
 // Import des photos + analyse flou & doublons
@@ -252,6 +404,7 @@ async function addFiles(fileList) {
       sharpness: null,
       dhash: null,
       duplicateOf: null,
+      logoId: "default", // "default" | "none" | <logo.id>
     };
     state.photos.push(photo);
     added.push(photo);
@@ -335,12 +488,22 @@ dupThresholdInput.addEventListener("input", () => {
 });
 
 logoOpacityInput.addEventListener("input", () => {
-  opacityValue.textContent = `${logoOpacityInput.value} %`;
+  const active = getDefaultLogo();
+  if (!active) return;
+  active.opacity = Number(logoOpacityInput.value);
+  opacityValue.textContent = `${active.opacity} %`;
+  saveLogos();
+  renderLogoLibrary();
   renderGrid();
 });
 
 logoSizeInput.addEventListener("input", () => {
-  sizeValue.textContent = `${logoSizeInput.value} %`;
+  const active = getDefaultLogo();
+  if (!active) return;
+  active.size = Number(logoSizeInput.value);
+  sizeValue.textContent = `${active.size} %`;
+  saveLogos();
+  renderLogoLibrary();
   renderGrid();
 });
 
@@ -365,10 +528,7 @@ function renderGrid() {
   blurryCountEl.textContent = String(blurryCount);
 
   photoGrid.innerHTML = "";
-  const useWatermark = applyWatermarkCheckbox.checked && Boolean(state.logoDataUrl);
-  const excludeCover = excludeCoverCheckbox.checked;
-  const opacity = Number(logoOpacityInput.value) / 100;
-  const sizePct = Number(logoSizeInput.value);
+  const defaultLogo = getDefaultLogo();
 
   state.photos.forEach((photo, index) => {
     const card = document.createElement("article");
@@ -378,7 +538,7 @@ function renderGrid() {
 
     card.className = `photo-card${isBlurry ? " is-blurry" : ""}${isDup ? " is-duplicate" : ""}`;
 
-    const showWm = useWatermark && !(excludeCover && index === 0);
+    const appliedLogo = resolveLogoForPhoto(photo, index);
     const filename = buildFilename(index, photo.room);
     const filterCss = buildFilterString(photo);
     const hasAdjust =
@@ -395,12 +555,21 @@ function renderGrid() {
       }
     }
 
+    const logoOptionsHtml = [
+      `<option value="default"${photo.logoId === "default" ? " selected" : ""}>Logo : Défaut${defaultLogo ? ` (${defaultLogo.name.replace(/</g, "&lt;")})` : ""}</option>`,
+      ...state.logos.map(
+        (l) =>
+          `<option value="${l.id}"${photo.logoId === l.id ? " selected" : ""}>Logo : ${l.name.replace(/</g, "&lt;")} (${l.opacity}% / ${l.size}%)</option>`
+      ),
+      `<option value="none"${photo.logoId === "none" ? " selected" : ""}>Logo : Aucun</option>`,
+    ].join("");
+
     card.innerHTML = `
       <div class="photo-thumb-wrap">
         <img class="photo-img" src="${photo.url}" alt="" loading="lazy" style="filter:${filterCss};" />
         ${
-          showWm
-            ? `<img class="photo-watermark-preview" src="${state.logoDataUrl}" alt="" style="opacity:${opacity}; width:${sizePct}%;" />`
+          appliedLogo
+            ? `<img class="photo-watermark-preview" src="${appliedLogo.dataUrl}" alt="" style="opacity:${appliedLogo.opacity / 100}; width:${appliedLogo.size}%;" />`
             : ""
         }
         <span class="photo-badge-index">#${String(index + 1).padStart(2, "0")}${
@@ -421,6 +590,7 @@ function renderGrid() {
       <div class="photo-meta">
         <div class="photo-filename">${filename}</div>
         <input type="text" placeholder="Pièce (ex. salon, cuisine, jardin)" value="${photo.room.replace(/"/g, "&quot;")}" />
+        <select class="photo-logo-select">${logoOptionsHtml}</select>
         <div class="photo-actions">
           <label class="checkbox-label">
             <input type="checkbox" ${photo.retouched ? "checked" : ""} />
@@ -461,6 +631,12 @@ function renderGrid() {
     roomInput.addEventListener("input", (e) => {
       photo.room = e.target.value;
       filenameEl.textContent = buildFilename(index, photo.room);
+    });
+
+    const logoSelect = card.querySelector(".photo-logo-select");
+    logoSelect.addEventListener("change", (e) => {
+      photo.logoId = e.target.value;
+      renderGrid();
     });
 
     const retouchedCb = card.querySelector('input[type="checkbox"]');
@@ -575,23 +751,21 @@ async function renderPhotoBlob(photo, index) {
   ctx.drawImage(img, 0, 0, width, height);
   ctx.filter = "none";
 
-  // Filigrane centré
-  const shouldWatermark =
-    applyWatermarkCheckbox.checked &&
-    state.logoImg &&
-    !(excludeCoverCheckbox.checked && index === 0);
+  // Filigrane centré (spécifique à la photo ou défaut)
+  const appliedLogo = resolveLogoForPhoto(photo, index);
+  const logoImg = appliedLogo ? state.logoImgs.get(appliedLogo.id) : null;
 
-  if (shouldWatermark) {
-    const opacity = Number(logoOpacityInput.value) / 100;
-    const sizeRatio = Number(logoSizeInput.value) / 100;
+  if (appliedLogo && logoImg) {
+    const opacity = appliedLogo.opacity / 100;
+    const sizeRatio = appliedLogo.size / 100;
     const wmW = width * sizeRatio;
-    const wmH = (state.logoImg.naturalHeight / state.logoImg.naturalWidth) * wmW;
+    const wmH = (logoImg.naturalHeight / logoImg.naturalWidth) * wmW;
     const x = (width - wmW) / 2;
     const y = (height - wmH) / 2;
 
     ctx.save();
     ctx.globalAlpha = opacity;
-    ctx.drawImage(state.logoImg, x, y, wmW, wmH);
+    ctx.drawImage(logoImg, x, y, wmW, wmH);
     ctx.restore();
   }
 
@@ -656,4 +830,4 @@ btnExportZip.addEventListener("click", async () => {
   }
 });
 
-initLogo();
+initLogos();
