@@ -163,6 +163,20 @@ const PAGES_METADATA = {
   }
 };
 
+// Outils externes (Google Apps Script, etc.) non présents comme dossiers sur GitHub
+const EXTERNAL_PAGES = [
+  {
+    slug: "extracteur-bilan-technique-pp",
+    title: "Extracteur Bilan Technique PP",
+    category: "immo-terrain",
+    icon: "📄",
+    description: "Extrait tous les PDF d'un dossier Google Drive (OCR inclus) en un seul fichier dossier_complet.txt.",
+    url: "https://script.google.com/macros/s/AKfycbz0r1DW_3i-MNZg6Y-qe4mAt7LA-TprKa7m0huDUNGxJkmq-sT8BuZIY5kg_XsWmkgZuQ/exec",
+    isExternal: true,
+    noPreview: true
+  }
+];
+
 const CATEGORY_LABELS = {
   "immo-terrain": "Terrain & Visites",
   "immo-admin": "Documents & Suivi PP",
@@ -233,10 +247,13 @@ function sortPagesWithCustomOrder(list) {
 }
 
 function buildFallbackList() {
-  const list = Object.entries(PAGES_METADATA).map(([slug, meta]) => ({
-    slug,
-    ...meta
-  }));
+  const list = [
+    ...Object.entries(PAGES_METADATA).map(([slug, meta]) => ({
+      slug,
+      ...meta
+    })),
+    ...EXTERNAL_PAGES
+  ];
   return sortPagesWithCustomOrder(list);
 }
 
@@ -347,6 +364,10 @@ const previewObserver = new IntersectionObserver(
     entries.forEach(entry => {
       if (entry.isIntersecting && previewsEnabled) {
         const box = entry.target;
+        if (box.dataset.noPreview === "true") {
+          previewObserver.unobserve(box);
+          return;
+        }
         loadCardPreview(box, box.dataset.url);
         previewObserver.unobserve(box);
       }
@@ -355,8 +376,8 @@ const previewObserver = new IntersectionObserver(
   { rootMargin: "200px" }
 );
 
-function getPageUrl(slug) {
-  return `${BASE_URL}/${slug}/`;
+function getPageUrl(page) {
+  return page.url ? page.url : `${BASE_URL}/${page.slug}/`;
 }
 
 function getPreviewUrl(url) {
@@ -388,14 +409,20 @@ function copyToClipboard(text, buttonEl) {
 }
 
 function openModal(page) {
-  const url = getPageUrl(page.slug);
-  const githubUrl = getGithubFolderUrl(page.slug);
+  const url = getPageUrl(page);
   modalTitle.textContent = `${page.icon} ${page.title}`;
   modalUrl.textContent = url;
   modalUrl.href = url;
   modalOpenBtn.href = url;
-  modalGithubBtn.href = githubUrl;
-  modalIframe.src = getPreviewUrl(url);
+
+  if (page.isExternal) {
+    modalGithubBtn.style.display = "none";
+  } else {
+    modalGithubBtn.style.display = "";
+    modalGithubBtn.href = getGithubFolderUrl(page.slug);
+  }
+
+  modalIframe.src = page.noPreview ? "about:blank" : getPreviewUrl(url);
   modalCopyBtn.onclick = () => copyToClipboard(url, modalCopyBtn);
   previewModal.hidden = false;
   document.body.style.overflow = "hidden";
@@ -484,8 +511,8 @@ function renderCatalog() {
   }
 
   filtered.forEach(page => {
-    const url = getPageUrl(page.slug);
-    const githubUrl = getGithubFolderUrl(page.slug);
+    const url = getPageUrl(page);
+    const githubUrl = page.isExternal ? url : getGithubFolderUrl(page.slug);
     const isHidden = hiddenSlugs.has(page.slug);
     const card = document.createElement("article");
     card.className = `card${isHidden ? " is-hidden-card" : ""}`;
@@ -493,32 +520,40 @@ function renderCatalog() {
     card.dataset.slug = page.slug;
     card.dataset.cat = page.category || "perso";
 
+    const placeholderText = page.noPreview
+      ? "Application web externe (ouvrir)"
+      : previewsEnabled
+        ? "Chargement de l'aperçu..."
+        : "Aperçu masqué";
+
+    const slugLinkHtml = page.isExternal
+      ? `<a href="${url}" target="_blank" rel="noopener" class="card-slug-link" title="Ouvrir Google Apps Script">⚡ Google Apps Script ↗</a>`
+      : `<a href="${githubUrl}" target="_blank" rel="noopener" class="card-slug-link" title="Ouvrir le dossier sur GitHub">${GITHUB_ICON_SVG} /${page.slug}/ ↗</a>`;
+
     card.innerHTML = `
-      <div class="preview-box" data-url="${url}">
+      <div class="preview-box" data-url="${url}" data-no-preview="${page.noPreview ? "true" : "false"}">
         <span class="drag-handle" title="Glisser la fiche pour déplacer">⋮⋮ Déplacer</span>
         <span class="badge-cat">${CATEGORY_LABELS[page.category] || "Page"}</span>
         <div class="preview-placeholder">
           <span class="folder-icon">${page.icon}</span>
-          <span style="font-size:0.78rem; color:#475569;">${previewsEnabled ? "Chargement de l'aperçu..." : "Aperçu masqué"}</span>
+          <span style="font-size:0.78rem; color:#475569;">${placeholderText}</span>
         </div>
         <div class="preview-overlay-actions">
-          <button type="button" class="btn btn-primary btn-zoom">🔍 Agrandir</button>
-          <a href="${url}" target="_blank" rel="noopener" class="btn btn-secondary">↗️ Ouvrir</a>
+          ${page.noPreview ? "" : `<button type="button" class="btn btn-primary btn-zoom">🔍 Agrandir</button>`}
+          <a href="${url}" target="_blank" rel="noopener" class="btn ${page.noPreview ? "btn-primary" : "btn-secondary"}">↗️ Ouvrir</a>
         </div>
       </div>
 
       <div class="card-body">
         <div>
           <h2 class="card-title">${page.title}</h2>
-          <a href="${githubUrl}" target="_blank" rel="noopener" class="card-slug-link" title="Ouvrir le dossier sur GitHub">
-            ${GITHUB_ICON_SVG} /${page.slug}/ ↗
-          </a>
+          ${slugLinkHtml}
           <p class="card-desc">${page.description}</p>
         </div>
 
         <div class="card-footer">
           <a href="${url}" target="_blank" rel="noopener" class="btn btn-primary">↗️ Ouvrir</a>
-          <button type="button" class="btn btn-secondary btn-zoom-footer">🔍 Aperçu</button>
+          ${page.noPreview ? "" : `<button type="button" class="btn btn-secondary btn-zoom-footer">🔍 Aperçu</button>`}
           <button type="button" class="btn btn-secondary btn-icon-only btn-copy" title="Copier l'URL">📋</button>
           <button type="button" class="btn btn-secondary btn-icon-only btn-hide" title="${isHidden ? "Réafficher cette fiche" : "Masquer cette fiche"}">${isHidden ? "👁️" : "🙈"}</button>
         </div>
@@ -566,12 +601,12 @@ function renderCatalog() {
     const btnCopy = card.querySelector(".btn-copy");
     const btnHide = card.querySelector(".btn-hide");
 
-    btnZoom.addEventListener("click", () => openModal(page));
-    btnZoomFooter.addEventListener("click", () => openModal(page));
+    if (btnZoom) btnZoom.addEventListener("click", () => openModal(page));
+    if (btnZoomFooter) btnZoomFooter.addEventListener("click", () => openModal(page));
     btnCopy.addEventListener("click", () => copyToClipboard(url, btnCopy));
     btnHide.addEventListener("click", () => toggleHideCard(page.slug));
 
-    if (previewsEnabled) {
+    if (previewsEnabled && !page.noPreview) {
       previewObserver.observe(previewBox);
     }
 
@@ -592,26 +627,29 @@ async function syncWithGithub(silent = false) {
       item => item.type === "dir" && !item.name.startsWith(".")
     );
 
-    const updatedList = githubDirs.map(dir => {
-      const slug = dir.name;
-      const meta = PAGES_METADATA[slug];
-      if (meta) {
-        return { slug, ...meta };
-      }
-      return {
-        slug,
-        title: slug.replace(/-/g, " "),
-        category: "perso",
-        icon: "🆕",
-        description: "Dossier détecté automatiquement sur GitHub."
-      };
-    });
+    const updatedList = [
+      ...githubDirs.map(dir => {
+        const slug = dir.name;
+        const meta = PAGES_METADATA[slug];
+        if (meta) {
+          return { slug, ...meta };
+        }
+        return {
+          slug,
+          title: slug.replace(/-/g, " "),
+          category: "perso",
+          icon: "🆕",
+          description: "Dossier détecté automatiquement sur GitHub."
+        };
+      }),
+      ...EXTERNAL_PAGES
+    ];
 
     pagesList = sortPagesWithCustomOrder(updatedList);
     renderCatalog();
 
     if (!silent) {
-      showBanner(`✅ Synchronisé avec GitHub (${pagesList.length} dossiers actifs).`);
+      showBanner(`✅ Synchronisé avec GitHub (${pagesList.length} outils actifs).`);
     }
   } catch (err) {
     if (!silent) {
