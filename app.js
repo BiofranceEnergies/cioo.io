@@ -167,7 +167,7 @@ const PAGES_METADATA = {
 const EXTERNAL_PAGES = [
   {
     slug: "extracteur-bilan-technique-pp",
-    title: "Extracteur Bilan Technique PP",
+    title: "Extracteur de données",
     category: "immo-terrain",
     icon: "📄",
     description: "Extrait tous les PDF d'un dossier Google Drive (OCR inclus) en un seul fichier dossier_complet.txt.",
