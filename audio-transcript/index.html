@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transcription & Résumé Audio — cioo.io</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- En-tête de l'application (masqué à l'impression) -->
+    <header class="no-print app-header">
+      <div class="brand">
+        <h1>🎙️ Transcription & Résumé Audio</h1>
+        <p class="subtitle">Importe un fichier audio (.mp3, .m4a, .wav) → Retranscription + Résumé → Export PDF</p>
+      </div>
+      <div class="api-bar">
+        <label for="apiKeyInput">Clé API Gemini</label>
+        <div class="api-input-group">
+          <input type="password" id="apiKeyInput" placeholder="AIza..." autocomplete="off" />
+          <button type="button" id="toggleKeyBtn" class="btn-icon" title="Afficher/Masquer">👁️</button>
+          <button type="button" id="saveKeyBtn" class="btn btn-secondary">Enregistrer</button>
+        </div>
+        <span id="keyStatus" class="status-hint"></span>
+      </div>
+    </header>
+
+    <!-- Formulaire de contrôle (masqué à l'impression) -->
+    <section class="card no-print">
+      <div class="meta-grid">
+        <div class="field">
+          <label for="docTitle">Titre du RDV / Dossier (optionnel)</label>
+          <input type="text" id="docTitle" placeholder="Ex : Estimation maison M. Dupont — Nontron" />
+        </div>
+        <div class="field">
+          <label for="docDate">Date</label>
+          <input type="date" id="docDate" />
+        </div>
+      </div>
+
+      <div id="dropZone" class="drop-zone">
+        <input type="file" id="audioInput" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden />
+        <div class="drop-content">
+          <span class="drop-icon">📂</span>
+          <p><strong>Glisse ton fichier audio ici</strong> ou <span class="link-like">clique pour parcourir</span></p>
+          <p class="file-hint">Formats acceptés : MP3, M4A, WAV, OGG</p>
+        </div>
+      </div>
+
+      <div id="fileInfo" class="file-info hidden">
+        <div class="file-details">
+          <strong id="fileName"></strong>
+          <span id="fileSize" class="badge"></span>
+        </div>
+        <audio id="audioPlayer" controls></audio>
+        <button type="button" id="clearFileBtn" class="btn btn-text">Retirer le fichier</button>
+      </div>
+
+      <div class="actions-row">
+        <button type="button" id="processBtn" class="btn btn-primary" disabled>
+          ✨ Transcrire et résumer
+        </button>
+        <div id="loader" class="loader hidden">
+          <span class="spinner"></span>
+          <span id="loaderText">Traitement en cours…</span>
+        </div>
+      </div>
+
+      <div id="errorBox" class="error-box hidden"></div>
+    </section>
+
+    <!-- Zone de résultats (imprimable en PDF) -->
+    <section id="resultSection" class="result-section hidden">
+      <div class="result-toolbar no-print">
+        <div class="toolbar-left">
+          <h2>📄 Résultat prêt à imprimer</h2>
+        </div>
+        <div class="toolbar-right">
+          <button type="button" id="copySummaryBtn" class="btn btn-secondary">Copier le résumé</button>
+          <button type="button" id="copyTranscriptBtn" class="btn btn-secondary">Copier la transcription</button>
+          <button type="button" id="printBtn" class="btn btn-primary">🖨️ Imprimer / PDF</button>
+        </div>
+      </div>
+
+      <article id="printableReport" class="printable-report">
+        <div class="report-header">
+          <div class="report-brand">Compte-rendu Audio</div>
+          <h1 id="reportTitle">Enregistrement sans titre</h1>
+          <div class="report-meta">
+            <span id="reportDate"></span>
+            <span id="reportFile"></span>
+          </div>
+        </div>
+
+        <div class="report-block">
+          <h2>1. Résumé structuré</h2>
+          <div id="summaryContent" class="editable-block" contenteditable="true"></div>
+        </div>
+
+        <div class="report-block">
+          <h2>2. Retranscription intégrale</h2>
+          <div id="transcriptContent" class="editable-block" contenteditable="true"></div>
+        </div>
+
+        <footer class="report-footer">
+          Document généré depuis l'audio — Texte éditable avant impression PDF.
+        </footer>
+      </article>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
