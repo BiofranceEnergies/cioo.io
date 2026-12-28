@@ -1,5 +1,5 @@
 const STORAGE_KEY = 'cioo_gemini_api_key';
-const MODEL_NAME = 'gemini-2.5-flash';
+const MODEL_NAME = 'gemini-3.5-flash-lite';
 
 const apiKeyInput = document.getElementById('apiKeyInput');
 const toggleKeyBtn = document.getElementById('toggleKeyBtn');
