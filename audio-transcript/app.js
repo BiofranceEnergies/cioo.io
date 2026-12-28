@@ -4,7 +4,6 @@ const MODELS = [
   'gemini-3.5-flash-lite'
 ];
 
-
 const apiKeyInput = document.getElementById('apiKeyInput');
 const toggleKeyBtn = document.getElementById('toggleKeyBtn');
 const saveKeyBtn = document.getElementById('saveKeyBtn');
@@ -316,7 +315,7 @@ processBtn.addEventListener('click', async () => {
 Analyse cet enregistrement audio et réponds UNIQUEMENT avec un objet JSON valide respectant exactement cette structure :
 {
   "summary": "Un résumé très lisible avec des sauts de ligne (\\n) et des puces (• ). Utilise EXACTEMENT ce gabarit :\\nCONTEXTE\\n(une phrase courte)\\n\\nPOINTS CLÉS\\n• ...\\n• ...\\n\\nCHIFFRES, DATES & NOMS\\n• ... (ou « Aucun élément chiffré ou nom propre mentionné. »)\\n\\nACTIONS À SUIVRE\\n• ... (ou « Aucune action spécifique requise. »)",
-  "transcript": "La retranscription fidèle, intégrale et lisible en français, découpée en paragraphes propres séparés par des sauts de ligne."
+  "transcript": "La retranscription fidèle, intégrale et lisible en français. S'il y a plusieurs interlocuteurs, identifie les changements de voix sous forme de dialogue séparé par des sauts de ligne (ex: « Locuteur 1 : ...\\nLocuteur 2 : ... »), en utilisant les prénoms ou rôles (ex: Sylvain, Vendeur, Acquéreur) uniquement s'ils sont clairement identifiables dans l'audio. S'il n'y a qu'une seule personne qui parle, découpe simplement en paragraphes propres sans étiquette."
 }`;
 
     const data = await generateWithFallback(apiKey, activeFile, mimeType, prompt);
