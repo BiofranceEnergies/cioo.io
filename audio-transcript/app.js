@@ -184,8 +184,8 @@ processBtn.addEventListener('click', async () => {
     const prompt = `Tu es un assistant de transcription professionnelle en français.
 Analyse cet enregistrement audio et réponds UNIQUEMENT avec un objet JSON valide respectant exactement cette structure :
 {
-  "summary": "Un résumé structuré en français avec : Contexte, Points clés (puces), Informations chiffrées/dates/noms si présents, et Actions à suivre.",
-  "transcript": "La retranscription fidèle, intégrale et lisible en français, découpée en paragraphes propres."
+  "summary": "Un résumé très lisible avec des sauts de ligne (\\n) et des puces (• ). Utilise EXACTEMENT ce gabarit :\\nCONTEXTE\\n(une phrase courte)\\n\\nPOINTS CLÉS\\n• ...\\n• ...\\n\\nCHIFFRES, DATES & NOMS\\n• ... (ou « Aucun élément chiffré ou nom propre mentionné. »)\\n\\nACTIONS À SUIVRE\\n• ... (ou « Aucune action spécifique requise. »)",
+  "transcript": "La retranscription fidèle, intégrale et lisible en français, découpée en paragraphes propres séparés par des sauts de ligne."
 }`;
 
     const response = await fetch(
@@ -236,8 +236,8 @@ Analyse cet enregistrement audio et réponds UNIQUEMENT avec un objet JSON valid
       : '';
     reportFile.textContent = `Fichier : ${selectedFile.name}`;
 
-    summaryContent.textContent = parsed.summary || '';
-    transcriptContent.textContent = parsed.transcript || '';
+    summaryContent.textContent = (parsed.summary || '').trim();
+    transcriptContent.textContent = (parsed.transcript || '').trim();
 
     resultSection.classList.remove('hidden');
     resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
