@@ -1,10 +1,8 @@
 const STORAGE_KEY = 'cioo_gemini_api_key';
 const MODELS = [
-  'gemini-2.5-flash',
   'gemini-3.5-flash-lite',
   'gemini-2.0-flash'
 ];
-
 
 const apiKeyInput = document.getElementById('apiKeyInput');
 const toggleKeyBtn = document.getElementById('toggleKeyBtn');
@@ -230,7 +228,7 @@ async function waitForFileActive(fileMeta, apiKey) {
   return current;
 }
 
-// 3. Appel API avec bascule automatique si un modèle est saturé (503 / 429)
+// 3. Appel API avec bascule automatique si un modèle est saturé (503 / 429) ou indisponible (404 / no longer available)
 async function generateWithFallback(apiKey, activeFile, mimeType, prompt) {
   let lastError = null;
 
@@ -239,7 +237,7 @@ async function generateWithFallback(apiKey, activeFile, mimeType, prompt) {
     if (i === 0) {
       setLoading(true, `Transcription et synthèse par ${model} en cours…`);
     } else {
-      setLoading(true, `Modèle précédent saturé, bascule sur ${model}…`);
+      setLoading(true, `Modèle précédent indisponible ou saturé, bascule sur ${model}…`);
     }
 
     const response = await fetch(
@@ -280,14 +278,15 @@ async function generateWithFallback(apiKey, activeFile, mimeType, prompt) {
     const isTemporaryOverload =
       response.status === 503 ||
       response.status === 429 ||
-      /high demand|overloaded|try again later|rate limit/i.test(msg);
+      response.status === 404 ||
+      /high demand|overloaded|try again later|rate limit|no longer available/i.test(msg);
 
     if (!isTemporaryOverload) {
       throw lastError;
     }
   }
 
-  throw lastError || new Error('Tous les modèles Gemini sont temporairement saturés. Réessaie dans un instant.');
+  throw lastError || new Error('Tous les modèles Gemini sont temporairement indisponibles. Réessaie dans un instant.');
 }
 
 // 4. Lancement complet (upload -> attente -> transcription avec fallback)
