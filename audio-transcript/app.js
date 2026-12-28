@@ -134,20 +134,6 @@ function formatSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} Mo`;
 }
 
-// Conversion fichier -> Base64
-function fileToBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result;
-      const base64 = result.split(',')[1];
-      resolve(base64);
-    };
-    reader.onerror = () => reject(new Error('Impossible de lire le fichier audio.'));
-    reader.readAsDataURL(file);
-  });
-}
-
 function getMimeType(file) {
   if (file.type) return file.type;
   const ext = file.name.split('.').pop().toLowerCase();
@@ -160,7 +146,88 @@ function getMimeType(file) {
   return map[ext] || 'audio/mp3';
 }
 
-// Appel API Gemini
+// 1. Téléversement via l'API Files de Gemini (supporte jusqu'à 2 Go)
+async function uploadFileToGemini(file, mimeType, apiKey) {
+  // Étape A : initialiser la session de téléversement
+  const initResponse = await fetch(
+    `https://generativelanguage.googleapis.com/upload/v1beta/files?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: 'POST',
+      headers: {
+        'X-Goog-Upload-Protocol': 'resumable',
+        'X-Goog-Upload-Command': 'start',
+        'X-Goog-Upload-Header-Content-Length': String(file.size),
+        'X-Goog-Upload-Header-Content-Type': mimeType,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        file: {
+          display_name: file.name
+        }
+      })
+    }
+  );
+
+  if (!initResponse.ok) {
+    const errData = await initResponse.json().catch(() => ({}));
+    throw new Error(errData?.error?.message || `Échec d'initialisation de l'envoi (${initResponse.status})`);
+  }
+
+  const uploadUrl = initResponse.headers.get('X-Goog-Upload-URL');
+  if (!uploadUrl) {
+    throw new Error("Impossible d'obtenir l'URL de téléversement Gemini.");
+  }
+
+  // Étape B : envoyer le fichier binaire directement
+  const uploadResponse = await fetch(uploadUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Length': String(file.size),
+      'X-Goog-Upload-Offset': '0',
+      'X-Goog-Upload-Command': 'upload, finalize'
+    },
+    body: file
+  });
+
+  if (!uploadResponse.ok) {
+    const errData = await uploadResponse.json().catch(() => ({}));
+    throw new Error(errData?.error?.message || `Échec du téléversement audio (${uploadResponse.status})`);
+  }
+
+  const result = await uploadResponse.json();
+  return result.file;
+}
+
+// 2. Attendre que le fichier soit prêt (état ACTIVE)
+async function waitForFileActive(fileMeta, apiKey) {
+  let current = fileMeta;
+  const maxAttempts = 60; // ~2 minutes max d'attente pour les très gros fichiers
+  let attempts = 0;
+
+  while (current.state === 'PROCESSING' && attempts < maxAttempts) {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    attempts++;
+
+    const statusResp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/${current.name}?key=${encodeURIComponent(apiKey)}`
+    );
+    if (!statusResp.ok) {
+      throw new Error(`Erreur lors de la vérification du fichier (${statusResp.status})`);
+    }
+    current = await statusResp.json();
+  }
+
+  if (current.state === 'FAILED') {
+    throw new Error('Le traitement du fichier audio par Gemini a échoué.');
+  }
+  if (current.state === 'PROCESSING') {
+    throw new Error('Le fichier met trop de temps à être traité. Réessaie dans quelques instants.');
+  }
+
+  return current;
+}
+
+// 3. Appel API Gemini (upload -> attente -> transcription)
 processBtn.addEventListener('click', async () => {
   hideError();
   const apiKey = apiKeyInput.value.trim() || localStorage.getItem(STORAGE_KEY);
@@ -173,11 +240,14 @@ processBtn.addEventListener('click', async () => {
     return;
   }
 
-  setLoading(true, 'Lecture du fichier audio…');
-
   try {
-    const base64Audio = await fileToBase64(selectedFile);
     const mimeType = getMimeType(selectedFile);
+
+    setLoading(true, 'Envoi du fichier audio vers Gemini…');
+    const uploadedFile = await uploadFileToGemini(selectedFile, mimeType, apiKey);
+
+    setLoading(true, 'Préparation du fichier audio…');
+    const activeFile = await waitForFileActive(uploadedFile, apiKey);
 
     setLoading(true, 'Transcription et synthèse par Gemini en cours…');
 
@@ -199,9 +269,9 @@ Analyse cet enregistrement audio et réponds UNIQUEMENT avec un objet JSON valid
               parts: [
                 { text: prompt },
                 {
-                  inline_data: {
-                    mime_type: mimeType,
-                    data: base64Audio
+                  file_data: {
+                    mime_type: activeFile.mimeType || mimeType,
+                    file_uri: activeFile.uri
                   }
                 }
               ]
