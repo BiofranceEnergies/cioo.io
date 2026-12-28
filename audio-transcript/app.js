@@ -1,5 +1,9 @@
 const STORAGE_KEY = 'cioo_gemini_api_key';
-const MODEL_NAME = 'gemini-3.5-flash-lite';
+const MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.0-flash'
+];
 
 const apiKeyInput = document.getElementById('apiKeyInput');
 const toggleKeyBtn = document.getElementById('toggleKeyBtn');
@@ -148,7 +152,6 @@ function getMimeType(file) {
 
 // 1. Téléversement via l'API Files de Gemini (supporte jusqu'à 2 Go)
 async function uploadFileToGemini(file, mimeType, apiKey) {
-  // Étape A : initialiser la session de téléversement
   const initResponse = await fetch(
     `https://generativelanguage.googleapis.com/upload/v1beta/files?key=${encodeURIComponent(apiKey)}`,
     {
@@ -178,7 +181,6 @@ async function uploadFileToGemini(file, mimeType, apiKey) {
     throw new Error("Impossible d'obtenir l'URL de téléversement Gemini.");
   }
 
-  // Étape B : envoyer le fichier binaire directement
   const uploadResponse = await fetch(uploadUrl, {
     method: 'POST',
     headers: {
@@ -201,7 +203,7 @@ async function uploadFileToGemini(file, mimeType, apiKey) {
 // 2. Attendre que le fichier soit prêt (état ACTIVE)
 async function waitForFileActive(fileMeta, apiKey) {
   let current = fileMeta;
-  const maxAttempts = 60; // ~2 minutes max d'attente pour les très gros fichiers
+  const maxAttempts = 60;
   let attempts = 0;
 
   while (current.state === 'PROCESSING' && attempts < maxAttempts) {
@@ -227,39 +229,20 @@ async function waitForFileActive(fileMeta, apiKey) {
   return current;
 }
 
-// 3. Appel API Gemini (upload -> attente -> transcription)
-processBtn.addEventListener('click', async () => {
-  hideError();
-  const apiKey = apiKeyInput.value.trim() || localStorage.getItem(STORAGE_KEY);
-  if (!apiKey) {
-    showError('Renseigne et enregistre d’abord ta clé API Gemini en haut de la page.');
-    return;
-  }
-  if (!selectedFile) {
-    showError('Sélectionne d’abord un fichier audio.');
-    return;
-  }
+// 3. Appel API avec bascule automatique si un modèle est saturé (503 / 429)
+async function generateWithFallback(apiKey, activeFile, mimeType, prompt) {
+  let lastError = null;
 
-  try {
-    const mimeType = getMimeType(selectedFile);
-
-    setLoading(true, 'Envoi du fichier audio vers Gemini…');
-    const uploadedFile = await uploadFileToGemini(selectedFile, mimeType, apiKey);
-
-    setLoading(true, 'Préparation du fichier audio…');
-    const activeFile = await waitForFileActive(uploadedFile, apiKey);
-
-    setLoading(true, 'Transcription et synthèse par Gemini en cours…');
-
-    const prompt = `Tu es un assistant de transcription professionnelle en français.
-Analyse cet enregistrement audio et réponds UNIQUEMENT avec un objet JSON valide respectant exactement cette structure :
-{
-  "summary": "Un résumé très lisible avec des sauts de ligne (\\n) et des puces (• ). Utilise EXACTEMENT ce gabarit :\\nCONTEXTE\\n(une phrase courte)\\n\\nPOINTS CLÉS\\n• ...\\n• ...\\n\\nCHIFFRES, DATES & NOMS\\n• ... (ou « Aucun élément chiffré ou nom propre mentionné. »)\\n\\nACTIONS À SUIVRE\\n• ... (ou « Aucune action spécifique requise. »)",
-  "transcript": "La retranscription fidèle, intégrale et lisible en français, découpée en paragraphes propres séparés par des sauts de ligne."
-}`;
+  for (let i = 0; i < MODELS.length; i++) {
+    const model = MODELS[i];
+    if (i === 0) {
+      setLoading(true, `Transcription et synthèse par ${model} en cours…`);
+    } else {
+      setLoading(true, `Modèle précédent saturé, bascule sur ${model}…`);
+    }
 
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -285,13 +268,57 @@ Analyse cet enregistrement audio et réponds UNIQUEMENT avec un objet JSON valid
       }
     );
 
-    if (!response.ok) {
-      const errData = await response.json().catch(() => ({}));
-      const msg = errData?.error?.message || `Erreur API (${response.status})`;
-      throw new Error(msg);
+    if (response.ok) {
+      return await response.json();
     }
 
-    const data = await response.json();
+    const errData = await response.json().catch(() => ({}));
+    const msg = errData?.error?.message || `Erreur API (${response.status})`;
+    lastError = new Error(msg);
+
+    const isTemporaryOverload =
+      response.status === 503 ||
+      response.status === 429 ||
+      /high demand|overloaded|try again later|rate limit/i.test(msg);
+
+    if (!isTemporaryOverload) {
+      throw lastError;
+    }
+  }
+
+  throw lastError || new Error('Tous les modèles Gemini sont temporairement saturés. Réessaie dans un instant.');
+}
+
+// 4. Lancement complet (upload -> attente -> transcription avec fallback)
+processBtn.addEventListener('click', async () => {
+  hideError();
+  const apiKey = apiKeyInput.value.trim() || localStorage.getItem(STORAGE_KEY);
+  if (!apiKey) {
+    showError('Renseigne et enregistre d’abord ta clé API Gemini en haut de la page.');
+    return;
+  }
+  if (!selectedFile) {
+    showError('Sélectionne d’abord un fichier audio.');
+    return;
+  }
+
+  try {
+    const mimeType = getMimeType(selectedFile);
+
+    setLoading(true, 'Envoi du fichier audio vers Gemini…');
+    const uploadedFile = await uploadFileToGemini(selectedFile, mimeType, apiKey);
+
+    setLoading(true, 'Préparation du fichier audio…');
+    const activeFile = await waitForFileActive(uploadedFile, apiKey);
+
+    const prompt = `Tu es un assistant de transcription professionnelle en français.
+Analyse cet enregistrement audio et réponds UNIQUEMENT avec un objet JSON valide respectant exactement cette structure :
+{
+  "summary": "Un résumé très lisible avec des sauts de ligne (\\n) et des puces (• ). Utilise EXACTEMENT ce gabarit :\\nCONTEXTE\\n(une phrase courte)\\n\\nPOINTS CLÉS\\n• ...\\n• ...\\n\\nCHIFFRES, DATES & NOMS\\n• ... (ou « Aucun élément chiffré ou nom propre mentionné. »)\\n\\nACTIONS À SUIVRE\\n• ... (ou « Aucune action spécifique requise. »)",
+  "transcript": "La retranscription fidèle, intégrale et lisible en français, découpée en paragraphes propres séparés par des sauts de ligne."
+}`;
+
+    const data = await generateWithFallback(apiKey, activeFile, mimeType, prompt);
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!rawText) {
       throw new Error('Réponse vide renvoyée par Gemini.');
