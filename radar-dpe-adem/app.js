@@ -24,7 +24,8 @@ const state = {
     search: "",
     minSurf: 60,
     onlyHouses: true,
-    onlyWithStreet: true
+    onlyWithStreet: true,
+    hideTreated: false
 };
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -180,6 +181,12 @@ function bindEvents() {
         renderAll();
     });
 
+    document.getElementById("hide-treated").addEventListener("change", (e) => {
+        state.hideTreated = e.target.checked;
+        populateCommuneSelect();
+        renderAll();
+    });
+
     document.getElementById("btn-clear-tour").addEventListener("click", () => {
         selectedTourIds.clear();
         updateTourBar();
@@ -200,7 +207,6 @@ function extractListingUrl(prop) {
     const trimmed = String(raw || "").trim();
     return /^https?:\/\//i.test(trimmed) ? trimmed : "";
 }
-
 
 function computeAgeDays(isoDateStr) {
     if (!isoDateStr) return null;
@@ -394,6 +400,7 @@ function getBaseFilteredPool() {
     return allDpes.filter(item => {
         if (state.onlyHouses && !item.isHouse) return false;
         if (state.onlyWithStreet && !item.hasStreet) return false;
+        if (state.hideTreated && (item.isSavedLead || item.isPbNotFound)) return false;
         if (state.minSurf > 0 && item.surface < state.minSurf) return false;
         if (state.cp !== "ALL" && item.cp !== state.cp) return false;
 
@@ -485,7 +492,7 @@ async function renderTable(list) {
         const thumbCellId = `ign-thumb-${index}`;
         const svBtnId = `sv-btn-${index}`;
 
-          let statusBadge = "";
+        let statusBadge = "";
         if (item.isListedInEcm) {
             if (item.listingUrl) {
                 statusBadge = `<a href="${escapeAttr(item.listingUrl)}" target="_blank" rel="noopener noreferrer" class="status-pill status-listed-link" title="Ouvrir l'annonce dans un nouvel onglet">🔗 Déjà en annonce (voir)</a>`;
@@ -495,7 +502,6 @@ async function renderTable(list) {
         } else {
             statusBadge = `<span class="status-pill status-offmarket">🆕 Hors marché (pas d'annonce)</span>`;
         }
-
 
         const viewListingBtnHtml = (item.isListedInEcm && item.listingUrl)
             ? `<a href="${escapeAttr(item.listingUrl)}" target="_blank" rel="noopener noreferrer" class="btn-action btn-listing">🔗 Voir l'annonce</a>`
