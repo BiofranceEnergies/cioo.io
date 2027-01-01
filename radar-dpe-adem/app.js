@@ -196,10 +196,11 @@ function normalizeText(str) {
 }
 
 function extractListingUrl(prop) {
-    const raw = prop.url || prop.link || prop.lien || prop.lienAnnonce || prop.annonce || "";
+    const raw = prop.agencyLink || prop.url || prop.link || prop.lien || prop.lienAnnonce || prop.annonce || "";
     const trimmed = String(raw || "").trim();
     return /^https?:\/\//i.test(trimmed) ? trimmed : "";
 }
+
 
 function computeAgeDays(isoDateStr) {
     if (!isoDateStr) return null;
