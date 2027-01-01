@@ -570,3 +570,25 @@ body {
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
     border: 2px solid rgba(255, 255, 255, 0.2);
 }
+.status-listed-link {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #93c5fd;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.status-listed-link:hover {
+    background: #dbeafe;
+    border-color: #3b82f6;
+    text-decoration: underline;
+}
+
+.btn-listing {
+    background: #1d4ed8;
+    color: #ffffff;
+}
+
+.btn-listing:hover {
+    background: #1e40af;
+}
