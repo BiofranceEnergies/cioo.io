@@ -494,11 +494,10 @@ async function renderTable(list) {
             }
         } else if (item.isPbNotFound) {
             statusBadge = `<span class="status-pill" style="background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;">🚫 Introuvable sur PB</span>`;
-        } else if (item.isSavedLead) {
-            statusBadge = `<span class="status-pill" style="background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;">🎯 Prospect enregistré</span>`;
         } else {
             statusBadge = `<span class="status-pill status-offmarket">🆕 Hors marché (pas d'annonce)</span>`;
         }
+
 
         const viewListingBtnHtml = (item.isListedInEcm && item.listingUrl)
             ? `<a href="${escapeAttr(item.listingUrl)}" target="_blank" rel="noopener noreferrer" class="btn-action btn-listing">🔗 Voir l'annonce</a>`
