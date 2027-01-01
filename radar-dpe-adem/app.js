@@ -1,5 +1,5 @@
 /**
- * RADAR DPE ADEME (DÉTECTION AVANT-MARCHÉ + PHOTO RUE PANORAMAX / IGN + ONGLET PROSPECTION DPE)
+ * RADAR DPE ADEME (DÉTECTION AVANT-MARCHÉ + PHOTO RUE PANORAMAX / IGN + LIEN ANNONCE ECM)
  * Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
  */
 
@@ -11,7 +11,7 @@ const GEOCODE_CACHE_KEY = "ecm_geocode_cache_v1";
 const PANORAMAX_CACHE_KEY = "ecm_panoramax_cache_v1";
 
 let allDpes = [];
-let knownListedAddresses = [];
+let knownListedProperties = [];
 let knownDpeLeads = [];
 let geocodeCache = {};
 let panoramaxCache = {};
@@ -195,6 +195,12 @@ function normalizeText(str) {
         .replace(/[^a-z0-9]/g, "");
 }
 
+function extractListingUrl(prop) {
+    const raw = prop.url || prop.link || prop.lien || prop.lienAnnonce || prop.annonce || "";
+    const trimmed = String(raw || "").trim();
+    return /^https?:\/\//i.test(trimmed) ? trimmed : "";
+}
+
 function computeAgeDays(isoDateStr) {
     if (!isoDateStr) return null;
     const d = new Date(isoDateStr);
@@ -288,9 +294,12 @@ async function loadAllSources() {
         if (sheetRes && sheetRes.ok) {
             const sheetJson = await sheetRes.json();
             if (sheetJson && Array.isArray(sheetJson.properties)) {
-                knownListedAddresses = sheetJson.properties
-                    .map(p => normalizeText(p.address))
-                    .filter(a => a.length > 6);
+                knownListedProperties = sheetJson.properties
+                    .map(p => ({
+                        normAddr: normalizeText(p.address),
+                        url: extractListingUrl(p)
+                    }))
+                    .filter(p => p.normAddr.length > 6);
             }
             if (sheetJson && Array.isArray(sheetJson.dpeLeads)) {
                 knownDpeLeads = sheetJson.dpeLeads.map(l => ({
@@ -326,9 +335,12 @@ async function loadAllSources() {
             const cleanAddress = fullAddr || `${cp} ${commune}`;
             const normAddr = normalizeText(cleanAddress);
 
-            const isListedInEcm = normAddr.length > 6 && knownListedAddresses.some(known =>
-                known.includes(normAddr) || normAddr.includes(known)
-            );
+            const matchedEcm = normAddr.length > 6
+                ? knownListedProperties.find(known => known.normAddr.includes(normAddr) || normAddr.includes(known.normAddr))
+                : null;
+
+            const isListedInEcm = Boolean(matchedEcm);
+            const listingUrl = matchedEcm ? matchedEcm.url : "";
 
             const savedLead = knownDpeLeads.find(l =>
                 l.ref === numDpe ||
@@ -362,6 +374,7 @@ async function loadAllSources() {
                 annee,
                 chauffage,
                 isListedInEcm,
+                listingUrl,
                 isSavedLead: Boolean(savedLead),
                 isPbNotFound,
                 leadLabel
@@ -473,7 +486,11 @@ async function renderTable(list) {
 
         let statusBadge = "";
         if (item.isListedInEcm) {
-            statusBadge = `<span class="status-pill status-listed">📋 Déjà en annonce (ECM)</span>`;
+            if (item.listingUrl) {
+                statusBadge = `<a href="${escapeAttr(item.listingUrl)}" target="_blank" rel="noopener noreferrer" class="status-pill status-listed-link" title="Ouvrir l'annonce dans un nouvel onglet">🔗 Déjà en annonce (voir)</a>`;
+            } else {
+                statusBadge = `<span class="status-pill status-listed">📋 Déjà en annonce (ECM)</span>`;
+            }
         } else if (item.isPbNotFound) {
             statusBadge = `<span class="status-pill" style="background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;">🚫 Introuvable sur PB</span>`;
         } else if (item.isSavedLead) {
@@ -481,6 +498,10 @@ async function renderTable(list) {
         } else {
             statusBadge = `<span class="status-pill status-offmarket">🆕 Hors marché (pas d'annonce)</span>`;
         }
+
+        const viewListingBtnHtml = (item.isListedInEcm && item.listingUrl)
+            ? `<a href="${escapeAttr(item.listingUrl)}" target="_blank" rel="noopener noreferrer" class="btn-action btn-listing">🔗 Voir l'annonce</a>`
+            : "";
 
         const leadNoteHtml = item.leadLabel
             ? `<div style="margin-top:4px;font-size:0.75rem;font-weight:700;color:${item.isPbNotFound ? "#475569" : "#1e3a8a"};background:${item.isPbNotFound ? "#f1f5f9" : "#eff6ff"};padding:2px 6px;border-radius:5px;border:1px solid ${item.isPbNotFound ? "#cbd5e1" : "#bfdbfe"};">${escapeHtml(item.leadLabel)}</div>`
@@ -516,6 +537,7 @@ async function renderTable(list) {
             </td>
             <td class="text-right">
                 <div class="actions-stack">
+                    ${viewListingBtnHtml}
                     <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action btn-gps">🗺️ GPS</a>
                     <a id="${svBtnId}" href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action" style="background:#0284c7;color:#fff;">👁️ Street View</a>
                     <a href="${pbUrl}" target="_blank" rel="noopener noreferrer" class="btn-action" style="background:#fef3c7;color:#92400e;border-color:#fde68a;" title="Rechercher le nom de l'occupant sur PagesBlanches">📇 Nom / Annuaire</a>
