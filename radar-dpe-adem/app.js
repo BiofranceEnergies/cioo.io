@@ -1,5 +1,5 @@
 /**
- * RADAR DPE ADEME (DÉTECTION AVANT-MARCHÉ + PHOTO RUE PANORAMAX / IGN + LIEN ANNONCE ECM)
+ * RADAR DPE ADEME (DÉTECTION AVANT-MARCHÉ + PHOTO RUE PANORAMAX / IGN + LIEN ANNONCE ECM + SUIVI VISITÉ)
  * Sylvain MATIGNON • Propriétés-Privées • Nontron & Périgord Vert
  */
 
@@ -100,6 +100,7 @@ window.saveDpeContact = function(id) {
 
     item.isSavedLead = true;
     item.isPbNotFound = false;
+    item.isVisited = false;
     item.leadLabel = `👤 ${contactName.trim()}${contactPhone.trim() ? " — " + contactPhone.trim() : ""}`;
 
     populateCommuneSelect();
@@ -129,7 +130,44 @@ window.markDpeNotFound = function(id) {
 
     item.isSavedLead = true;
     item.isPbNotFound = true;
+    item.isVisited = false;
     item.leadLabel = "🚫 Introuvable sur PagesBlanches";
+
+    populateCommuneSelect();
+    renderAll();
+};
+
+window.markDpeVisited = function(id) {
+    const item = allDpes.find(d => d.id === id);
+    if (!item) return;
+
+    const note = prompt(`Note rapide pour :\n${item.address}\n\n(Optionnel : ex. Flyer BAL, Absent, Rencontré... Laisser vide pour valider direct)`, "");
+    if (note === null) return; // Annulé
+
+    const cleanNote = note.trim();
+    const todayFr = new Date().toLocaleDateString("fr-FR");
+
+    const params = new URLSearchParams({
+        action: "addDpeLead",
+        leadStatus: "VISITED",
+        ref: item.id,
+        cp: item.cp,
+        commune: item.commune,
+        surface: item.surface || "",
+        dpe: item.dpe || "NC",
+        ges: item.ges || "NC",
+        address: item.address,
+        dateDpe: item.dateFr,
+        contactName: cleanNote,
+        contactPhone: ""
+    });
+
+    fetch(`${GOOGLE_SHEETS_BASE_URL}?${params.toString()}`, { mode: "no-cors" }).catch(() => {});
+
+    item.isSavedLead = true;
+    item.isPbNotFound = false;
+    item.isVisited = true;
+    item.leadLabel = cleanNote ? `✅ Traité / Visité le ${todayFr} — ${cleanNote}` : `✅ Traité / Visité le ${todayFr}`;
 
     populateCommuneSelect();
     renderAll();
@@ -313,7 +351,9 @@ async function loadAllSources() {
                     ref: String(l.ref || "").trim(),
                     normAddr: normalizeText(l.address),
                     contactName: String(l.contactName || "").trim(),
-                    contactPhone: String(l.contactPhone || "").trim()
+                    contactPhone: String(l.contactPhone || "").trim(),
+                    statutAction: String(l.statutAction || "").trim(),
+                    dateReleve: String(l.dateReleve || "").trim()
                 }));
             }
         }
@@ -355,9 +395,20 @@ async function loadAllSources() {
             );
 
             const isPbNotFound = Boolean(savedLead && savedLead.contactName.toLowerCase().includes("introuvable"));
+            const isVisited = Boolean(savedLead && (
+                savedLead.statutAction.toLowerCase().includes("visité") ||
+                savedLead.contactName.toLowerCase().includes("traité / visité")
+            ));
+
             let leadLabel = "";
             if (savedLead) {
-                if (isPbNotFound) {
+                if (isVisited) {
+                    const notePart = savedLead.contactName.replace(/^Traité\s*\/\s*Visité\s*/i, "").replace(/^\(|\)$/g, "").trim();
+                    const datePart = savedLead.dateReleve ? ` le ${savedLead.dateReleve}` : "";
+                    leadLabel = notePart
+                        ? `✅ Traité / Visité${datePart} — ${notePart}`
+                        : `✅ Traité / Visité${datePart}`;
+                } else if (isPbNotFound) {
                     leadLabel = "🚫 Introuvable sur PagesBlanches";
                 } else if (savedLead.contactName) {
                     leadLabel = `👤 ${savedLead.contactName}${savedLead.contactPhone ? " — " + savedLead.contactPhone : ""}`;
@@ -384,6 +435,7 @@ async function loadAllSources() {
                 listingUrl,
                 isSavedLead: Boolean(savedLead),
                 isPbNotFound,
+                isVisited,
                 leadLabel
             });
         }
@@ -400,7 +452,7 @@ function getBaseFilteredPool() {
     return allDpes.filter(item => {
         if (state.onlyHouses && !item.isHouse) return false;
         if (state.onlyWithStreet && !item.hasStreet) return false;
-        if (state.hideTreated && (item.isSavedLead || item.isPbNotFound)) return false;
+        if (state.hideTreated && (item.isSavedLead || item.isPbNotFound || item.isVisited)) return false;
         if (state.minSurf > 0 && item.surface < state.minSurf) return false;
         if (state.cp !== "ALL" && item.cp !== state.cp) return false;
 
@@ -507,8 +559,21 @@ async function renderTable(list) {
             ? `<a href="${escapeAttr(item.listingUrl)}" target="_blank" rel="noopener noreferrer" class="btn-action btn-listing">🔗 Voir l'annonce</a>`
             : "";
 
+        let noteBg = "#eff6ff";
+        let noteColor = "#1e3a8a";
+        let noteBorder = "#bfdbfe";
+        if (item.isVisited) {
+            noteBg = "#ecfdf5";
+            noteColor = "#065f46";
+            noteBorder = "#6ee7b7";
+        } else if (item.isPbNotFound) {
+            noteBg = "#f1f5f9";
+            noteColor = "#475569";
+            noteBorder = "#cbd5e1";
+        }
+
         const leadNoteHtml = item.leadLabel
-            ? `<div style="margin-top:4px;font-size:0.75rem;font-weight:700;color:${item.isPbNotFound ? "#475569" : "#1e3a8a"};background:${item.isPbNotFound ? "#f1f5f9" : "#eff6ff"};padding:2px 6px;border-radius:5px;border:1px solid ${item.isPbNotFound ? "#cbd5e1" : "#bfdbfe"};">${escapeHtml(item.leadLabel)}</div>`
+            ? `<div style="margin-top:4px;font-size:0.75rem;font-weight:700;color:${noteColor};background:${noteBg};padding:2px 6px;border-radius:5px;border:1px solid ${noteBorder};">${escapeHtml(item.leadLabel)}</div>`
             : "";
 
         tr.innerHTML = `
@@ -546,6 +611,7 @@ async function renderTable(list) {
                     <a id="${svBtnId}" href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action" style="background:#0284c7;color:#fff;">👁️ Street View</a>
                     <a href="${pbUrl}" target="_blank" rel="noopener noreferrer" class="btn-action" style="background:#fef3c7;color:#92400e;border-color:#fde68a;" title="Rechercher le nom de l'occupant sur PagesBlanches">📇 Nom / Annuaire</a>
                     <button type="button" class="btn-action" style="background:#dcfce7;color:#15803d;border-color:#86efac;" onclick="saveDpeContact('${escapeAttr(item.id)}')" title="Enregistrer le nom et le téléphone trouvés sur PagesBlanches">➕ Enregistrer Nom/Tél</button>
+                    <button type="button" class="btn-action" style="background:#ecfdf5;color:#065f46;border-color:#6ee7b7;" onclick="markDpeVisited('${escapeAttr(item.id)}')" title="Marquer comme déjà visité ou traité (avec note optionnelle)">✅ Déjà traité / Visité</button>
                     <button type="button" class="btn-action" style="background:#f1f5f9;color:#475569;border-color:#cbd5e1;" onclick="markDpeNotFound('${escapeAttr(item.id)}')" title="Marquer comme déjà vérifié mais introuvable sur PagesBlanches">🚫 Introuvable (PB)</button>
                     <button type="button" class="btn-action btn-copy-mini" onclick="copyAddress(this, '${escapeAttr(item.address)}')">📋 Copier</button>
                 </div>
