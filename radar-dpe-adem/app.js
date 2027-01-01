@@ -611,7 +611,7 @@ async function renderTable(list) {
                     <a id="${svBtnId}" href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action" style="background:#0284c7;color:#fff;">👁️ Street View</a>
                     <a href="${pbUrl}" target="_blank" rel="noopener noreferrer" class="btn-action" style="background:#fef3c7;color:#92400e;border-color:#fde68a;" title="Rechercher le nom de l'occupant sur PagesBlanches">📇 Nom / Annuaire</a>
                     <button type="button" class="btn-action" style="background:#dcfce7;color:#15803d;border-color:#86efac;" onclick="saveDpeContact('${escapeAttr(item.id)}')" title="Enregistrer le nom et le téléphone trouvés sur PagesBlanches">➕ Enregistrer Nom/Tél</button>
-                    <button type="button" class="btn-action" style="background:#ecfdf5;color:#065f46;border-color:#6ee7b7;" onclick="markDpeVisited('${escapeAttr(item.id)}')" title="Marquer comme déjà visité ou traité (avec note optionnelle)">✅ Déjà traité / Visité</button>
+                    <button type="button" class="btn-action" style="background:#f8fafc;color:#334155;border-color:#cbd5e1;" onclick="markDpeVisited('${escapeAttr(item.id)}')" title="Marquer comme déjà visité ou traité (avec note optionnelle)">📍 Marquer traité / Visité</button>
                     <button type="button" class="btn-action" style="background:#f1f5f9;color:#475569;border-color:#cbd5e1;" onclick="markDpeNotFound('${escapeAttr(item.id)}')" title="Marquer comme déjà vérifié mais introuvable sur PagesBlanches">🚫 Introuvable (PB)</button>
                     <button type="button" class="btn-action btn-copy-mini" onclick="copyAddress(this, '${escapeAttr(item.address)}')">📋 Copier</button>
                 </div>
