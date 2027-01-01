@@ -485,15 +485,13 @@ async function renderTable(list) {
         const thumbCellId = `ign-thumb-${index}`;
         const svBtnId = `sv-btn-${index}`;
 
-        let statusBadge = "";
+          let statusBadge = "";
         if (item.isListedInEcm) {
             if (item.listingUrl) {
                 statusBadge = `<a href="${escapeAttr(item.listingUrl)}" target="_blank" rel="noopener noreferrer" class="status-pill status-listed-link" title="Ouvrir l'annonce dans un nouvel onglet">🔗 Déjà en annonce (voir)</a>`;
             } else {
                 statusBadge = `<span class="status-pill status-listed">📋 Déjà en annonce (ECM)</span>`;
             }
-        } else if (item.isPbNotFound) {
-            statusBadge = `<span class="status-pill" style="background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;">🚫 Introuvable sur PB</span>`;
         } else {
             statusBadge = `<span class="status-pill status-offmarket">🆕 Hors marché (pas d'annonce)</span>`;
         }
