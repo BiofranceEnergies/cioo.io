@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chasseur d'Adresse DPE | Propriétés Privées</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <h1>🎯 Chasseur d'Adresse</h1>
+        <p class="subtitle">Enquête DPE ADEME — Tous les critères sont optionnels sauf le secteur</p>
+      </div>
+      <span class="badge-api">API ADEME Direct</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <form id="search-form" class="card">
+      <!-- Secteur (obligatoire) -->
+      <section class="form-section">
+        <h2>📍 Secteur de recherche <span class="req">*</span></h2>
+        <div class="grid-3">
+          <div class="field">
+            <label for="code_postal">Code postal</label>
+            <input type="text" id="code_postal" placeholder="Ex: 24300" maxlength="5" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="commune">Commune (ou partie)</label>
+            <input type="text" id="commune" placeholder="Ex: Nontron">
+          </div>
+          <div class="field">
+            <label for="type_batiment">Type de bien</label>
+            <select id="type_batiment">
+              <option value="">Indifférent</option>
+              <option value="maison">Maison</option>
+              <option value="appartement">Appartement</option>
+              <option value="immeuble">Immeuble</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint">Renseigne au moins un code postal ou une commune.</p>
+      </section>
+
+      <!-- Critères DPE / GES / Date -->
+      <section class="form-section">
+        <h2>⚡ Indices DPE (optionnels)</h2>
+        <div class="grid-3">
+          <div class="field">
+            <label for="conso_ep">Conso énergie (kWh/m²/an)</label>
+            <div class="inline-tol">
+              <input type="number" id="conso_ep" placeholder="Ex: 245" min="0">
+              <select id="tol_conso" title="Tolérance">
+                <option value="0">±0</option>
+                <option value="1" selected>±1</option>
+                <option value="3">±3</option>
+                <option value="5">±5</option>
+                <option value="10">±10</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="ges">Émission GES (kg CO₂/m²/an)</label>
+            <div class="inline-tol">
+              <input type="number" id="ges" placeholder="Ex: 42" min="0">
+              <select id="tol_ges" title="Tolérance">
+                <option value="0">±0</option>
+                <option value="1" selected>±1</option>
+                <option value="3">±3</option>
+                <option value="5">±5</option>
+                <option value="10">±10</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="etiquette_dpe">Étiquette DPE</label>
+            <select id="etiquette_dpe">
+              <option value="">Indifférente</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+              <option value="D">D</option>
+              <option value="E">E</option>
+              <option value="F">F</option>
+              <option value="G">G</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-3 mt-12">
+          <div class="field">
+            <label for="date_exacte">Date DPE exacte</label>
+            <input type="date" id="date_exacte">
+          </div>
+          <div class="field">
+            <label for="date_debut">Ou à partir du</label>
+            <input type="date" id="date_debut">
+          </div>
+          <div class="field">
+            <label for="date_fin">Jusqu'au</label>
+            <input type="date" id="date_fin">
+          </div>
+        </div>
+      </section>
+
+      <!-- Indices complémentaires -->
+      <details class="form-section optional-details" open>
+        <summary>🔎 Indices complémentaires de l'annonce (optionnels)</summary>
+        <div class="grid-3 mt-12">
+          <div class="field">
+            <label for="surface">Surface habitable (m²)</label>
+            <div class="inline-tol">
+              <input type="number" id="surface" placeholder="Ex: 115" min="1">
+              <select id="tol_surface" title="Tolérance">
+                <option value="2">±2</option>
+                <option value="5" selected>±5</option>
+                <option value="10">±10</option>
+                <option value="20">±20</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="annee_const">Année de construction</label>
+            <div class="inline-tol">
+              <input type="number" id="annee_const" placeholder="Ex: 1978" min="1700" max="2030">
+              <select id="tol_annee" title="Tolérance">
+                <option value="0">±0</option>
+                <option value="5" selected>±5 ans</option>
+                <option value="10">±10 ans</option>
+                <option value="20">±20 ans</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="chauffage">Énergie chauffage</label>
+            <select id="chauffage">
+              <option value="">Indifférente</option>
+              <option value="Électricité">Électricité</option>
+              <option value="Gaz naturel">Gaz naturel</option>
+              <option value="Fioul domestique">Fioul</option>
+              <option value="Bois">Bois (bûches/granulés)</option>
+              <option value="GPL">GPL / Propane</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2 mt-12">
+          <div class="field">
+            <label for="mot_adresse">Mot-clé dans l'adresse (lieu-dit, rue...)</label>
+            <input type="text" id="mot_adresse" placeholder="Ex: Moulin, Route de...">
+          </div>
+          <div class="field">
+            <label for="numero_dpe">N° ADEME (si déjà connu)</label>
+            <input type="text" id="numero_dpe" placeholder="Ex: 2424E...">
+          </div>
+        </div>
+      </details>
+
+      <div class="actions-bar">
+        <button type="submit" id="btn-search" class="btn-primary">Lancer la recherche</button>
+        <button type="button" id="btn-reset" class="btn-secondary">Réinitialiser</button>
+      </div>
+    </form>
+
+    <div id="status-bar" class="status-bar hidden"></div>
+    <section id="results" class="results-list"></section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
