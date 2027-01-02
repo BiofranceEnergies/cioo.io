@@ -15,6 +15,9 @@ let leafletMap = null;
 let markersLayer = null;
 let geocodeCache = {};
 
+let activeSuiviRef = null;
+let selectedSuiviStatut = "";
+
 const state = {
     viewMode: "list",
     quickMode: "TERRAIN_READY",
@@ -32,6 +35,7 @@ const state = {
 document.addEventListener("DOMContentLoaded", () => {
     loadGeocodeCache();
     createPhotoModal();
+    bindSuiviModal();
     bindEvents();
     loadData();
 });
@@ -67,6 +71,106 @@ window.openPhotoZoom = function(url) {
         img.src = url;
         modal.classList.add("open");
     }
+};
+
+function bindSuiviModal() {
+    const modal = document.getElementById("suivi-modal");
+    const btnClose = document.getElementById("btn-close-suivi");
+    const btnCancel = document.getElementById("btn-cancel-suivi");
+    const btnSave = document.getElementById("btn-save-suivi");
+
+    const closeModal = () => {
+        if (modal) modal.classList.remove("open");
+        activeSuiviRef = null;
+        selectedSuiviStatut = "";
+    };
+
+    if (btnClose) btnClose.addEventListener("click", closeModal);
+    if (btnCancel) btnCancel.addEventListener("click", closeModal);
+    if (modal) {
+        modal.addEventListener("click", (e) => {
+            if (e.target === modal) closeModal();
+        });
+    }
+
+    document.querySelectorAll("#suivi-status-pills .suivi-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const wasActive = btn.classList.contains("active");
+            document.querySelectorAll("#suivi-status-pills .suivi-pill").forEach(b => b.classList.remove("active"));
+            if (!wasActive) {
+                btn.classList.add("active");
+                selectedSuiviStatut = btn.dataset.statut;
+            } else {
+                selectedSuiviStatut = "";
+            }
+        });
+    });
+
+    if (btnSave) {
+        btnSave.addEventListener("click", () => {
+            if (!activeSuiviRef) return;
+            const dateInput = document.getElementById("suivi-date").value;
+            const noteInput = document.getElementById("suivi-note").value.trim();
+
+            if (!selectedSuiviStatut && !noteInput) {
+                alert("Choisis au moins un statut rapide ou écris une note.");
+                return;
+            }
+
+            let dateFr = "";
+            if (dateInput) {
+                const parts = dateInput.split("-");
+                if (parts.length === 3) dateFr = `${parts[2]}/${parts[1]}/${parts[0]}`;
+            }
+            if (!dateFr) {
+                const now = new Date();
+                const dd = String(now.getDate()).padStart(2, "0");
+                const mm = String(now.getMonth() + 1).padStart(2, "0");
+                const yyyy = now.getFullYear();
+                dateFr = `${dd}/${mm}/${yyyy}`;
+            }
+
+            const url = `${GOOGLE_SHEETS_BASE_URL}?action=updateSuivi&ref=${encodeURIComponent(activeSuiviRef)}&suiviStatut=${encodeURIComponent(selectedSuiviStatut)}&suiviDate=${encodeURIComponent(dateFr)}&suiviNote=${encodeURIComponent(noteInput)}`;
+            fetch(url, { mode: "no-cors" }).catch(() => {});
+
+            let entry = "";
+            if (selectedSuiviStatut) entry += `[${selectedSuiviStatut}] `;
+            entry += `(${dateFr})`;
+            if (noteInput) entry += ` : ${noteInput}`;
+
+            allProperties = allProperties.map(p => {
+                if (p.ref === activeSuiviRef) {
+                    const updatedNote = p.note ? `${entry} | ${p.note}` : entry;
+                    return { ...p, note: updatedNote };
+                }
+                return p;
+            });
+
+            closeModal();
+            renderAll();
+        });
+    }
+}
+
+window.openSuiviModal = function(ref) {
+    const prop = allProperties.find(p => p.ref === ref);
+    if (!prop) return;
+
+    activeSuiviRef = ref;
+    selectedSuiviStatut = "";
+
+    document.getElementById("suivi-ref-label").textContent = `Réf. ${prop.ref}`;
+    document.getElementById("suivi-address-label").textContent = prop.address || `${prop.cp} ${prop.communeLabel}`;
+    document.getElementById("suivi-note").value = "";
+
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    document.getElementById("suivi-date").value = `${yyyy}-${mm}-${dd}`;
+
+    document.querySelectorAll("#suivi-status-pills .suivi-pill").forEach(b => b.classList.remove("active"));
+    document.getElementById("suivi-modal").classList.add("open");
 };
 
 function hasValidPhoto(prop) {
@@ -359,6 +463,7 @@ async function renderMap(list) {
                         <button type="button" class="popup-btn popup-btn-tour ${isInTour ? "active" : ""}" onclick="toggleTour('${escapeAttr(p.ref)}')">
                             ${isInTour ? "✅ Tournée" : "+ Tournée"}
                         </button>
+                        <button type="button" class="popup-btn popup-btn-suivi" onclick="openSuiviModal('${escapeAttr(p.ref)}')">📝 Suivi</button>
                         ${p.agencyLink ? `<a href="${p.agencyLink}" target="_blank" rel="noopener noreferrer" class="popup-btn popup-btn-link">🌐 Voir</a>` : ""}
                         <button type="button" class="popup-btn" style="background:#fee2e2;color:#b91c1c;" onclick="markPropertyStatus('${escapeAttr(p.ref)}', 'Retiré / Vendu')" title="Annonce 404 ou bien vendu">🗑️ 404</button>
                     </div>
@@ -651,7 +756,7 @@ function renderTable(list) {
             ? `<div class="briefing-note" style="background:#f3e8ff; color:#6b21a8; border-left:3px solid #7e22ce;">🤝 <strong>Aussi chez :</strong> ${escapeHtml(p.multiAgences.join(", "))}${p.conflictAddresses.length > 0 ? `<br>📌 Autre adresse détectée : <strong>${escapeHtml(p.conflictAddresses.join(" / "))}</strong>` : ""}</div>`
             : "";
 
-        const alertNoteHtml = (p.isPriceDrop || p.note) ? `<div class="note-alert">⚠️ ${escapeHtml(p.note || p.statut)}</div>` : "";
+        const alertNoteHtml = (p.isPriceDrop || p.note) ? `<div class="note-alert">📝 ${escapeHtml(p.note || p.statut)}</div>` : "";
         const briefingHtml = p.briefing ? `<div class="briefing-note">💡 ${escapeHtml(p.briefing)}</div>` : "";
         const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address || `${p.cp} ${p.communeLabel}`)}`;
 
@@ -667,6 +772,7 @@ function renderTable(list) {
 
         const quickStatusBtnsHtml = `
             <div style="display:flex; gap:4px; margin-top:4px; justify-content:flex-end;">
+                <button type="button" class="btn-action btn-suivi" onclick="openSuiviModal('${escapeAttr(p.ref)}')" title="Ajouter un compte rendu de passage / contact">📝 Suivi</button>
                 <button type="button" class="btn-action" style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; padding:3px 6px; font-size:0.7rem;" onclick="markPropertyStatus('${escapeAttr(p.ref)}', 'Retiré / Vendu')" title="Marquer l'annonce comme retirée / 404 / vendue">🗑️ 404</button>
                 <button type="button" class="btn-action" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; padding:3px 6px; font-size:0.7rem;" onclick="markPropertyStatus('${escapeAttr(p.ref)}', 'PI')" title="Marquer comme Pas Intéressé (PI)">🚫 PI</button>
             </div>
@@ -749,7 +855,7 @@ function updateTourBar() {
             ``
         ];
 
-                selectedProps.forEach((p, idx) => {
+        selectedProps.forEach((p, idx) => {
             const dpeAge = formatDpeAgeLabel(p.dpeAgeDays);
             const refLabel = p.ref ? `[Réf. ${p.ref}] ` : "";
             lines.push(`${idx + 1}. ${refLabel}${p.address}`);
@@ -759,7 +865,6 @@ function updateTourBar() {
             if (p.agencyLink) lines.push(`   • Annonce : ${p.agencyLink}`);
             lines.push(``);
         });
-
 
         const details = lines.join("\n");
         const location = selectedProps[0].address;
