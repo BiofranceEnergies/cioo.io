@@ -183,6 +183,48 @@
         <button type="button" class="btn-clear-tour" id="btn-clear-tour">Vider</button>
     </div>
 
+    <!-- MODALE DE SUIVI / COMPTE RENDU TERRAIN -->
+    <div class="suivi-modal" id="suivi-modal" aria-hidden="true">
+        <div class="suivi-modal-card" role="dialog" aria-modal="true" aria-labelledby="suivi-modal-title">
+            <div class="suivi-modal-header">
+                <div>
+                    <span class="suivi-badge-ref" id="suivi-ref-label">Réf. —</span>
+                    <h3 id="suivi-modal-title">Compte rendu terrain</h3>
+                    <p id="suivi-address-label" class="suivi-address"></p>
+                </div>
+                <button type="button" class="suivi-close-btn" id="btn-close-suivi" title="Fermer">✕</button>
+            </div>
+
+            <div class="suivi-modal-body">
+                <div class="suivi-field">
+                    <label>Statut rapide</label>
+                    <div class="suivi-status-pills" id="suivi-status-pills">
+                        <button type="button" class="suivi-pill" data-statut="Absent">🚪 Absent</button>
+                        <button type="button" class="suivi-pill" data-statut="À relancer">🟠 À relancer</button>
+                        <button type="button" class="suivi-pill" data-statut="Pas vendeur">❄️ Pas vendeur</button>
+                        <button type="button" class="suivi-pill" data-statut="RDV pris">✅ RDV pris</button>
+                        <button type="button" class="suivi-pill" data-statut="Mandat possible">⭐ Mandat possible</button>
+                    </div>
+                </div>
+
+                <div class="suivi-field">
+                    <label for="suivi-date">Date de passage / contact</label>
+                    <input type="date" id="suivi-date" class="custom-input">
+                </div>
+
+                <div class="suivi-field">
+                    <label for="suivi-note">Note / Compte rendu libre</label>
+                    <textarea id="suivi-note" class="custom-input suivi-textarea" rows="3" placeholder="Ex: Propriétaire ouvert si pas vendu dans 2 mois, laissé carte de visite..."></textarea>
+                </div>
+            </div>
+
+            <div class="suivi-modal-footer">
+                <button type="button" class="btn-suivi-cancel" id="btn-cancel-suivi">Annuler</button>
+                <button type="button" class="btn-suivi-save" id="btn-save-suivi">💾 Enregistrer dans le Sheet</button>
+            </div>
+        </div>
+    </div>
+
     <footer class="app-footer">
         <p>&copy; 2026 Sylvain MATIGNON • Conseiller Immobilier Propriétés-Privées • Nontron &amp; Périgord Vert</p>
     </footer>
