@@ -18,6 +18,7 @@ let geocodeCache = {};
 const state = {
     viewMode: "list",
     quickMode: "TERRAIN_READY",
+    cp: "ALL",
     communeKey: "ALL",
     agence: "ALL",
     search: "",
@@ -153,6 +154,13 @@ function bindEvents() {
             populateSelects();
             renderAll();
         });
+    });
+
+    document.getElementById("filter-cp").addEventListener("change", (e) => {
+        state.cp = e.target.value;
+        state.communeKey = "ALL";
+        populateSelects();
+        renderAll();
     });
 
     document.getElementById("filter-commune").addEventListener("change", (e) => {
@@ -486,22 +494,42 @@ function getBasePoolForMode() {
 }
 
 function populateSelects() {
+    const cpCounts = {};
     const communeMap = {};
     const agenceCounts = {};
+    const currentCp = state.cp;
     const currentComm = state.communeKey;
     const currentAg = state.agence;
     const basePool = getBasePoolForMode();
 
     basePool.forEach(p => {
-        if (p.communeKey) {
-            if (!communeMap[p.communeKey]) communeMap[p.communeKey] = { label: p.communeLabel, count: 0 };
-            communeMap[p.communeKey].count++;
+        const cpStr = String(p.cp || "").trim();
+        if (cpStr) cpCounts[cpStr] = (cpCounts[cpStr] || 0) + 1;
+
+        if (currentCp === "ALL" || cpStr === currentCp) {
+            if (p.communeKey) {
+                if (!communeMap[p.communeKey]) communeMap[p.communeKey] = { label: p.communeLabel, count: 0 };
+                communeMap[p.communeKey].count++;
+            }
         }
         if (p.agence) agenceCounts[p.agence] = (agenceCounts[p.agence] || 0) + 1;
     });
 
+    const cpSelect = document.getElementById("filter-cp");
+    if (cpSelect) {
+        cpSelect.innerHTML = `<option value="ALL">Tous (${basePool.length})</option>`;
+        Object.keys(cpCounts).sort().forEach(cp => {
+            const opt = document.createElement("option");
+            opt.value = cp;
+            opt.textContent = `${cp} (${cpCounts[cp]})`;
+            if (cp === currentCp) opt.selected = true;
+            cpSelect.appendChild(opt);
+        });
+    }
+
     const commSelect = document.getElementById("filter-commune");
-    commSelect.innerHTML = `<option value="ALL">Toutes les communes (${basePool.length})</option>`;
+    const commPoolCount = Object.values(communeMap).reduce((sum, item) => sum + item.count, 0);
+    commSelect.innerHTML = `<option value="ALL">Toutes les villes (${commPoolCount})</option>`;
     Object.entries(communeMap).sort((a, b) => a[1].label.localeCompare(b[1].label, "fr")).forEach(([key, info]) => {
         const opt = document.createElement("option");
         opt.value = key;
@@ -526,6 +554,7 @@ function populateSelects() {
 
 function getFilteredList() {
     const list = getBasePoolForMode().filter(p => {
+        if (state.cp !== "ALL" && String(p.cp || "").trim() !== state.cp) return false;
         if (state.communeKey !== "ALL" && p.communeKey !== state.communeKey) return false;
         if (state.agence !== "ALL" && p.agence !== state.agence) return false;
         if (state.minPrice !== null && p.price < state.minPrice) return false;
