@@ -5,6 +5,7 @@ const form = document.getElementById("search-form");
 const cpInput = document.getElementById("code_postal");
 const communeInput = document.getElementById("commune");
 const communesList = document.getElementById("communes-list");
+const dateDpeInput = document.getElementById("date_dpe");
 const btnSearch = document.getElementById("btn-search");
 const btnReset = document.getElementById("btn-reset");
 const statusBar = document.getElementById("status-bar");
@@ -101,6 +102,7 @@ function construireRequeteQS() {
   const tolConso = Number(document.getElementById("tol_conso").value);
   const ges = parseNum("ges");
   const tolGesMode = document.getElementById("tol_ges").value;
+  const dateDpe = dateDpeInput.value.trim();
 
   if (cp) {
     clauses.push(`code_postal_brut:${cp}`);
@@ -114,6 +116,9 @@ function construireRequeteQS() {
     const { min, max } = buildRange(ges, tolGesMode);
     clauses.push(`emission_ges_5_usages_par_m2:[${min} TO ${max}]`);
   }
+  if (dateDpe) {
+    clauses.push(`date_etablissement_dpe:"${dateDpe}"`);
+  }
 
   return clauses.join(" AND ");
 }
@@ -121,18 +126,23 @@ function construireRequeteQS() {
 function calculerScore(item) {
   const conso = parseNum("conso_ep");
   const ges = parseNum("ges");
+  const dateDpe = dateDpeInput.value.trim();
   let pts = 0;
   let maxPts = 0;
 
   if (ges !== null && item.emission_ges_5_usages_par_m2 != null) {
-    maxPts += 50;
+    maxPts += 40;
     const diff = Math.abs(Number(item.emission_ges_5_usages_par_m2) - ges);
-    pts += diff < 0.05 ? 50 : Math.max(10, 50 - diff * 12);
+    pts += diff < 0.05 ? 40 : Math.max(10, 40 - diff * 10);
   }
   if (conso !== null && item.conso_5_usages_par_m2_ep != null) {
-    maxPts += 50;
+    maxPts += 40;
     const diff = Math.abs(Number(item.conso_5_usages_par_m2_ep) - conso);
-    pts += diff < 0.5 ? 50 : Math.max(10, 50 - diff * 4);
+    pts += diff < 0.5 ? 40 : Math.max(10, 40 - diff * 3);
+  }
+  if (dateDpe && item.date_etablissement_dpe) {
+    maxPts += 20;
+    if (item.date_etablissement_dpe.startsWith(dateDpe)) pts += 20;
   }
 
   if (maxPts === 0) return null;
@@ -180,7 +190,7 @@ async function lancerRecherche() {
     rows.sort((a, b) => (b._score ?? -1) - (a._score ?? -1));
 
     if (rows.length === 0) {
-      setStatus("Aucun résultat avec ces critères. Essaie d'élargir la tolérance (ex. GES ±2 ou Conso ±10) ou de vider la ville.");
+      setStatus("Aucun résultat avec ces critères. Essaie d'élargir la tolérance (ex. GES ±2 ou Conso ±10) ou de vider la date/la ville.");
       return;
     }
 
