@@ -11,7 +11,7 @@
     <div class="header-inner">
       <div>
         <h1>🎯 Chasseur d'Adresse</h1>
-        <p class="subtitle">Recherche directe ADEME — 4 champs, décimales incluses</p>
+        <p class="subtitle">Recherche directe ADEME — décimales incluses</p>
       </div>
       <span class="badge-api">API ADEME Direct</span>
     </div>
@@ -56,9 +56,14 @@
             </select>
           </div>
         </div>
+
+        <div class="field">
+          <label for="date_dpe">Date du DPE (optionnelle)</label>
+          <input type="date" id="date_dpe">
+        </div>
       </div>
 
-      <p class="hint">Astuce : avec <strong>61.x</strong>, taper <strong>61</strong> inclut automatiquement 61, 61,1, 61,2 jusqu'à 61,9.</p>
+      <p class="hint">Astuce : avec <strong>61.x</strong>, taper <strong>61</strong> inclut automatiquement 61, 61,1, 61,2 jusqu'à 61,99.</p>
 
       <div class="actions-bar">
         <button type="submit" id="btn-search" class="btn-primary">Lancer la recherche</button>
