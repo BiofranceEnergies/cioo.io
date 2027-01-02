@@ -28,7 +28,7 @@ cpInput.addEventListener("input", async () => {
   }
 });
 
-// Autocomplétion des villes au fil de la frappe (si pas de CP ou pour affiner)
+// Autocomplétion des villes au fil de la frappe (si pas de CP)
 let geoTimer;
 communeInput.addEventListener("input", () => {
   clearTimeout(geoTimer);
@@ -70,9 +70,20 @@ function parseNum(id) {
   return Number.isFinite(n) ? n : null;
 }
 
+function normaliserVille(s) {
+  return String(s || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .replace(/[-']/g, " ")
+    .replace(/\bSAINT\b/g, "ST")
+    .replace(/\bSAINTE\b/g, "STE")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function buildRange(val, tolMode) {
   if (tolMode === "0.9") {
-    // Ex: 61 -> [61 TO 61.99], gère aussi si l'utilisateur tape 61.2 -> [61.2 TO 61.29]
     const base = Math.floor(val);
     return { min: base, max: Number((base + 0.99).toFixed(2)) };
   }
@@ -85,21 +96,14 @@ function buildRange(val, tolMode) {
 
 function construireRequeteQS() {
   const clauses = [];
-
   const cp = cpInput.value.trim();
-  const commune = communeInput.value.trim();
   const conso = parseNum("conso_ep");
   const tolConso = Number(document.getElementById("tol_conso").value);
   const ges = parseNum("ges");
   const tolGesMode = document.getElementById("tol_ges").value;
 
   if (cp) {
-    // Utilise code_postal_brut (qui couvre même les lignes non géocodées BAN)
     clauses.push(`code_postal_brut:${cp}`);
-  }
-  if (commune) {
-    const clean = commune.replace(/[-']/g, " ").trim();
-    clauses.push(`(nom_commune_brut:*${clean}* OR nom_commune_ban:*${commune}*)`);
   }
   if (conso !== null) {
     const min = Math.max(0, conso - tolConso);
@@ -139,8 +143,8 @@ async function lancerRecherche() {
   const cp = cpInput.value.trim();
   const commune = communeInput.value.trim();
 
-  if (!cp && !commune) {
-    setStatus("Renseigne au moins le code postal ou la ville.", true);
+  if (!cp) {
+    setStatus("Renseigne le code postal pour lancer la recherche sans erreur.", true);
     return;
   }
 
@@ -159,20 +163,28 @@ async function lancerRecherche() {
     const resp = await fetch(`${API_BASE}?${params.toString()}`);
     if (!resp.ok) throw new Error(`Erreur API ADEME (${resp.status})`);
     const data = await resp.json();
-    const rows = (data.results || []).map((r) => ({
-      ...r,
-      _score: calculerScore(r)
-    }));
+
+    const communeFiltre = normaliserVille(commune);
+    const rows = (data.results || [])
+      .filter((r) => {
+        if (!communeFiltre) return true;
+        const c1 = normaliserVille(r.nom_commune_brut);
+        const c2 = normaliserVille(r.nom_commune_ban);
+        return c1.includes(communeFiltre) || c2.includes(communeFiltre);
+      })
+      .map((r) => ({
+        ...r,
+        _score: calculerScore(r)
+      }));
 
     rows.sort((a, b) => (b._score ?? -1) - (a._score ?? -1));
 
-    const total = data.total ?? rows.length;
     if (rows.length === 0) {
-      setStatus("Aucun résultat avec ces critères. Essaie d'élargir la tolérance (ex. GES ±2 ou Conso ±10).");
+      setStatus("Aucun résultat avec ces critères. Essaie d'élargir la tolérance (ex. GES ±2 ou Conso ±10) ou de vider la ville.");
       return;
     }
 
-    setStatus(`${total} piste(s) trouvée(s)${total > rows.length ? ` (top ${rows.length} affichées)` : ""}.`);
+    setStatus(`${rows.length} piste(s) trouvée(s).`);
     afficherResultats(rows);
   } catch (err) {
     setStatus(`Impossible d'interroger l'API ADEME : ${err.message}`, true);
