@@ -562,6 +562,12 @@ body {
     color: #ffffff;
 }
 
+.popup-btn-suivi {
+    background-color: #fef3c7;
+    color: #92400e;
+    border-color: #fcd34d;
+}
+
 .popup-btn-link {
     background-color: #f8fafc;
     color: #0369a1;
@@ -698,14 +704,6 @@ body {
     padding: 0.15rem 0.45rem;
     border-radius: var(--radius-sm);
     text-decoration: none;
-}
-
-.ref-badge.drive-link {
-    border: 1px solid #bfdbfe;
-}
-.ref-badge.drive-link:hover {
-    background-color: var(--color-primary);
-    color: #ffffff;
 }
 
 .agence-name {
@@ -925,6 +923,17 @@ body {
     color: #ffffff;
 }
 
+.btn-suivi {
+    background-color: #fef3c7;
+    color: #92400e;
+    border-color: #fcd34d;
+    padding: 3px 6px;
+    font-size: 0.7rem;
+}
+.btn-suivi:hover {
+    background-color: #fde68a;
+}
+
 /* ==========================================================================
    LIGHTBOX ZOOM PHOTO
    ========================================================================== */
@@ -952,6 +961,171 @@ body {
     box-shadow: var(--shadow-lg);
     border: 3px solid #ffffff;
 }
+
+/* ==========================================================================
+   MODALE DE SUIVI / COMPTE RENDU TERRAIN
+   ========================================================================== */
+.suivi-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 250;
+    padding: 1rem;
+}
+
+.suivi-modal.open {
+    display: flex;
+}
+
+.suivi-modal-card {
+    background: var(--bg-surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    width: 100%;
+    max-width: 480px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.suivi-modal-header {
+    padding: 1.1rem 1.25rem;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    background: #f8fafc;
+}
+
+.suivi-badge-ref {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: var(--color-primary);
+    background: var(--color-primary-light);
+    padding: 0.12rem 0.45rem;
+    border-radius: var(--radius-sm);
+    margin-bottom: 0.25rem;
+}
+
+.suivi-modal-header h3 {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.suivi-address {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    font-weight: 600;
+    margin-top: 0.15rem;
+}
+
+.suivi-close-btn {
+    border: none;
+    background: transparent;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0.2rem 0.4rem;
+}
+.suivi-close-btn:hover { color: var(--text-primary); }
+
+.suivi-modal-body {
+    padding: 1.15rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.suivi-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.suivi-field label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.suivi-status-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.suivi-pill {
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-base);
+    color: var(--text-secondary);
+    padding: 0.4rem 0.7rem;
+    border-radius: var(--radius-full);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.suivi-pill:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+.suivi-pill.active {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #ffffff;
+}
+
+.suivi-textarea {
+    resize: vertical;
+    min-height: 76px;
+}
+
+.suivi-modal-footer {
+    padding: 0.9rem 1.25rem;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    background: #f8fafc;
+}
+
+.btn-suivi-cancel {
+    border: 1px solid var(--border-color);
+    background: #ffffff;
+    color: var(--text-secondary);
+    padding: 0.48rem 0.95rem;
+    border-radius: var(--radius-md);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-suivi-save {
+    border: none;
+    background: var(--color-success);
+    color: #ffffff;
+    padding: 0.48rem 1.1rem;
+    border-radius: var(--radius-md);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+.btn-suivi-save:hover { background: #047857; }
 
 /* ==========================================================================
    BARRE FLOTTANTE DE TOURNÉE GPS & AGENDA
