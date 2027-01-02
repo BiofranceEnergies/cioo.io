@@ -1,13 +1,54 @@
 const API_BASE = "https://data.ademe.fr/data-fair/api/v1/datasets/dpe03existant/lines";
+const GEO_API = "https://geo.api.gouv.fr/communes";
 
 const form = document.getElementById("search-form");
+const cpInput = document.getElementById("code_postal");
+const communeInput = document.getElementById("commune");
+const communesList = document.getElementById("communes-list");
 const btnSearch = document.getElementById("btn-search");
 const btnReset = document.getElementById("btn-reset");
 const statusBar = document.getElementById("status-bar");
 const resultsEl = document.getElementById("results");
 
+// Autocomplétion des villes dès que le code postal fait 5 chiffres
+cpInput.addEventListener("input", async () => {
+  const cp = cpInput.value.replace(/\D/g, "").slice(0, 5);
+  cpInput.value = cp;
+  if (cp.length === 5) {
+    try {
+      const resp = await fetch(`${GEO_API}?codePostal=${cp}&fields=nom,codesPostaux&limit=30`);
+      if (!resp.ok) return;
+      const communes = await resp.json();
+      communesList.innerHTML = communes
+        .map((c) => `<option value="${escapeHtml(c.nom)}">`)
+        .join("");
+    } catch (_) {
+      // Silencieux si l'API géo est indisponible
+    }
+  }
+});
+
+// Autocomplétion des villes au fil de la frappe (si pas de CP ou pour affiner)
+let geoTimer;
+communeInput.addEventListener("input", () => {
+  clearTimeout(geoTimer);
+  const q = communeInput.value.trim();
+  if (q.length < 3 || cpInput.value.length === 5) return;
+  geoTimer = setTimeout(async () => {
+    try {
+      const resp = await fetch(`${GEO_API}?nom=${encodeURIComponent(q)}&fields=nom,codesPostaux&limit=10`);
+      if (!resp.ok) return;
+      const communes = await resp.json();
+      communesList.innerHTML = communes
+        .map((c) => `<option value="${escapeHtml(c.nom)}">`)
+        .join("");
+    } catch (_) {}
+  }, 250);
+});
+
 btnReset.addEventListener("click", () => {
   form.reset();
+  communesList.innerHTML = "";
   resultsEl.innerHTML = "";
   statusBar.classList.add("hidden");
 });
@@ -22,51 +63,43 @@ function setStatus(msg, isError = false) {
   statusBar.className = isError ? "status-bar error" : "status-bar";
 }
 
-function val(id) {
-  return document.getElementById(id).value.trim();
+function parseNum(id) {
+  const raw = document.getElementById(id).value.trim().replace(",", ".");
+  if (raw === "") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
 }
 
-function numVal(id) {
-  const v = val(id);
-  return v === "" ? null : Number(v);
+function buildRange(val, tolMode) {
+  if (tolMode === "0.9") {
+    // Ex: 61 -> [61 TO 61.99], gère aussi si l'utilisateur tape 61.2 -> [61.2 TO 61.29]
+    const base = Math.floor(val);
+    return { min: base, max: Number((base + 0.99).toFixed(2)) };
+  }
+  const tol = Number(tolMode);
+  return {
+    min: Math.max(0, Number((val - tol).toFixed(2))),
+    max: Number((val + tol).toFixed(2))
+  };
 }
 
 function construireRequeteQS() {
   const clauses = [];
 
-  const cp = val("code_postal");
-  const commune = val("commune");
-  const numDpe = val("numero_dpe");
-  const typeBat = val("type_batiment");
-  const etiqDpe = val("etiquette_dpe");
-  const conso = numVal("conso_ep");
-  const tolConso = Number(val("tol_conso"));
-  const ges = numVal("ges");
-  const tolGes = Number(val("tol_ges"));
-  const dateExacte = val("date_exacte");
-  const dateDebut = val("date_debut");
-  const dateFin = val("date_fin");
-  const surface = numVal("surface");
-  const tolSurface = Number(val("tol_surface"));
-  const annee = numVal("annee_const");
-  const tolAnnee = Number(val("tol_annee"));
-  const chauffage = val("chauffage");
-  const motAdresse = val("mot_adresse");
+  const cp = cpInput.value.trim();
+  const commune = communeInput.value.trim();
+  const conso = parseNum("conso_ep");
+  const tolConso = Number(document.getElementById("tol_conso").value);
+  const ges = parseNum("ges");
+  const tolGesMode = document.getElementById("tol_ges").value;
 
-  if (numDpe) {
-    clauses.push(`n_dpe:"${numDpe}"`);
-  }
   if (cp) {
-    clauses.push(`code_postal_ban:${cp}`);
+    // Utilise code_postal_brut (qui couvre même les lignes non géocodées BAN)
+    clauses.push(`code_postal_brut:${cp}`);
   }
   if (commune) {
-    clauses.push(`nom_commune_ban:*${commune}*`);
-  }
-  if (typeBat) {
-    clauses.push(`type_batiment:"${typeBat}"`);
-  }
-  if (etiqDpe) {
-    clauses.push(`etiquette_dpe:${etiqDpe}`);
+    const clean = commune.replace(/[-']/g, " ").trim();
+    clauses.push(`(nom_commune_brut:*${clean}* OR nom_commune_ban:*${commune}*)`);
   }
   if (conso !== null) {
     const min = Math.max(0, conso - tolConso);
@@ -74,64 +107,28 @@ function construireRequeteQS() {
     clauses.push(`conso_5_usages_par_m2_ep:[${min} TO ${max}]`);
   }
   if (ges !== null) {
-    const min = Math.max(0, ges - tolGes);
-    const max = ges + tolGes;
+    const { min, max } = buildRange(ges, tolGesMode);
     clauses.push(`emission_ges_5_usages_par_m2:[${min} TO ${max}]`);
-  }
-  if (dateExacte) {
-    clauses.push(`date_etablissement_dpe:"${dateExacte}"`);
-  } else if (dateDebut || dateFin) {
-    const d1 = dateDebut || "2021-07-01";
-    const d2 = dateFin || "2099-12-31";
-    clauses.push(`date_etablissement_dpe:[${d1} TO ${d2}]`);
-  }
-  if (surface !== null) {
-    const min = Math.max(0, surface - tolSurface);
-    const max = surface + tolSurface;
-    clauses.push(`surface_habitable_logement:[${min} TO ${max}]`);
-  }
-  if (annee !== null) {
-    clauses.push(`annee_construction:[${annee - tolAnnee} TO ${annee + tolAnnee}]`);
-  }
-  if (chauffage) {
-    clauses.push(`type_energie_principale_chauffage:*${chauffage}*`);
-  }
-  if (motAdresse) {
-    clauses.push(`adresse_ban:*${motAdresse}*`);
   }
 
   return clauses.join(" AND ");
 }
 
 function calculerScore(item) {
+  const conso = parseNum("conso_ep");
+  const ges = parseNum("ges");
   let pts = 0;
   let maxPts = 0;
 
-  const conso = numVal("conso_ep");
-  if (conso !== null && item.conso_5_usages_par_m2_ep != null) {
-    maxPts += 35;
-    const diff = Math.abs(Number(item.conso_5_usages_par_m2_ep) - conso);
-    pts += diff === 0 ? 35 : Math.max(10, 35 - diff * 3);
-  }
-
-  const ges = numVal("ges");
   if (ges !== null && item.emission_ges_5_usages_par_m2 != null) {
-    maxPts += 25;
+    maxPts += 50;
     const diff = Math.abs(Number(item.emission_ges_5_usages_par_m2) - ges);
-    pts += diff === 0 ? 25 : Math.max(8, 25 - diff * 2.5);
+    pts += diff < 0.05 ? 50 : Math.max(10, 50 - diff * 12);
   }
-
-  const dateExacte = val("date_exacte");
-  if (dateExacte && item.date_etablissement_dpe) {
-    maxPts += 25;
-    if (item.date_etablissement_dpe.startsWith(dateExacte)) pts += 25;
-  }
-
-  const surface = numVal("surface");
-  if (surface !== null && item.surface_habitable_logement != null) {
-    maxPts += 15;
-    const diff = Math.abs(Number(item.surface_habitable_logement) - surface);
-    pts += diff <= 1 ? 15 : Math.max(5, 15 - diff);
+  if (conso !== null && item.conso_5_usages_par_m2_ep != null) {
+    maxPts += 50;
+    const diff = Math.abs(Number(item.conso_5_usages_par_m2_ep) - conso);
+    pts += diff < 0.5 ? 50 : Math.max(10, 50 - diff * 4);
   }
 
   if (maxPts === 0) return null;
@@ -139,19 +136,18 @@ function calculerScore(item) {
 }
 
 async function lancerRecherche() {
-  const cp = val("code_postal");
-  const commune = val("commune");
-  const numDpe = val("numero_dpe");
+  const cp = cpInput.value.trim();
+  const commune = communeInput.value.trim();
 
-  if (!cp && !commune && !numDpe) {
-    setStatus("Merci de renseigner au moins un code postal, une commune ou un N° ADEME.", true);
+  if (!cp && !commune) {
+    setStatus("Renseigne au moins le code postal ou la ville.", true);
     return;
   }
 
   const qs = construireRequeteQS();
   const params = new URLSearchParams({
     qs,
-    size: "50",
+    size: "100",
     sort: "-date_etablissement_dpe"
   });
 
@@ -168,16 +164,15 @@ async function lancerRecherche() {
       _score: calculerScore(r)
     }));
 
-    // Tri par score décroissant si des critères chiffrés sont saisis
     rows.sort((a, b) => (b._score ?? -1) - (a._score ?? -1));
 
     const total = data.total ?? rows.length;
     if (rows.length === 0) {
-      setStatus("Aucune piste trouvée. Essaie d'élargir la tolérance (±3 ou ±5) ou de retirer un critère.");
+      setStatus("Aucun résultat avec ces critères. Essaie d'élargir la tolérance (ex. GES ±2 ou Conso ±10).");
       return;
     }
 
-    setStatus(`${total} résultat(s) trouvé(s)${total > rows.length ? ` (affichage des ${rows.length} plus récents)` : ""}.`);
+    setStatus(`${total} piste(s) trouvée(s)${total > rows.length ? ` (top ${rows.length} affichées)` : ""}.`);
     afficherResultats(rows);
   } catch (err) {
     setStatus(`Impossible d'interroger l'API ADEME : ${err.message}`, true);
@@ -186,21 +181,24 @@ async function lancerRecherche() {
   }
 }
 
+function formatNumFR(n) {
+  if (n == null) return "—";
+  return Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+}
+
 function afficherResultats(rows) {
   resultsEl.innerHTML = rows.map((r) => {
-    const adr = r.adresse_ban || r.adresse_brut || "Adresse non renseignée";
-    const cp = r.code_postal_ban || r.code_postal_brut || "";
-    const com = r.nom_commune_ban || r.nom_commune_brut || "";
+    const adr = r.adresse_brut || r.adresse_ban || "Adresse non renseignée";
+    const cp = r.code_postal_brut || r.code_postal_ban || "";
+    const com = r.nom_commune_brut || r.nom_commune_ban || "";
     const fullAdr = `${adr}, ${cp} ${com}`.trim();
     const encodedAdr = encodeURIComponent(fullAdr);
     const dpe = r.etiquette_dpe || "?";
     const gesEtiq = r.etiquette_ges || "?";
-    const conso = r.conso_5_usages_par_m2_ep != null ? Math.round(r.conso_5_usages_par_m2_ep) : "—";
-    const gesVal = r.emission_ges_5_usages_par_m2 != null ? Math.round(r.emission_ges_5_usages_par_m2) : "—";
-    const surf = r.surface_habitable_logement != null ? `${Math.round(r.surface_habitable_logement)} m²` : "—";
+    const conso = formatNumFR(r.conso_5_usages_par_m2_ep);
+    const gesVal = formatNumFR(r.emission_ges_5_usages_par_m2);
+    const surf = r.surface_habitable_logement != null ? `${formatNumFR(r.surface_habitable_logement)} m²` : "—";
     const dateDpe = r.date_etablissement_dpe ? new Date(r.date_etablissement_dpe).toLocaleDateString("fr-FR") : "—";
-    const annee = r.annee_construction || "—";
-    const chauff = r.type_energie_principale_chauffage || "—";
     const nDpe = r.n_dpe || "—";
     const topClass = r._score !== null && r._score >= 85 ? "top-match" : "";
 
@@ -212,12 +210,10 @@ function afficherResultats(rows) {
         </div>
 
         <div class="meta-grid">
-          <span><span class="pill-dpe dpe-${dpe}">${dpe}</span> ${conso} kWh/m²</span>
-          <span><strong>GES ${gesEtiq}</strong> (${gesVal} kg)</span>
-          <span>📅 <strong>${dateDpe}</strong></span>
+          <span><span class="pill-dpe dpe-${dpe}">${dpe}</span> <strong>${conso}</strong> kWh/m²</span>
+          <span><strong>GES ${gesEtiq}</strong> : <strong>${gesVal}</strong> kg</span>
+          <span>📅 ${dateDpe}</span>
           <span>📐 ${surf}</span>
-          <span>🏗️ ${annee}</span>
-          <span>🔥 ${escapeHtml(chauff)}</span>
           <span>🆔 ${escapeHtml(nDpe)}</span>
         </div>
 
