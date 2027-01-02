@@ -954,7 +954,7 @@ body {
 }
 
 /* ==========================================================================
-   BARRE FLOTTANTE DE TOURNÉE GPS
+   BARRE FLOTTANTE DE TOURNÉE GPS & AGENDA
    ========================================================================== */
 .tour-floating-bar {
     position: fixed;
@@ -996,6 +996,21 @@ body {
     white-space: nowrap;
 }
 .btn-launch-tour:hover { background: #059669; }
+
+.btn-calendar-tour {
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    padding: 0.48rem 1rem;
+    border-radius: var(--radius-full);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.btn-calendar-tour:hover { background: #1d4ed8; }
 
 .btn-clear-tour {
     background: transparent;
