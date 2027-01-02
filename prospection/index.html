@@ -19,7 +19,7 @@
                 <p class="subtitle">Sylvain MATIGNON • Propriétés-Privées • Bassin Nontronnais (24300 / 24360 / 24470)</p>
             </div>
             <div class="header-actions">
-              <a href="../ecm/index.html" target="_blank" rel="noopener noreferrer" class="btn-nav" title="Ouvrir l'Observatoire ECM &amp; DVF">📊 Observatoire ECM</a>
+                <a href="../ecm/index.html" target="_blank" rel="noopener noreferrer" class="btn-nav" title="Ouvrir l'Observatoire ECM &amp; DVF">📊 Observatoire ECM</a>
                 <div class="header-status">
                     <span class="pulse-dot"></span>
                     <span id="sync-status">Synchronisation...</span>
@@ -42,9 +42,16 @@
 
             <div class="filters-grid">
                 <div class="filter-group">
-                    <label for="filter-commune">Commune / Secteur</label>
+                    <label for="filter-cp">Code postal</label>
+                    <select id="filter-cp" class="custom-select">
+                        <option value="ALL">Tous (CP)</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="filter-commune">Ville / Commune</label>
                     <select id="filter-commune" class="custom-select">
-                        <option value="ALL">Toutes les communes</option>
+                        <option value="ALL">Toutes les villes</option>
                     </select>
                 </div>
 
