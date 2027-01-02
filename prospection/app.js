@@ -106,28 +106,16 @@ function bindSuiviModal() {
         });
     });
 
-    if (btnSave) {
+     if (btnSave) {
         btnSave.addEventListener("click", () => {
             if (!activeSuiviRef) return;
             const dateInput = document.getElementById("suivi-date").value;
             const noteInput = document.getElementById("suivi-note").value.trim();
 
-            if (!selectedSuiviStatut && !noteInput) {
-                alert("Choisis au moins un statut rapide ou écris une note.");
-                return;
-            }
-
             let dateFr = "";
             if (dateInput) {
                 const parts = dateInput.split("-");
                 if (parts.length === 3) dateFr = `${parts[2]}/${parts[1]}/${parts[0]}`;
-            }
-            if (!dateFr) {
-                const now = new Date();
-                const dd = String(now.getDate()).padStart(2, "0");
-                const mm = String(now.getMonth() + 1).padStart(2, "0");
-                const yyyy = now.getFullYear();
-                dateFr = `${dd}/${mm}/${yyyy}`;
             }
 
             const url = `${GOOGLE_SHEETS_BASE_URL}?action=updateSuivi&ref=${encodeURIComponent(activeSuiviRef)}&suiviStatut=${encodeURIComponent(selectedSuiviStatut)}&suiviDate=${encodeURIComponent(dateFr)}&suiviNote=${encodeURIComponent(noteInput)}`;
@@ -135,21 +123,23 @@ function bindSuiviModal() {
 
             let entry = "";
             if (selectedSuiviStatut) entry += `[${selectedSuiviStatut}] `;
-            entry += `(${dateFr})`;
-            if (noteInput) entry += ` : ${noteInput}`;
+            if (dateFr && (selectedSuiviStatut || noteInput)) entry += `(${dateFr}) `;
+            if (noteInput) entry += noteInput;
+            entry = entry.trim();
 
             allProperties = allProperties.map(p => {
                 if (p.ref === activeSuiviRef) {
-                    const updatedNote = p.note ? `${entry} | ${p.note}` : entry;
-                    return { ...p, note: updatedNote };
+                    return { ...p, note: entry, isPi: /\bPI\b/i.test(entry) || /pas\s+int[ée]ress[ée]/i.test(entry) };
                 }
                 return p;
             });
 
             closeModal();
+            populateSelects();
             renderAll();
         });
     }
+
 }
 
 window.openSuiviModal = function(ref) {
