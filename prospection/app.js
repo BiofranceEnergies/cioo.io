@@ -611,4 +611,173 @@ function renderKpis(list) {
     document.getElementById("kpi-total").textContent = total;
     document.getElementById("kpi-located").textContent = located;
     document.getElementById("kpi-drops").textContent = drops;
-    document.getElementById("kpi-avg-age").textContent = avgDpeDays !== null ? formatDpeAgeLabel(avgD
+    document.getElementById("kpi-avg-age").textContent = avgDpeDays !== null ? formatDpeAgeLabel(avgDpeDays) : "-";
+    document.getElementById("list-counter").textContent = `${total} cible(s)`;
+}
+
+function renderTable(list) {
+    const tbody = document.getElementById("prospection-tbody");
+    tbody.innerHTML = "";
+
+    if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:2.5rem; color:var(--text-muted); font-weight:700;">Aucune cible ne correspond à ces filtres.</td></tr>`;
+        return;
+    }
+
+    list.forEach(p => {
+        const tr = document.createElement("tr");
+        const isInTour = selectedTourRefs.has(p.ref);
+        const rowClasses = [];
+        if (p.address) rowClasses.push("row-has-address");
+        if (p.isPriceDrop) rowClasses.push("row-price-drop");
+        if (isInTour) rowClasses.push("row-in-tour");
+        tr.className = rowClasses.join(" ");
+
+        const imgUrl = p.image ? p.image.split("|")[0].trim() : "";
+        const dpeLetter = (p.dpe || "N").charAt(0).toUpperCase();
+
+        const thumbHtml = imgUrl && !brokenImageRefs.has(p.ref)
+            ? `<img src="${imgUrl}" alt="" class="thumb-mini" loading="lazy" onclick="openPhotoZoom('${escapeAttr(imgUrl)}')" title="Cliquer pour agrandir la photo" onerror="handleImageError(this, '${escapeAttr(p.ref)}')"><div class="thumb-placeholder" style="display:none;">🏠 Annonce retirée</div>`
+            : `<div class="thumb-placeholder">🏠 Annonce retirée</div>`;
+
+        const refHtml = `<span class="ref-badge">Réf. ${escapeHtml(p.ref)}</span>`;
+
+        const isVeryOldDpe = p.dpeAgeDays !== null && p.dpeAgeDays > 730;
+        const addressHtml = p.address
+            ? `<div class="address-pill">📍 ${escapeHtml(p.address)}${isVeryOldDpe ? `<span class="address-dpe-date" style="color:#b45309;">⚠️ DPE &gt; 2 ans (à confirmer)</span>` : ""}</div>`
+            : `<div class="address-missing">Adresse ADEME non trouvée</div>`;
+
+        const multiAgenceHtml = (p.multiAgences && p.multiAgences.length > 0)
+            ? `<div class="briefing-note" style="background:#f3e8ff; color:#6b21a8; border-left:3px solid #7e22ce;">🤝 <strong>Aussi chez :</strong> ${escapeHtml(p.multiAgences.join(", "))}${p.conflictAddresses.length > 0 ? `<br>📌 Autre adresse détectée : <strong>${escapeHtml(p.conflictAddresses.join(" / "))}</strong>` : ""}</div>`
+            : "";
+
+        const alertNoteHtml = (p.isPriceDrop || p.note) ? `<div class="note-alert">⚠️ ${escapeHtml(p.note || p.statut)}</div>` : "";
+        const briefingHtml = p.briefing ? `<div class="briefing-note">💡 ${escapeHtml(p.briefing)}</div>` : "";
+        const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address || `${p.cp} ${p.communeLabel}`)}`;
+
+        const tourCellHtml = p.address
+            ? `<input type="checkbox" class="tour-check" ${isInTour ? "checked" : ""} onchange="toggleTour('${escapeAttr(p.ref)}')" title="Ajouter à l'itinéraire de tournée">`
+            : `<span style="color:var(--text-muted); font-size:0.75rem;">—</span>`;
+
+        const actionsHtml = p.address
+            ? `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action btn-gps">🗺️ GPS</a><button type="button" class="btn-action btn-copy-mini" onclick="copyAddress(this, '${escapeAttr(p.address)}')">📋 Copier</button>`
+            : `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-action btn-gps-soft">🗺️ Commune</a>`;
+
+        const annonceBtnHtml = p.agencyLink ? `<a href="${p.agencyLink}" target="_blank" rel="noopener noreferrer" class="btn-action btn-annonce">🌐 Annonce ↗</a>` : "";
+
+        const quickStatusBtnsHtml = `
+            <div style="display:flex; gap:4px; margin-top:4px; justify-content:flex-end;">
+                <button type="button" class="btn-action" style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; padding:3px 6px; font-size:0.7rem;" onclick="markPropertyStatus('${escapeAttr(p.ref)}', 'Retiré / Vendu')" title="Marquer l'annonce comme retirée / 404 / vendue">🗑️ 404</button>
+                <button type="button" class="btn-action" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; padding:3px 6px; font-size:0.7rem;" onclick="markPropertyStatus('${escapeAttr(p.ref)}', 'PI')" title="Marquer comme Pas Intéressé (PI)">🚫 PI</button>
+            </div>
+        `;
+
+        const dpeAgeLabel = formatDpeAgeLabel(p.dpeAgeDays);
+        const isOldDpe = p.dpeAgeDays !== null && p.dpeAgeDays >= 180;
+
+        tr.innerHTML = `
+            <td class="col-tour">${tourCellHtml}</td>
+            <td><div class="cell-ref-wrap">${thumbHtml}<div class="ref-meta-line">${refHtml}<span class="agence-name">${escapeHtml(p.agence || p.sourceSheet)}</span></div></div></td>
+            <td class="cell-location"><div class="commune-title">${escapeHtml(p.cp)} ${escapeHtml(p.communeLabel)}</div>${addressHtml}</td>
+            <td class="cell-desc"><div class="bien-type">${escapeHtml(p.type)}</div><div class="bien-desc-text" title="${escapeAttr(p.desc)}">${escapeHtml(p.desc)}</div>${multiAgenceHtml}${alertNoteHtml}${briefingHtml}</td>
+            <td class="cell-specs"><div>📐 ${p.surface} m² (${p.rooms} ch.)</div><div>🌳 ${formatNumber(p.land)} m²</div><span class="dpe-badge dpe-${dpeLetter}">DPE ${escapeHtml(p.dpe)}</span></td>
+            <td class="cell-price text-right"><span class="price-main">${formatCurrency(p.price)}</span><span class="price-sqm">${formatNumber(p.sqmPrice)} €/m²</span></td>
+            <td class="cell-age"><span class="age-badge ${isOldDpe ? "old" : ""}">${dpeAgeLabel}</span>${p.dateDpe ? `<span class="date-sub">${escapeHtml(p.dateDpe)}</span>` : `<span class="date-sub">Non renseigné</span>`}</td>
+            <td class="cell-actions text-right"><div class="actions-stack">${actionsHtml}${annonceBtnHtml}${quickStatusBtnsHtml}</div></td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+window.copyAddress = function(btn, addr) {
+    navigator.clipboard.writeText(addr).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = "✅ Copiée";
+        setTimeout(() => { btn.textContent = orig; }, 1800);
+    });
+};
+
+window.toggleTour = function(ref) {
+    if (selectedTourRefs.has(ref)) {
+        selectedTourRefs.delete(ref);
+    } else {
+        if (selectedTourRefs.size >= 9) {
+            alert("Maximum 9 étapes par itinéraire Google Maps.");
+            renderAll();
+            return;
+        }
+        selectedTourRefs.add(ref);
+    }
+    updateTourBar();
+    renderAll();
+};
+
+function updateTourBar() {
+    const bar = document.getElementById("tour-bar");
+    const label = document.getElementById("tour-count-label");
+    const link = document.getElementById("btn-open-gmaps-tour");
+    const calLink = document.getElementById("btn-open-gcal-tour");
+
+    const selectedProps = allProperties.filter(p => selectedTourRefs.has(p.ref) && p.address);
+    if (selectedProps.length === 0) {
+        bar.classList.remove("visible");
+        return;
+    }
+
+    bar.classList.add("visible");
+    label.textContent = `${selectedProps.length} adresse(s) dans votre tournée`;
+
+    // 1. Lien itinéraire Google Maps multi-étapes
+    const addresses = selectedProps.map(p => encodeURIComponent(p.address));
+    const destination = addresses[addresses.length - 1];
+    const waypoints = addresses.slice(0, -1).join("|");
+    let gmapsDirUrl = `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=driving`;
+    if (waypoints) gmapsDirUrl += `&waypoints=${waypoints}`;
+    link.href = gmapsDirUrl;
+
+    // 2. Lien pré-rempli Google Agenda
+    if (calLink) {
+        const communes = [...new Set(selectedProps.map(p => p.communeLabel || p.commune).filter(Boolean))];
+        const titleCommune = communes.length <= 2 ? communes.join(" & ") : `${communes[0]} (+${communes.length - 1})`;
+        const eventTitle = `Tournée Prospection — ${titleCommune} (${selectedProps.length} bien${selectedProps.length > 1 ? "s" : ""})`;
+
+        const lines = [
+            `🚗 ITINÉRAIRE GPS COMPLET (${selectedProps.length} étapes) :`,
+            gmapsDirUrl,
+            ``,
+            `📋 LISTE DES BIENS À PROSPECTER :`,
+            ``
+        ];
+
+        selectedProps.forEach((p, idx) => {
+            const dpeAge = formatDpeAgeLabel(p.dpeAgeDays);
+            lines.push(`${idx + 1}. ${p.address}`);
+            lines.push(`   • ${p.type || "Bien"} — ${p.surface || "?"} m² (${p.rooms || "?"} ch.) • Terrain : ${formatNumber(p.land)} m²`);
+            lines.push(`   • Prix : ${formatCurrency(p.price)} | DPE ${p.dpe || "NC"} (${dpeAge})`);
+            lines.push(`   • Agence : ${p.agence || p.sourceSheet || "NC"} (Réf. ${p.ref})`);
+            if (p.agencyLink) lines.push(`   • Annonce : ${p.agencyLink}`);
+            lines.push(``);
+        });
+
+        const details = lines.join("\n");
+        const location = selectedProps[0].address;
+        const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(eventTitle)}&details=${encodeURIComponent(details)}&location=${encodeURIComponent(location)}`;
+        calLink.href = gcalUrl;
+    }
+}
+
+function formatCurrency(val) {
+    return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(val || 0);
+}
+
+function formatNumber(val) {
+    return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(val || 0);
+}
+
+function escapeHtml(str) {
+    return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function escapeAttr(str) {
+    return String(str || "").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+}
