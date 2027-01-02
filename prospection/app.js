@@ -161,7 +161,9 @@ window.openSuiviModal = function(ref) {
 
     document.getElementById("suivi-ref-label").textContent = `Réf. ${prop.ref}`;
     document.getElementById("suivi-address-label").textContent = prop.address || `${prop.cp} ${prop.communeLabel}`;
-    document.getElementById("suivi-note").value = "";
+
+    // On pré-remplit la note existante pour pouvoir la modifier ou l'effacer
+    document.getElementById("suivi-note").value = prop.note || "";
 
     const now = new Date();
     const yyyy = now.getFullYear();
@@ -172,6 +174,7 @@ window.openSuiviModal = function(ref) {
     document.querySelectorAll("#suivi-status-pills .suivi-pill").forEach(b => b.classList.remove("active"));
     document.getElementById("suivi-modal").classList.add("open");
 };
+
 
 function hasValidPhoto(prop) {
     if (brokenImageRefs.has(prop.ref)) return false;
