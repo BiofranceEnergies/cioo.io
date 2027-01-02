@@ -749,15 +749,17 @@ function updateTourBar() {
             ``
         ];
 
-        selectedProps.forEach((p, idx) => {
+                selectedProps.forEach((p, idx) => {
             const dpeAge = formatDpeAgeLabel(p.dpeAgeDays);
-            lines.push(`${idx + 1}. ${p.address}`);
+            const refLabel = p.ref ? `[Réf. ${p.ref}] ` : "";
+            lines.push(`${idx + 1}. ${refLabel}${p.address}`);
             lines.push(`   • ${p.type || "Bien"} — ${p.surface || "?"} m² (${p.rooms || "?"} ch.) • Terrain : ${formatNumber(p.land)} m²`);
             lines.push(`   • Prix : ${formatCurrency(p.price)} | DPE ${p.dpe || "NC"} (${dpeAge})`);
-            lines.push(`   • Agence : ${p.agence || p.sourceSheet || "NC"} (Réf. ${p.ref})`);
+            lines.push(`   • Agence : ${p.agence || p.sourceSheet || "NC"}`);
             if (p.agencyLink) lines.push(`   • Annonce : ${p.agencyLink}`);
             lines.push(``);
         });
+
 
         const details = lines.join("\n");
         const location = selectedProps[0].address;
